@@ -85,7 +85,7 @@ protected:
 	UPROPERTY(SaveGame) TMap<FString, FString> Saved;
 
 private:
-	enum class EPrompt : uint8 { None, Cell, Board, Barrel, Neighbour, Scales };
+	enum class EPrompt : uint8 { None, Cell, Board, Barrel, Neighbour, Scales, Jar };
 
 	void Load();
 	double NowHours() const;
@@ -96,7 +96,7 @@ private:
 	// the place
 	void BuildSite();
 	void ClearSite();
-	UStaticMeshComponent* AddBox(const FVector& At, const FVector& HalfCm, float Yaw, const FLinearColor& Colour, bool bCollide = true);
+	UStaticMeshComponent* AddBox(const FVector& At, const FVector& HalfCm, float Yaw, const FLinearColor& Colour, bool bCollide = true, bool bMovable = false);
 	UStaticMeshComponent* AddCylinder(const FVector& At, float RadiusCm, float HalfHeightCm, const FLinearColor& Colour);
 	UMaterialInstanceDynamic* Mat(const FLinearColor& Colour);
 	void ShowCells();
@@ -114,9 +114,20 @@ private:
 	void TickSow(APlayerController* PC);
 	void CloseSow();
 	void Toast(const FText& Text) const;
-	/** A job done at the bed, the barrel or the scales, heard at the hero's hands (Pool: a soundscape pool with real takes);
-	 *  bBend: he bends down to it for a moment (Tick lets him up again). */
-	void Work(FName Pool, float Volume, bool bBend);
+	/** A job (a LyudGardenBeats::EJob) done at the bed, the barrel, the board, the bench or the scales as GardenBeatsModel.h
+	 *  lays it out: its first
+	 *  sound at the hero's hands now and its second a moment later (TickBeats), bent down over the bed with the hand working
+	 *  low (Tick lets him up again), or the hand put out to Toward (the scales, the neighbour, the jar). */
+	void Beat(uint8 Job, const FVector* Toward = nullptr);
+	/** The beat's second sound: its pool, when (world seconds; < 0 none), how loud, where. */
+	FName ThenPool;
+	double ThenAt = -1.0;
+	float ThenVolume = 0.f;
+	FVector ThenWhere = FVector::ZeroVector;
+	/** The bend's hand: how far down, its work's push and pull (cm), its fingers. */
+	float BendDown = 22.f;
+	float BendWork = 4.f;
+	float BendCurl = 0.6f;
 	double BendUntil = -1.0;
 	TWeakObjectPtr<AHeroCharacter> Bender;
 	/** The hand down at the bed while he is bent over it (an override hold of ours), and when the bend began. */
@@ -197,6 +208,24 @@ private:
 	UPROPERTY(Transient) TObjectPtr<AActor> Site;
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> CellSoil;
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Film;
+	/** The film's tunnel as it stands down (centre, half size cm, the bed's yaw) and how far down it is now (0 rolled up at
+	 *  the bed's end .. 1 over the whole bed): eased while bFilmEasing, else what the bed says. */
+	FVector FilmAt = FVector::ZeroVector;
+	FVector FilmHalf = FVector::ZeroVector;
+	float FilmYaw = 0.f;
+	float FilmDown = 0.f;
+	/** What the film was last shown at (-1: not yet). */
+	float FilmShown = -1.f;
+	bool bFilmEasing = false;
+	void ShowFilm();
+	/** The jar of jam the neighbour leaves on the bench (garden.toast.jam_ready said it stood there; it was put in his
+	 *  pocket from 6 m off, with nothing on the bench): shown while JamJars > 0, taken with E. */
+	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> JarGlass;
+	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> JarLid;
+	FVector JarAt = FVector::ZeroVector;
+	bool bJarShown = false;
+	bool bJarTold = false;
+	void ShowJar();
 	UPROPERTY(Transient) TArray<TObjectPtr<AProceduralPlant>> Plants;
 	UPROPERTY(Transient) TMap<uint32, TObjectPtr<UMaterialInstanceDynamic>> Mats;
 	UPROPERTY(Transient) TObjectPtr<ANpcBody> NeighbourBody;

@@ -150,6 +150,7 @@ T("garden.prompt.sell", "E — сдать урожай на весы ({0} шт.)
 T("garden.prompt.scales_closed", "Весы закрыты. Откроются в {0}:00.", "The scales are closed. They open at {0}:00.",
   "検量はかりは閉まっている。{0}時に開く。")
 T("garden.prompt.jam_wait", "Варенье ещё варится.", "The jam is still cooking.", "ジャムはまだ煮ているところ。")
+T("garden.prompt.jar", "E — взять банку варенья со скамейки", "E — take the jar of jam off the bench", "E：ベンチのジャムのびんを取る")
 T("garden.prompt.look", "{0}", "{0}", "{0}")
 
 T("garden.sow.title", "Что посеять?", "What to sow?", "何をまこう？")
