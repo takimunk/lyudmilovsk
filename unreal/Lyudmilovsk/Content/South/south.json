@@ -104,7 +104,7 @@
   {
    "id": "cliff_lookout",
    "name": "place.cliff_lookout.name",
-   "x": 83.8,
+   "x": 76.8,
    "y": -236.0,
    "r": 9.0,
    "kind": "nature",
@@ -1087,7 +1087,7 @@
   {
    "id": "brow_bench_5",
    "kind": "brow_bench",
-   "x": 83.78,
+   "x": 76.78,
    "y": -236.0,
    "yaw": 0.0,
    "variant": 0,
@@ -1105,8 +1105,8 @@
   {
    "id": "park_bench_1",
    "kind": "park_bench",
-   "x": 119.0,
-   "y": -423.0,
+   "x": 108.62,
+   "y": -424.75,
    "yaw": 0.0,
    "variant": 1,
    "set": "south"

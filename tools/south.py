@@ -359,6 +359,25 @@ SPLIT_STONE = (90.0, -306.0)  # the split one on the cliff walk
 HALT = (120.5, STAIR_Y - 13.0)     # the shelter on the beach's top by the stair's foot
 
 PADS = [(BELVEDERE, 7.0, 6.0), (LIGHT, 7.0, 5.0), (BUNKER, 4.5, 4.0)]   # (centre, radius, fade): the macro height is kept exactly (no hummocks, no gullies)
+# the benches on the brow and the cliff walk stand where the bluff's shaping cuts its gullies and scars into the edge
+# (TerrainGen "bluff": up to 8 m): each keeps a little level ground of its own, or it stands in a trench (the Mayak
+# yard's bench was 3.6 m down one) or on a drop's lip. Where they are put (things()) and their pads come from here
+# the yard's bench by the gate (bearing 140), on the town's side of it: at (+7, +9) it stood on the bluff's gullied rim
+LIGHT_BENCH = (LIGHT[0] + 8.0 * math.cos(math.radians(115.0)), LIGHT[1] + 8.0 * math.sin(math.radians(115.0)))
+SEAT_PAD = (3.0, 4.0)            # radius, fade (m): the seat, the sitter's feet and a step round it
+
+
+def stair_bench():
+    (tx, ty), _ = stair_line()
+    return tx - 4.0, ty + 6.0
+
+
+@functools.lru_cache(maxsize=1)
+def seat_pads():
+    """(centre, radius, fade) of the benches' own level ground (keep_flat)."""
+    pts = [(BELVEDERE[0] - 8.5, BELVEDERE[1] - 1.0), (BELVEDERE[0] + 8.0, BELVEDERE[1] - 2.5), stair_bench(),
+           cliff_lookout(), LIGHT_BENCH]
+    return [((x, y), SEAT_PAD[0], SEAT_PAD[1]) for x, y in pts]
 
 
 def stair_line():
@@ -414,12 +433,15 @@ def outlet(x, y, z):
 def keep_flat(x, y):
     """0..1 for world_map.keep_flat: the places' level ground, the brook's bed and banks (the erosion must not fill
     them), the stair's corridor on the cliff's face (no gullies under the stair)."""
+    # the pads first: the lighthouse's, the pillbox's and the cliff walk's bench lie south of BOX (y < -110), where the
+    # box test below returned 0 before they were looked at, so they were never level (the Mayak bench stood 3.6 m down a
+    # bluff gully, the lookout's bench 3 m)
+    k = 0.0
+    for (px, py), r, soft in PADS + seat_pads():
+        k = max(k, _ramp(math.hypot(x - px, y - py), r, soft))
     x0, x1, y0, y1 = BOX
     if not (x0 < x < x1 and y0 < y < y1):
-        return 0.0
-    k = 0.0
-    for (px, py), r, soft in PADS:
-        k = max(k, _ramp(math.hypot(x - px, y - py), r, soft))
+        return k
     if abs(y - STAIR_Y) < 16.0:                                # (the ramp is done by 14 m)
         (tx, _), (fx, _) = stair_line()
         if tx - 8.0 < x < fx + 4.0:
@@ -504,8 +526,11 @@ TRACKS = [("south_gate", "town"), ("south_spring", "woods_inland"), ("south_fore
           ("south_cliff", "south_mayak"), ("south_mayak", "south_light")]
 
 
+CLIFF_LOOKOUT_BACK = 12.0       # m back from the cliff's top: at 5 the bluff's gullies had cut 3 m under the bench
+
+
 def cliff_lookout():
-    return (W.cliff_top(CLIFF_LOOKOUT_Y) - 5.0, CLIFF_LOOKOUT_Y)
+    return (W.cliff_top(CLIFF_LOOKOUT_Y) - CLIFF_LOOKOUT_BACK, CLIFF_LOOKOUT_Y)
 
 
 # --- plants ---------------------------------------------------------------------------------------------------------
@@ -1082,7 +1107,7 @@ def things():
     # the stair down the cliff: its front (the way down) to the sea
     (tx, ty), (fx, fy) = stair_line()
     put("cliff_stair", tx, ty, 0.0, z=W.height(tx, ty))
-    put("brow_bench", tx - 4.0, ty + 6.0, 0.0, kit="north")
+    put("brow_bench", *stair_bench(), 0.0, kit="north")
     # down the shoulder: a bench on the last bend, marks on the way
     put("brow_bench", PICNIC[0] + 3.0, PICNIC[1] + 3.0, 60.0, kit="north")
     for k in range(18, len(T["town"]) - 6, 26):
@@ -1157,7 +1182,7 @@ def things():
     # landmarks: the lighthouse past the Mayak station (its door to the track), the pillbox and the split stone on the
     # cliff walk, the wreck on the beach (its keel along the shore), the Devil's stone on the meadow
     put("lighthouse", LIGHT[0], LIGHT[1], 140.0)
-    put("park_bench", LIGHT[0] + 7.0, LIGHT[1] + 9.0, 0.0, 1)
+    put("park_bench", *LIGHT_BENCH, 0.0, 1)
     # the lighthouse's yard (backlog item 42): a ring of 17 picket-fence segments (2.3 m chords, posts side by side) round the
     # tower, 6.1 m from its axis (the pad is flat to 7); the gate segment on the door's bearing (140), where the track
     # comes in; the pickets face outward (a thing's yaw is the bearing of its front). The keeper's annex is on the tower's
