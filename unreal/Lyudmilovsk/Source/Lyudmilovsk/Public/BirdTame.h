@@ -70,6 +70,10 @@ public:
 	 */
 	bool Toss(const FVector& At, TFunction<void(ASeedHandful*)> OnLand);
 	bool IsTossing() const { return TossT >= 0.f; }
+	/** The hand carrying the feed bag is lent for Seconds to a touch of somebody else's (the feeder's pour): the carry hold is
+	 *  let go now (so the touch can be had this frame) and the bag stays on the hand while it goes there. False when the hand
+	 *  is not this subsystem's to lend (nothing carried, the palm out, a throw). */
+	bool LendHand(float Seconds);
 
 	/** Dev/test: give the hero feed (handfuls) and put it in the hand. */
 	void DebugGiveFeed(int32 Handfuls);
@@ -125,6 +129,8 @@ private:
 	/** Seconds since G (-1: no throw); the seeds have left the palm; they are down. */
 	float TossT = -1.f;
 	bool bTossFlown = false;
+	/** Seconds the hand is still lent (LendHand). */
+	float LendLeft = 0.f;
 	bool bTossLanded = false;
 	TSharedPtr<SLyudHeldItem> Hud;
 	/** What the held-item line was last built from (rebuilt only when one of them changes, not every frame). */

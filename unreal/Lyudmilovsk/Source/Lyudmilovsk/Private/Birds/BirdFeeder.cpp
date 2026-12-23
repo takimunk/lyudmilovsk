@@ -5,6 +5,7 @@
 #include "Audio/LyudSoundscape.h"
 #include "BirdSim.h"
 #include "Birds/BirdLife.h"
+#include "BirdTame.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -618,6 +619,15 @@ void UBirdFeederSubsystem::UpdatePrompt(APlayerController* PC)
 			AHeroCharacter* Hand = Cast<AHeroCharacter>(PC->GetPawn());
 			if (UHeroReachComponent* Reach = Hand ? Hand->FindReach() : nullptr)
 			{
+				// the feed bag carried at the hip is on that hand: lent to the pour, it goes to the tray in it (the carry's own
+				// hold refused the touch: the hand stayed at the hip while the seeds went in)
+				if (bFeed)
+				{
+					if (UBirdTameSubsystem* Tame = UBirdTameSubsystem::Get(this))
+					{
+						Tame->LendHand(0.85f);
+					}
+				}
 				Reach->TouchToward(TrayAt, bFeed ? 0.35f : 0.7f, bFeed ? 0.8f : 0.6f, this, 80.f);
 			}
 			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))

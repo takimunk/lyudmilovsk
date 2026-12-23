@@ -344,6 +344,7 @@ void UBirdTameSubsystem::Reset()
 		Handful = nullptr;
 	}
 	EndToss();
+	LendLeft = 0.f;
 }
 
 void UBirdTameSubsystem::EndToss()
@@ -387,6 +388,20 @@ bool UBirdTameSubsystem::Toss(const FVector& At, TFunction<void(ASeedHandful*)> 
 	{
 		Sound->PlayEffect(TEXT("food_wrap"), Reach->IsHolding() ? Reach->HoldPalm() : Hero->GetActorLocation(), 0.4f);
 	}
+	return true;
+}
+
+bool UBirdTameSubsystem::LendHand(float Seconds)
+{
+	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+	UHeroReachComponent* Reach = Hero ? UHeroReachComponent::Get(Hero) : nullptr;
+	if (!Reach || !Bag || bWantOffer || TossT >= 0.f || Phase != EPhase::Idle || !Reach->HoldIsFrom(this))
+	{
+		return false;
+	}
+	Reach->ClearHold(this);
+	bOwnHold = false;
+	LendLeft = FMath::Clamp(Seconds, 0.1f, 2.f);
 	return true;
 }
 
@@ -901,6 +916,16 @@ void UBirdTameSubsystem::UpdateHand(AHeroCharacter* Hero, float DeltaTime)
 	{
 		UpdateCall(Hero, DeltaTime);
 		return;
+	}
+	if (LendLeft > 0.f)
+	{
+		// lent to a touch (the feeder's pour): the bag goes with the hand, the carry comes back after
+		LendLeft -= DeltaTime;
+		if (LendLeft > 0.f && Bag && !Reach->IsBusy())
+		{
+			return;
+		}
+		LendLeft = 0.f;
 	}
 	if (TossT >= 0.f)
 	{
