@@ -131,6 +131,12 @@ Moving parts (wardrobe leaves, cupboard doors, sashes, drawers: docs/city_interi
 * **The terrace concrete** of `tools/city_mesh.py` (walls, stairs, seawall, lanes: glTF `City_Concrete`,
   `City_ConcreteDark`, `City_Asphalt`) gets the same master (MI_CW_*, no base band, lichen on the tops):
   `world_surfaces()`, run by import_world.py after the world's import and by `STEPS=materials import_city.sh`.
+* Far off, the blocks whose features fall under a pixel (1080p, 90 degrees: a pixel is depth / 960 wide) fade to their
+  mean and are skipped (`SURFACE_FADE`): lichen dots (14 cm cells) and the tile grid from 250 m, the dried rings
+  (1.4 m cells) from 1371 m, each gone at 1.25 x its start; nearer pixels are exactly as before. The breaker, macro
+  tones, repairs and house tone stay over a pixel in any view of the town and are not faded. Proof:
+  `python3 tools/city/surface_fade_equiv.py OLD_make_city_materials.py` (near bit for bit, far mean colour within
+  0.02/255); `... means` re-samples the means.
 * Offline look without the engine: `python3 tools/city/surface_preview.py OUT` (a numpy port of SURFACE and of
   M_CityProp's paving; keep the constants in step).
 

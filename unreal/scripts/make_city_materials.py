@@ -278,9 +278,28 @@ return UV.x > 1.5 ? (distance(p, float2(0.5, 0.5)) < 0.5 ? 1.0 : 0.0) : 1.0;
 #   tiles   Weather.z > 0: a grout grid of that size (m) on UV0 metres with a tone per tile (the glazed tile slots)
 #   Weather.w scales the macro and house tones (0 = off).
 #   (and a tiling breaker: the texture sampled a second time turned and scaled, faded in over ~3 m world blotches)
+# Far off, the blocks whose features fall under a pixel fade to their mean over 1-1.25 x a start depth (Z = PixelDepth)
+# and are skipped past it; nearer pixels get exactly the full blocks (tools/city/surface_fade_equiv.py proves both).
+# A pixel at 1080p and 90 degrees spans depth x 2 tan(45) / 1920 = depth / 960, so a feature of size L m is under a
+# pixel from L x 960 m:
+#   lichen dots   N(w x 7): cells 1/7 = 0.143 m -> 137 m; started at 250 m (0.57 px), gone at 312 m
+#   glazed tiles  cells Wx.z (CT_Tile 0.15 m) -> 144 m, grout lines 2.5-5.5 mm far sooner; from max(250, 960 Wx.z) m
+#   dried rings   F(w x 0.7): coarsest octave cells 1.43 m -> 1371 m, gone at 1714 m
+# Not faded: they stay over a pixel in any view of the town (cells: tiling breaker 3.3 m -> 3.2 km, macro tones 5.6 m
+# (14 m down walls) and 22 m, repairs F(w x 0.33) 3 m -> 2.9 km, their tar/concrete pick 17 m, the house tone (one per
+# building), the foot band's ragged top (a 0.3-1.6 m band, its fine octave only on its edge)).
+# The means: the grout's share of a tile of size a is exactly 0.016 / a - 6.58e-5 / a^2 (min distance to an edge m
+# uniform near the edge: P(m < t) = 4 t / a - 4 t^2 / a^2; the grout's 1 - smoothstep(2.5 mm, 5.5 mm, m) is a
+# Beta(2, 2) over 3 mm: E[t] = 4 mm, E[t^2] = 16.45e-6); the tiles' tone 1 + (E[H] - 0.5) x 0.14 = 0.99995 is left at 1;
+# the rest sampled from the hash itself over 40 M random points (tools/city/surface_fade_equiv.py means).
+SURFACE_FADE = {
+    "PX": "960.0", "FADE_NEAR": "250.0", "FADE_RING": "1371.0",
+    "GROUT_A": "0.016", "GROUT_B": "6.58e-5",
+    "RING_MEAN": "0.221214", "DOTS_MEAN": "0.120163", "LICHEN_MEAN": "(0.121806, 0.138352, 0.067810)",
+}
 # Out: rgb = linear base colour, a = roughness offset. In: D, D2 (the texture and its turned second look, linear), Tint, G (GrimeMask.R), GA (GrimeAmount),
-# GC (GrimeColour), WP (world cm), AP (actor cm), VN (vertex normal WS), UV (UV0 raw), Wx (Weather).
-SURFACE = r"""
+# GC (GrimeColour), WP (world cm), AP (actor cm), VN (vertex normal WS), UV (UV0 raw), Wx (Weather), Z (pixel depth cm).
+SURFACE = (r"""
 struct FCitySurf
 {
     // Hoskins' hash: steady at large coordinates (no sin of big numbers)
@@ -292,9 +311,13 @@ struct FCitySurf
         return lerp(lerp(H(i), H(i + float2(1, 0)), f.x), lerp(H(i + float2(0, 1)), H(i + float2(1, 1)), f.x), f.y);
     }
     float F(float2 p) { return N(p) * 0.5 + N(p * 2.03 + 17.0) * 0.3 + N(p * 4.01 + 31.0) * 0.2; }
+    // a block's distance fade: 1 to s metres of pixel depth, 0 from 1.25 s (its finest features under a pixel)
+    float Fade(float z, float s) { return saturate((1.25 * s - z) / (0.25 * s)); }
 };
 FCitySurf Sf;
 float r = 0.0;
+// pixel depth, m: a block whose features fall under a pixel fades to its mean there (FADE_* below) and is skipped
+float zm = Z * 0.01;
 float3 w = WP * 0.01;
 w.xy -= floor(w.xy / 4096.0) * 4096.0;            // a seam every 4 km keeps the noise precise
 float up = VN.z;
@@ -323,15 +346,31 @@ BRANCH if (Wx.w != 0.0)
     float hb = Sf.H(hc), hw = Sf.H(hc + 13.7);
     c *= (1.0 + (hb - 0.5) * 0.10 * Wx.w) * lerp(float3(1.0, 1.0, 1.0), lerp(float3(0.975, 1.0, 1.035), float3(1.035, 1.0, 0.955), hw), Wx.w);
 }
-// glazed tiles
+// glazed tiles; far off the grout's mean share and the tiles' mean tone (1)
 if (Wx.z > 0.001)
 {
-    float2 g = UV / Wx.z, f = frac(g);
-    float2 d = min(f, 1.0 - f) * Wx.z;
-    float j = 1.0 - smoothstep(0.0025, 0.0055, min(d.x, d.y));
-    c *= 1.0 + (Sf.H(floor(g) + 3.1) - 0.5) * 0.14;
-    c = lerp(c, float3(0.30, 0.29, 0.27), j * 0.85);
-    r += j * 0.55;
+    float ft = Sf.Fade(zm, max(%(FADE_NEAR)s, Wx.z * %(PX)s));
+    float3 cn = c;
+    float rn = r;
+    BRANCH if (ft > 0.0)
+    {
+        float2 g = UV / Wx.z, f = frac(g);
+        float2 d = min(f, 1.0 - f) * Wx.z;
+        float j = 1.0 - smoothstep(0.0025, 0.0055, min(d.x, d.y));
+        cn *= 1.0 + (Sf.H(floor(g) + 3.1) - 0.5) * 0.14;
+        cn = lerp(cn, float3(0.30, 0.29, 0.27), j * 0.85);
+        rn += j * 0.55;
+    }
+    if (ft < 1.0)
+    {
+        float j = %(GROUT_A)s / Wx.z - %(GROUT_B)s / (Wx.z * Wx.z);
+        float3 cf = lerp(c, float3(0.30, 0.29, 0.27), j * 0.85);
+        float rf = r + j * 0.55;
+        cn = lerp(cf, cn, ft);
+        rn = lerp(rf, rn, ft);
+    }
+    c = cn;
+    r = rn;
 }
 // the foot of the wall: splash and damp (rag < 0.33: nothing of it from 1.63 m up, nor 0.6 m under the origin)
 float h = (WP.z - AP.z) * 0.01;
@@ -353,23 +392,44 @@ BRANCH if (t != 0.0)
     float fresh = smoothstep(0.48, 0.52, Sf.N(w.xy * 0.06 + 61.0));     // tar (dark, smoother) or new concrete (paler), by district
     c = lerp(c, c * lerp(float3(0.55, 0.55, 0.56), float3(1.12, 1.11, 1.08), fresh), mend * t);
     r += mend * t * lerp(-0.18, -0.04, fresh);
-    float st = Sf.F(w.xy * 0.7 + 3.0);
-    float ring = smoothstep(0.50, 0.56, st) * (1.0 - smoothstep(0.58, 0.66, st));
+    float fr = Sf.Fade(zm, %(FADE_RING)s);
+    float ring = %(RING_MEAN)s;
+    BRANCH if (fr > 0.0)
+    {
+        float st = Sf.F(w.xy * 0.7 + 3.0);
+        float rg = smoothstep(0.50, 0.56, st) * (1.0 - smoothstep(0.58, 0.66, st));
+        ring = fr < 1.0 ? lerp(ring, rg, fr) : rg;
+    }
     c *= 1.0 - 0.14 * ring * t;
     BRANCH if (Wx.y > 0.7)                                          // lichen only where Weather.y > 0.7 (outdoor-only slots)
     {
         float clus = smoothstep(0.62, 0.86, Sf.N(w.xy * 0.22 + 40.0));
-        float dots = smoothstep(0.74, 0.80, Sf.N(w.xy * 7.0 + 2.0));
-        float3 lichen = lerp(float3(0.22, 0.23, 0.13), float3(0.07, 0.09, 0.035), Sf.H(floor(w.xy * 7.0 + 2.0)));
-        float lk = clus * dots * top * saturate((Wx.y - 0.7) * 4.0);
-        c = lerp(c, lichen, lk * 0.5);
-        r += lk * 0.08;
+        // the dots (and their colours) far off: their mean share and mean colour in the clusters
+        float fl = Sf.Fade(zm, %(FADE_NEAR)s);
+        float3 cn = c;
+        float rn = r;
+        BRANCH if (fl > 0.0)
+        {
+            float dots = smoothstep(0.74, 0.80, Sf.N(w.xy * 7.0 + 2.0));
+            float3 lichen = lerp(float3(0.22, 0.23, 0.13), float3(0.07, 0.09, 0.035), Sf.H(floor(w.xy * 7.0 + 2.0)));
+            float lk = clus * dots * top * saturate((Wx.y - 0.7) * 4.0);
+            cn = lerp(c, lichen, lk * 0.5);
+            rn = r + lk * 0.08;
+        }
+        if (fl < 1.0)
+        {
+            float lk = clus * %(DOTS_MEAN)s * top * saturate((Wx.y - 0.7) * 4.0);
+            cn = lerp(lerp(c, float3%(LICHEN_MEAN)s, lk * 0.5), cn, fl);
+            rn = lerp(r + lk * 0.08, rn, fl);
+        }
+        c = cn;
+        r = rn;
     }
 }
 // undersides
 c *= 1.0 - 0.16 * under;
 return float4(max(c, 0.0), r);
-"""
+""" % SURFACE_FADE)
 
 
 def city_surface(dest=DEST + "/Materials"):
@@ -422,7 +482,7 @@ def city_surface(dest=DEST + "/Materials"):
     out = g.custom(SURFACE, [("D", (d, "RGB")), ("D2", (d2, "RGB")), ("Tint", g.vparam("Tint", (1, 1, 1, 1))), ("G", (gm, "R")),
                              ("GA", g.param("GrimeAmount", 0.0)), ("GC", g.vparam("GrimeColour", (0.22, 0.2, 0.17, 1))),
                              ("WP", wp), ("AP", ap), ("VN", vn), ("UV", uv0),
-                             ("Wx", g.vparam("Weather", (1.0, 0.5, 0.0, 1.0)))],
+                             ("Wx", g.vparam("Weather", (1.0, 0.5, 0.0, 1.0))), ("Z", g.node(X.MaterialExpressionPixelDepth))],
                    out=unreal.CustomMaterialOutputType.CMOT_FLOAT4, desc="CitySurface")
     base = g.node(X.MaterialExpressionComponentMask, r=True, g=True, b=True, a=False)
     g.link(out, base)
