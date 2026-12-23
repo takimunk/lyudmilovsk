@@ -162,6 +162,8 @@ bool UHeroBikeComponent::Mount(ALyudBike* Which)
 	{
 		return false;
 	}
+	bMountFromFoot = Act != ELyudBikeAct::Lead;
+	ParkT = -1.f;
 	if (Act != ELyudBikeAct::Lead)
 	{
 		Ground = Which->GetActorLocation();
@@ -238,6 +240,8 @@ bool UHeroBikeComponent::Lead(ALyudBike* Which)
 	}
 	Act = ELyudBikeAct::Lead;
 	Weight = 0.f;
+	ParkT = -1.f;
+	Steer = 0.f;
 	Ground = Which->GetActorLocation();
 	Yaw = (float)Which->GetActorRotation().Yaw;
 	LeanDeg = Which->ParkedLean != 0.f ? Which->ParkedLean : -ALyudBike::Geom().ParkRoll;
@@ -246,12 +250,24 @@ bool UHeroBikeComponent::Lead(ALyudBike* Which)
 	return true;
 }
 
-void UHeroBikeComponent::LetGo()
+void UHeroBikeComponent::LetGo(bool bAtOnce)
 {
-	// not on a cabin's, a lift's or a car's floor: parked there it would hang in the air where the floor was once it left
-	if (Act == ELyudBikeAct::Lead && !OnCarryingFloor(Ground, Bike.Get()))
+	if (bAtOnce)
 	{
-		Release(false);
+		if (Act == ELyudBikeAct::Lead && !OnCarryingFloor(Ground, Bike.Get()))
+		{
+			Release(false);
+		}
+		return;
+	}
+	// not on a cabin's, a lift's or a car's floor: parked there it would hang in the air where the floor was once it left
+	// (set down over a moment, HeroTick: the stand comes down with its clack, the bike leans onto it and the hands come
+	// off it; it dropped onto its stand in one frame with the hands snapping back to his sides)
+	if (Act == ELyudBikeAct::Lead && ParkT < 0.f && !OnCarryingFloor(Ground, Bike.Get()))
+	{
+		ParkT = 0.f;
+		ParkLeanFrom = LeanDeg;
+		ParkSteerFrom = Steer;
 	}
 }
 
@@ -341,8 +357,9 @@ void UHeroBikeComponent::UpdateKeys()
 		}
 		break;
 	case ELyudBikeAct::Lead:
-		// not while sat down (a cabin's seat), reaching, or with the film camera up (R winds the film on there)
-		if (!bBusy)
+		// not while sat down (a cabin's seat), reaching, or with the film camera up (R winds the film on there); nor while
+		// it is being set down on its stand (that ends by itself in half a second)
+		if (!bBusy && ParkT < 0.f)
 		{
 			Prompt = TEXT("ui.bike.prompt_lead");
 			const ULyudDoorSubsystem* Doors = bE ? ULyudDoorSubsystem::Get(this) : nullptr;
@@ -430,6 +447,9 @@ void UHeroBikeComponent::HeroTick(float DeltaSeconds)
 			Act = ELyudBikeAct::Ride;
 			Phase = 0.f;
 			RideHint = 7.f;
+			// (the bars came straight over the getting on: the ride's steering starts from there, not from where they
+			// were turned while it was led)
+			Steer = 0.f;
 		}
 		break;
 	case ELyudBikeAct::Ride:
@@ -453,7 +473,27 @@ void UHeroBikeComponent::HeroTick(float DeltaSeconds)
 		// cabin, a lift or a train's car it stays by him as before (parked there, the floor would leave from under it)
 		if (H->IsSeated() && !OnCarryingFloor(Ground, Bike.Get()))
 		{
-			LetGo();
+			// (sat down: let go of it at once, the body is on the seat already)
+			Release(false);
+			break;
+		}
+		if (ParkT >= 0.f)
+		{
+			// being set down where it stands: the stand first (its clack as it passes half way, ALyudBike::Place), then
+			// the bike leans over onto it and the bars fall to the stand's side; the hands come off it in the second half
+			ParkT = FMath::Min(1.f, ParkT + DeltaSeconds / 0.45f);
+			StandDown = FMath::SmoothStep(0.f, 0.55f, ParkT);
+			LeanDeg = FMath::Lerp(ParkLeanFrom, -ALyudBike::Geom().ParkRoll, FMath::SmoothStep(0.3f, 1.f, ParkT));
+			Steer = FMath::Lerp(ParkSteerFrom, -12.f, FMath::SmoothStep(0.3f, 1.f, ParkT));
+			Weight = 1.f - FMath::SmoothStep(0.45f, 0.9f, ParkT);
+			Speed = 0.f;
+			Bike->Place(Ground, Yaw, 0.f, LeanDeg, StandDown);
+			Bike->Roll(DeltaSeconds, 0.f, Steer, false, -1.f, bLoose, false);
+			FeedBody();
+			if (ParkT >= 1.f)
+			{
+				Release(false);
+			}
 			break;
 		}
 		// the bike on the hero's right, the bars a step ahead, heading the way he walks
@@ -479,7 +519,8 @@ void UHeroBikeComponent::HeroTick(float DeltaSeconds)
 			bLoose = bL;
 		}
 		Bike->Place(Ground, Yaw, 0.f, LeanDeg, StandDown);
-		Bike->Roll(DeltaSeconds, V * FMath::Cos(FMath::DegreesToRadians(FMath::FindDeltaAngleDegrees(Yaw, (float)Vel.Rotation().Yaw))), FMath::Clamp(D * 0.6f, -25.f, 25.f), false, -1.f, bLoose, false);
+		Steer = FMath::Clamp(D * 0.6f, -25.f, 25.f);
+		Bike->Roll(DeltaSeconds, V * FMath::Cos(FMath::DegreesToRadians(FMath::FindDeltaAngleDegrees(Yaw, (float)Vel.Rotation().Yaw))), Steer, false, -1.f, bLoose, false);
 		FeedBody();
 		break;
 	}
@@ -709,6 +750,26 @@ void UHeroBikeComponent::FeedBody()
 	Ride.Scale = 1.04f;
 	Ride.HeadUp = 0.25f;
 	Bike->RiderPose(H->GetMesh(), Ride, Anim->Bike);
+	// getting on from his own feet the hands go out to the bars over the first quarter second and close round them as they
+	// get there (they were on the grips from the first frame, wherever the arms had been); getting off they open and come
+	// away in the last moments, as he stands. Led by the bars they are on them already.
+	float HandsOn = 1.f;
+	if (Act == ELyudBikeAct::Mount && bMountFromFoot)
+	{
+		HandsOn = FMath::SmoothStep(0.f, 0.16f, Phase);
+	}
+	else if (Act == ELyudBikeAct::Dismount)
+	{
+		HandsOn = 1.f - FMath::SmoothStep(0.86f, 1.f, Phase);
+	}
+	if (HandsOn < 1.f)
+	{
+		for (FBikeRiderPose::FHand& Grip : Anim->Bike.Hands)
+		{
+			Grip.Weight *= HandsOn;
+			Grip.Close *= FMath::SmoothStep(0.6f, 1.f, HandsOn);
+		}
+	}
 	if (Act == ELyudBikeAct::Ride && FootDown > 0.f)
 	{
 		// stopped: forward off the saddle onto the top tube, the left foot down on the ground
@@ -739,6 +800,7 @@ void UHeroBikeComponent::Release(bool bStandBeside)
 	Act = ELyudBikeAct::None;
 	Phase = 0.f;
 	Weight = 0.f;
+	ParkT = -1.f;
 	if (B)
 	{
 		B->SetHolder(nullptr);
