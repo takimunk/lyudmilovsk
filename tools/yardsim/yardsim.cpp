@@ -303,6 +303,28 @@ static void RunHero(const std::string& Json)
 	Y.bHeroHere = false;
 	Y.Step(0.1f);
 	CHECK(!Y.Games.empty() && !Y.Games[0].Find(HeroId), "the hero walking off leaves the game, which goes on without him");
+
+	// a load (or a new game) while he counts at the wall: ULyudYardGames::ForgetHero takes him out (HeroLeave); the
+	// children's game goes on, one of them counting, and the hero is in no game
+	{
+		FYard Y2;
+		Y2.Load(Json);
+		Y2.Start(Area, EGame::Hide, Kids, 1500.f);
+		Y2.bHeroHere = true;
+		Y2.HeroPos = A.Wall;
+		for (int K = 0; K < 200 && Y2.Games[0].Phase != EPhase::Play; K++) Y2.Step(0.1f);
+		const bool bSeeks = Y2.HeroSeek(0);
+		for (int K = 0; K < 1500 && Y2.Games[0].Seeker != HeroId; K++) { Y2.Offer(Area, Kids); Y2.Step(0.1f); }
+		const bool bCounting = Y2.Games[0].Seeker == HeroId && Y2.Games[0].Count > 0.f;
+		for (int K = 0; K < 50; K++) { Y2.Offer(Area, Kids); Y2.Step(0.1f); }   // half way through his count
+		Y2.HeroLeave();
+		Y2.Events.clear();
+		bool bOn = true;
+		for (int K = 0; K < 300; K++) { Y2.Offer(Area, Kids); Y2.Step(0.1f); bOn = bOn && !Y2.Games.empty(); }
+		const bool bKidSeeks = bOn && Y2.Games[0].Seeker >= 0 && Y2.Games[0].Find(Y2.Games[0].Seeker);
+		CHECK(bSeeks && bCounting && bOn && bKidSeeks && Y2.HeroGame() < 0,
+			"a load while he counts: he is out, the game goes on with a child seeking (%s)", bCounting ? "he was counting" : "he never counted");
+	}
 }
 
 /** The game's clock over an afternoon, as tools/togethersim (the life's Time counts from 20 October 2026 16:00). */

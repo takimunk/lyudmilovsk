@@ -231,6 +231,8 @@ void ULyudYardGames::OnWorldBeginPlay(UWorld& InWorld)
 		// the bushes are planted one a tick near the camera, most of them after the load is applied: their records wait
 		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame* Save)
 		{
+			// the game he was in belongs to the game left (the children's games are not saved): out of it without a word
+			ForgetHero();
 			BushRecords.Reset();
 			if (!Save)
 			{
@@ -244,6 +246,7 @@ void ULyudYardGames::OnWorldBeginPlay(UWorld& InWorld)
 				}
 			}
 		});
+		Saves->OnNewGame.AddWeakLambda(this, [this]() { ForgetHero(); });
 		// after the actors were written: the bushes not planted yet keep what the loaded game had for them
 		Saves->OnBeforeSave.AddWeakLambda(this, [this](ULyudSaveGame* Save)
 		{
@@ -265,6 +268,7 @@ void ULyudYardGames::Deinitialize()
 		// the save subsystem outlives the level: its hooks to this one go with it
 		Saves->OnAfterLoad.RemoveAll(this);
 		Saves->OnBeforeSave.RemoveAll(this);
+		Saves->OnNewGame.RemoveAll(this);
 	}
 	TArray<int32> Ids;
 	Shown.GetKeys(Ids);
@@ -278,6 +282,19 @@ void ULyudYardGames::Deinitialize()
 	}
 	Model.Reset();
 	Super::Deinitialize();
+}
+
+void ULyudYardGames::ForgetHero()
+{
+	// (his uid first: the leave and an end it brings are then nobody's he is told of)
+	HeroGameUid = -1;
+	bHeroFoundThisRound = false;
+	bHeroWasCounting = false;
+	if (Model.IsValid() && Model->HeroGame() >= 0)
+	{
+		Model->HeroLeave();
+	}
+	PromptByKey(nullptr);
 }
 
 bool ULyudYardGames::Ensure()

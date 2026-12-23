@@ -123,6 +123,8 @@ private:
 	TArray<FShown> RopeGround, PostGround;
 
 	bool Ensure();
+	/** A load or a new game: the hero is out of whatever game he was in, quietly (no toast, no prompt). */
+	void ForgetHero();
 	void BuildThings();
 	void PlantBushes();
 	void OfferChildren();
