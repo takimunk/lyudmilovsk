@@ -357,6 +357,7 @@ FALLBACK = {
     "undertail": "vent", "lcovert": "mantle", "mcovert": "lcovert", "gcovert": "mcovert", "pcovert": "gcovert",
     "alula": "pcovert", "underwing": "under", "axillary": "underwing", "tertial": "secondary", "secondary": "primary",
     "primary": "upper", "tail": "upper", "trousers": "flank", "crest": "crown",
+    "uwmedian": "underwing", "uwmarginal": "underwing", "uwprimary": "underwing", "secondary_u": "secondary", "primary_u": "primary",
 }
 
 
@@ -517,9 +518,11 @@ def paint_atlas(variant=""):
             c, a, hh, r, ir = PL.paint_cell(kind, st, w, h, seed, shape)
             # variant cells a shade apart: neighbouring feathers never quite the same colour (a row of identical
             # cards reads as one flat block)
-            c = c * TONE.get(key.rsplit(":", 1)[-1], 1.0)
+            c = c * TONE.get(key.rsplit(":", 1)[-1].lstrip("c"), 1.0)
             if key in WCARD:
                 c = wing_photo_cell(key, w, h, c, a)
+            if key in AO_KEYS:
+                c = covert_shade(kind, c, a, w, h)
         col[y0:y0 + h, x0:x0 + w] = c
         alpha[y0:y0 + h, x0:x0 + w] = a
         height[y0:y0 + h, x0:x0 + w] = hh
@@ -537,6 +540,34 @@ def paint_atlas(variant=""):
     params = np.stack([rough, irid, alpha, np.ones((n, n))], axis=2).astype(np.float32)
     par = save_image(f"T_{TAG}_Params", params, data=True)
     return albedo, normal, par
+
+
+def covert_shade(kind, c, a, w, h):
+    """A covert's cell shaded the way it lies in its row: darker toward its base, where the row in front overlaps it (a
+    soft occlusion band that brightens into the exposed tip), a touch darker along its sides (under the neighbours'
+    shingled edges), and the hard pattern edges softened (fringes and tips read as a soft gradient, not a cut line), so
+    rows grade into each other instead of each ending in a step. Long coverts (greater, primary coverts) are covered
+    over more of their length than the short contour-shaped lesser and median ones."""
+    yy, xx = np.mgrid[0:h, 0:w] + 0.5
+    t = yy / h
+    sx = np.abs(xx / w * 2 - 1)
+    # (the band runs from under the overlap, where the row in front ends at about half way along, into the tip)
+    lo, hi = (0.42, 0.93) if kind in ("gcovert", "pcovert", "underwing") else (0.36, 0.9)
+    u = np.clip((t - lo) / (hi - lo), 0, 1)
+    occ = 1.0 - 0.38 * (1.0 - u * u * (3 - 2 * u))
+    occ *= 1.0 - 0.07 * np.clip((sx - 0.55) / 0.45, 0, 1)
+    soft = c.copy()
+    m = (a > 0.05)[..., None].astype(float)
+    for _ in range(3):   # a small blur inside the feather (alpha-weighted: no outside colour bleeds in)
+        acc = sum(np.roll(np.roll(soft * m, dy, 0), dx, 1) for dy in (-1, 0, 1) for dx in (-1, 0, 1))
+        cnt = sum(np.roll(np.roll(m, dy, 0), dx, 1) for dy in (-1, 0, 1) for dx in (-1, 0, 1))
+        soft = np.where(m > 0, acc / np.maximum(cnt, 1e-6), soft)
+    # the pattern's contrast eased toward the feather's own median colour (each covert's pale fringe drawn at full
+    # strength outlined every feather: rows of scales; a soft fringe lets the rows run into each other)
+    inside = a > 0.5
+    med = np.median(soft[inside], axis=0) if inside.any() else soft.reshape(-1, 3).mean(axis=0)
+    calm = med + (0.4 * c + 0.6 * soft - med) * 0.55
+    return np.clip(calm * occ[..., None], 0, 1)
 
 
 def bleed(col, alpha, it=6):
@@ -1936,13 +1967,16 @@ SKIP = set(os.environ.get("BIRD_SKIP", "").split(","))   # debugging: leave out 
 
 
 def card(sb, root, d, up, Lc, Wc, key, weights, segs=5, camber=0.0, flip=False, lift=0.0, tw=0.0, mat=PLUMAGE,
-         vane=None, xcam=0.0, ridge=None, thick=0.0, shingle=0.0, cols=None):
+         vane=None, xcam=0.0, ridge=None, thick=0.0, shingle=0.0, cols=None, key_under=None, ao=False):
     """A feather card from root along d (up: its upper side). camber bends it along its length (t^2), lift raises it
     linearly, tw twists it. A flight feather (vane = its atlas kind) gets a real cross-section: cropped to its own vane
     outline (outer vane narrower), cambered across (xcam: the vane falls from the rachis to the edges, a fraction of the
     half-width), a raised rachis (ridge), and with thick > 0 a second, under layer (reversed) so edge-on it has a body.
     shingle: the outer edge (s < 0 side) raised by this much and the other lowered, so neighbours in a row overlap like
-    tiles instead of lying in one plane."""
+    tiles instead of lying in one plane.
+    key_under: the under layer's own cell (a flight feather's underside, paler and patterned as a field guide shows it
+    from below); it then spans the whole vane, not only its middle. ao: a covert (its cell gets the shade under the
+    row that overlaps it)."""
     if key.split(":")[0] in SKIP:
         return
     sb.new_part(key.split(":")[0])
@@ -1951,6 +1985,10 @@ def card(sb, root, d, up, Lc, Wc, key, weights, segs=5, camber=0.0, flip=False, 
     up = nrm(np.cross(side, d))
     if SCAN_S and WPH:
         key = wing_photo_key(key, weights, root, d, side, Lc, Wc, flip)
+    if ao:
+        AO_KEYS.add(key)
+    if key_under == key:
+        key_under = None
     kw = (Wc / 0.01) ** 0.5
     if cols is None:
         cols = (-1.0, 0.0, 1.0) if vane is None else (-1.0, -0.55, -0.12, 0.0, 0.12, 0.55, 1.0)
@@ -1980,7 +2018,7 @@ def card(sb, root, d, up, Lc, Wc, key, weights, segs=5, camber=0.0, flip=False, 
         # the under layer closes in toward the root (where neighbours crowd and the coverts hide it)
         return root + d * Lc * t + side * (-s) * Wc * 0.5 + up * (h - below * (0.25 + 0.75 * smooth(0.0, 0.35, t)))
 
-    def layer(cs, below, rev):
+    def layer(cs, below, rev, ck=key):
         rows = []
         for i in range(segs + 1):
             t = i / segs
@@ -1994,7 +2032,7 @@ def card(sb, root, d, up, Lc, Wc, key, weights, segs=5, camber=0.0, flip=False, 
             for j in range(len(cs) - 1):
                 q = (rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1])
                 tt = (i / segs, (i + 1) / segs, (i + 1) / segs, i / segs)
-                uv = [ATL.uv(key, sv, t_, flip) for (_, sv), t_ in zip(q, tt)]
+                uv = [ATL.uv(ck, sv, t_, flip) for (_, sv), t_ in zip(q, tt)]
                 idx = tuple(v for v, _ in q)
                 if rev:
                     sb.f(tuple(reversed(idx)), list(reversed(uv)), mat)
@@ -2002,7 +2040,10 @@ def card(sb, root, d, up, Lc, Wc, key, weights, segs=5, camber=0.0, flip=False, 
                     sb.f(idx, uv, mat)
     layer(cols, 0.0, False)
     if thick > 0:   # the under layer: the vane's middle (under a neighbour's overlapping edge there is one layer only)
-        layer((-0.6, 0.0, 0.6), thick, True)
+        if key_under:   # (its own underside colours: the whole vane, or the upper side's edges show round it from below)
+            layer((-1.0, 0.0, 1.0), thick, True, key_under)
+        else:
+            layer((-0.6, 0.0, 0.6), thick, True)
 
 
 def warp_jac(p, e=1e-4):
@@ -2110,6 +2151,7 @@ class HField:
         return max(vals)
 
 
+AO_KEYS = set()     # atlas cells of coverts (card(ao=True)): shaded under the overlapping row
 SHINGLE = 0.0004   # coverts: the outer edge raised / inner edge lowered by this (times the wing factor)
 
 
@@ -2139,7 +2181,7 @@ def lay_card(sb, field, r, d, up, off, L, Wc, key, weights, ck, gap, lod, segs=2
     a_ = max(a0, float(np.max(hs[ok] - b_ * ts[ok] - c_ * q[ok])) if ok.any() else -1e9)
     root = V(base[0], sg * a_, base[2])
     dh = nrm(V(d[0], 0, d[2]))
-    kw = dict(segs=segs, shingle=SHINGLE * ck, lift=b_ + c_, camber=-c_)   # (h runs along up: a depth under the wing)
+    kw = dict(segs=segs, shingle=SHINGLE * ck, lift=b_ + c_, camber=-c_, ao=True)   # (h runs along up: a depth under the wing)
     if vane and lod < 3:
         kw.update(vane=vane, xcam=0.07, cols=(-1.0, -0.5, 0.0, 0.5, 1.0) if lod <= 1 else (-1.0, 0.0, 1.0))
     card(sb, root, dh, up, L, Wc, key, weights, **kw)
@@ -2153,8 +2195,12 @@ def covert_var(row, i, n, taper=True):
     a square block."""
     h1 = math.sin(i * 12.9898 + row * 78.233) * 43758.5453 % 1.0 * 2 - 1
     h2 = math.sin(i * 39.3468 + row * 11.135) * 24634.6345 % 1.0 * 2 - 1
+    h3 = math.sin(i * 91.7311 + row * 47.853) * 15731.7431 % 1.0 * 2 - 1
     end = smooth(n - 4.5, n - 0.5, i) if taper else 0.0
-    return 1.0 + 0.07 * h1 - 0.22 * end, 0.06 * (1 if (i + row) % 2 else -1), 3.0 * h2
+    # the slide: a little alternating (tips zigzag), a little at random, and a slow wave along the row (no row's edge a
+    # straight line: the rows' spacing varies along the wing and they run into each other)
+    slide = 0.035 * (1 if (i + row) % 2 else -1) + 0.05 * h3 + 0.06 * math.sin(0.8 * i + 1.7 * row)
+    return 1.0 + 0.07 * h1 - 0.22 * end, slide, 3.0 * h2
 
 
 def sec_var(i):
@@ -2164,7 +2210,10 @@ def sec_var(i):
     w = smooth(0.3 * S_N, 0.85 * S_N, i) if i < S_N + 3 else 0.0   # (not the humerals: hidden, and their wobble cost pops)
     h1 = math.sin(i * 12.9898 + 4.1) * 43758.5453 % 1.0 * 2 - 1
     h2 = math.sin(i * 39.3468 + 7.7) * 24634.6345 % 1.0 * 2 - 1
-    return 1.0 + 0.035 * w * h1, -0.00045 * w * (1.0 + 0.45 * h2), 1.0 + 0.35 * w * h2
+    # long arms (raptors, herons, gulls: 9+ secondaries): the outer ones too a little apart in length, so from below the
+    # trailing edge is a row of separate rounded tips, not one ruled line
+    wl = max(w, 0.55) if S_N >= 9 and i < S_N else w
+    return 1.0 + 0.035 * wl * h1, -0.00045 * w * (1.0 + 0.45 * h2), 1.0 + 0.35 * w * h2
 
 
 def build_wing(sb, lod=0):
@@ -2191,7 +2240,7 @@ def build_wing(sb, lod=0):
         Lp = W["P_LEN"][i]
         wc = max(Lp * 96 / 576 * 1.05 * pw, spacing(proots, i) * 2.0)
         card(sb, proots[i], p_dir(i), up, Lp, wc, cell("primary", tract("primary", i)), {f"p{i + 1}.L": 1}, camber=-0.004 * k,
-             segs=fseg or (8 if HERO else 5), **FL("primary", k))
+             segs=fseg or (8 if HERO else 5), key_under=cell("primary", tract("primary_u", i)), **FL("primary", k))
     s_len = []
     for i in range(S_TOTAL):
         kind = "tertial" if i >= S_N else "secondary"
@@ -2204,8 +2253,13 @@ def build_wing(sb, lod=0):
         lf, tw_, dr = sec_var(i)
         s_len.append(W["S_LEN"][i] * lf)
         fa = FL(kind, k)
+        sg_ = fseg or (8 if HERO else 5)
+        if i >= S_N + 3:   # the humerals, hidden under the scapulars and tertials: plain cards (their triangles pay for the
+            # middle row of underwing coverts)
+            fa = dict(shingle=fa.get("shingle", 0.0), xcam=fa.get("xcam", 0.0), vane=fa.get("vane"), cols=(-1.0, 0.0, 1.0)) if lod < 3 else fa
+            sg_ = min(sg_, 3)
         card(sb, sroots[i], s_dir(i), up, s_len[i], cw, cell(kind, nm), {f"s{i + 1}.L": 1}, camber=-0.002 * k * dr,
-             segs=fseg or (8 if HERO else 5), tw=tw_ * k, **fa)
+             segs=sg_, tw=tw_ * k, key_under=cell(kind, tract("secondary_u", i)) if kind == "secondary" else None, **fa)
     # the coverts: rows that shingle over the flight feathers like roof tiles. Every row is laid on a height field of
     # everything under it (plan x/z -> top height), a gap above, sloping from the arm down to its tip: the wing reads
     # as one smooth airfoil (not a stack of shelves), and no covert lies in the plane of a feather under it
@@ -2233,13 +2287,16 @@ def build_wing(sb, lod=0):
                 dict(segs=3, vane="pcovert")) for i in range(P_N)]
     rows.append(gk)
     if lod <= 1:
-        rows.append([(sroots[i], s_dir(i), V(0, 0, 0.0066) * ck, 0.016 * ck * M["covert"], max(0.0105 * ck, spacing(sroots, i) * 1.8),
-                      cell("contour", tract("mcovert", i), (i * 2 + i // 3) % 3), {f"s{i + 1}.L": 1}, dict(segs=2)) for i in range(S_TOTAL)]
-                    + [(proots[i], p_dir(i), V(0, 0, 0.004) * k - p_dir(i) * 0.003 * k, 0.011 * k, max(0.008 * k, spacing(proots, i) * 1.6),
-                        cell("contour", tract("lcovert"), i % 2), {f"p{i + 1}.L": 1}, dict(segs=2)) for i in range(P_N)])
+        # the median and lesser coverts: longer than the gaps between their rows (each row runs half way or more over the
+        # next), so the inner wing is one shingled field, not stepped shelves; their cells "c<n>": shaded where the next
+        # row lies over them (paint_atlas)
+        rows.append([(sroots[i], s_dir(i), V(0, 0, 0.0062) * ck, 0.0185 * ck * M["covert"], max(0.0105 * ck, spacing(sroots, i) * 1.8),
+                      cell("contour", tract("mcovert", i), f"c{(i * 2 + i // 3) % 3}"), {f"s{i + 1}.L": 1}, dict(segs=2)) for i in range(S_TOTAL)]
+                    + [(proots[i], p_dir(i), V(0, 0, 0.004) * k - p_dir(i) * 0.003 * k, 0.0125 * k, max(0.008 * k, spacing(proots, i) * 1.6),
+                        cell("contour", tract("lcovert"), f"c{i % 2}"), {f"p{i + 1}.L": 1}, dict(segs=2)) for i in range(P_N)])
         for row in range(2):
-            rows.append([(sroots[i], s_dir(i), V(0.001 * row, 0, 0.0102 + 0.0036 * row) * ck, (0.010 - 0.002 * row) * ck,
-                          max(0.0075 * ck, spacing(sroots, i) * 1.6), cell("contour", tract("lcovert", i), (i + 2 * row + i // 4) % 3), {f"s{i + 1}.L": 1},
+            rows.append([(sroots[i], s_dir(i), V(0.001 * row, 0, 0.0098 + 0.0032 * row) * ck, (0.0125 - 0.0022 * row) * ck,
+                          max(0.0075 * ck, spacing(sroots, i) * 1.6), cell("contour", tract("lcovert", i), f"c{(i + 2 * row + i // 4) % 3}"), {f"s{i + 1}.L": 1},
                           dict(segs=2)) for i in range(S_TOTAL)])
     gap = 0.00045 * ck
 
@@ -2276,9 +2333,14 @@ def build_wing(sb, lod=0):
     if lod < 3:   # underwing coverts: the same, under the flight feathers (below their lower layer and drooping edges)
         uw = [(sroots[i], s_dir(i), V(0, 0, 0.001) * ck, 0.024 * ck, max(0.009 * ck, spacing(sroots, i) * 1.9), cell("underwing", tract("underwing", i)),
                {f"s{i + 1}.L": 1}) for i in range(S_TOTAL)]
-        uw += [(proots[i], p_dir(i), V(0, 0, 0.001) * k, 0.02 * k, max(0.008 * k, spacing(proots, i) * 1.8), cell("underwing", tract("underwing")),
-                {f"p{i + 1}.L": 1}) for i in range(P_N)]
+        uw += [(proots[i], p_dir(i), V(0, 0, 0.001) * k, 0.02 * k, max(0.008 * k, spacing(proots, i) * 1.8), cell("underwing", tract("uwprimary")),
+                {f"p{i + 1}.L": 1}) for i in range(P_N)]   # (the under primary coverts: a raptor's dark carpal patch)
         lay_row([u + (dict(segs=2),) for u in uw], bot, V(0, -1, 0), True, rid=7)
+        if lod == 0:   # the median underwing coverts, a row between the greater and the marginal ones (one plank under the arm
+            # before): from below the inner wing reads as rows of feathers grading into each other, patterned per species
+            lay_row([(sroots[i], s_dir(i), V(0, 0, 0.0068) * ck, 0.0175 * ck, max(0.009 * ck, spacing(sroots, i) * 1.8),
+                      cell("contour", tract("uwmedian", i), f"c{(i * 2 + i // 3) % 3}"), {f"s{i + 1}.L": 1}, dict(segs=2)) for i in range(S_N)],
+                    bot, V(0, -1, 0), True, rid=9)
         if lod <= 1:   # marginal underwing coverts under the leading edge (the upper lesser coverts' shelf ahead of
             # the arm showed its bare underside from below: a plank along the leading edge), under the arm too
             for a, b_, ra in zip(chain[1:-2], chain[2:-1], rad[1:-2]):
@@ -2286,8 +2348,8 @@ def build_wing(sb, lod=0):
                 Ls = float(np.linalg.norm(sd))
                 rr = ra[0] * kr * 0.62
                 bot.stamp(a, nrm(sd), nrm(np.cross(nrm(sd), up)), Ls, rr * 2.2, lambda t, a=a, sd=sd, rr=rr: -((a + sd * t)[1] - rr * 1.15))
-            lay_row([(sroots[i], s_dir(i), V(0, 0, 0.0128) * ck, 0.0145 * ck, max(0.0085 * ck, spacing(sroots, i) * 1.7),
-                      cell("contour", tract("underwing", i), (i * 2 + i // 3) % 3), {f"s{i + 1}.L": 1}, dict(segs=2)) for i in range(S_TOTAL)],
+            lay_row([(sroots[i], s_dir(i), V(0, 0, 0.0135) * ck, 0.0145 * ck, max(0.0085 * ck, spacing(sroots, i) * 1.7),
+                      cell("contour", tract("uwmarginal", i), f"c{(i * 2 + i // 3) % 3}"), {f"s{i + 1}.L": 1}, dict(segs=2)) for i in range(S_TOTAL)],
                     bot, V(0, -1, 0), True, rid=8)
     for j in range(3 if lod < 3 else 0):
         card(sb, W["WRIST"] + V(0.002 * j, 0.004 + 0.0009 * j, 0.004) * k, nrm(V(1, 0, 0.25 - 0.1 * j)), up, (0.016 - 0.002 * j) * k, 0.006 * k,
@@ -2748,6 +2810,17 @@ def body_collide_setup(sb):
     # neck's or the head's own): a sleeping bird's head turned back lies on the shoulder, not in it
     trunk = [k for k, f in enumerate(lp) if sum(not dom[i].startswith(("neck", "head", "jaw", "eye")) for i in f) * 2 > len(f)]
     hpts = np.array([p for p, w in zip(sb.verts, sb.weights) if w and max(w, key=w.get).startswith(("head", "jaw", "eye"))])
+    hw = [w for w in sb.weights if w and max(w, key=w.get).startswith(("head", "jaw", "eye"))]
+    kd = max(1, len(hpts) // 450)
+    # (preen_reaches: every kd-th point and the outermost 15%, the head feathers' tips that stick out furthest;
+    # posed with their own blended weights)
+    if len(hpts):
+        dc = np.linalg.norm(hpts - hpts.mean(axis=0), axis=1)
+        sel = sorted(set(range(0, len(hpts), kd)) | set(np.nonzero(dc >= np.percentile(dc, 85))[0].tolist()))
+    else:
+        sel = []
+    BODY_COL["head_dense"] = hpts[sel] if len(hpts) else hpts
+    BODY_COL["head_dense_w"] = [{b: x / (sum(hw[i].values()) or 1.0) for b, x in hw[i].items()} for i in sel]
     hpts = hpts[::max(1, len(hpts) // int(os.environ.get("BB_COL_N", 160)))] if len(hpts) else hpts
     hpolys = [f for f in lp if sum(dom[i].startswith(("head", "jaw", "eye")) for i in f) * 2 > len(f)]
     hc = bp[sorted({i for f in hpolys for i in f})].mean(axis=0) if hpolys else BONES["head"][0]
@@ -2874,7 +2947,8 @@ def _tail_out(R, H, D):
     BODY_COL.setdefault("tail_out", {})[BODY_COL.get("key", ("", -1))] = total
 
 
-HEAD_OUT_CLIPS = {"Sleep": 0.025}   # clip: how deep the head may stay (x length)
+HEAD_OUT_CLIPS = {"Sleep": 0.025, "Preen": 0.004}   # clip: how deep the head may stay (x length; preening: a guard between the
+# solved reaches, the bill may touch the skin)
 
 
 def _head_out(R, H, D):
@@ -2890,7 +2964,10 @@ def _head_out(R, H, D):
     bvh = BVHTree.FromPolygons([mathutils.Vector(v) for v in out], polys, all_triangles=False)
     hb = [b for b in ("head", "jaw", "eye_l", "eye_r") if b in R]
     h_skin = H["head"].copy()   # (where the head was when the skin was posed)
-    cap = float(os.environ.get("BB_HEAD_CAP", 0.1)) * SP["lengthCm"] / 100 / S
+    # (asleep up to 20% of the length: the head out of the shoulder and then right up onto the folded wing it lies on;
+    # at 10% a gull's face stayed 22 mm down among the coverts)
+    sleeping = BODY_COL.get("key", ("", -1))[0] == "Sleep"
+    cap = float(os.environ.get("BB_HEAD_CAP", 0.2 if sleeping else 0.1)) * SP["lengthCm"] / 100 / S
     # (asleep the face stays tucked in the scapulars, ~2.5% of the bird's length deep: lifted right out, the head lay
     # on the folded wing with the tertials through it; preening, the bill stays at the feathers' roots)
     allow = HEAD_OUT_CLIPS.get(BODY_COL.get("key", ("", -1))[0], 0.0) * SP["lengthCm"] / 100 / S
@@ -2925,7 +3002,7 @@ def _head_out(R, H, D):
         rest_h, Rh = h_skin, R["head"]
         hbvh = None
         lift = 0.0
-        for _ in range(2):
+        for _ in range(int(os.environ.get("BB_HEAD_LIFTS", 4))):   # (found again: the wing under the head moves with it)
             ctr = H["head"] + (BODY_COL["head_c"] - BONES["head"][0]) @ Rh.T
             # the head skin where the head now is (moved rigidly with the head bone from its skinned place)
             hv = hverts + (H["head"] - rest_h)
@@ -2958,6 +3035,8 @@ def _head_out(R, H, D):
         for b in hb:
             D[b] = lambda p, Rw=R[b], head=H[b], h0=BONES[b][0]: head + Rw @ (np.asarray(p) - h0)
     BODY_COL.setdefault("head_out", {})[BODY_COL.get("key", ("", -1))] = total
+    if os.environ.get("BB_HEAD_DEBUG") == BODY_COL.get("key", ("", -1))[0]:
+        print("HEADOUT", BODY_COL.get("key"), "moved mm", round(total * S * 1000, 1))
 
 
 def body_collide(R, H, D, P=None):
@@ -3112,7 +3191,8 @@ def solve_pose(P):
     curl = [0.0] if n == 1 else ([-1.0, 1.0] if n == 2 else [-1.0, 2.0, -1.0])
     Rn = Rb
     for j, nm in enumerate(NECKS):
-        Rn = Rn @ ry(yaw * 0.45 / n) @ nose_up(P.get("neck", 0.0) / n + P.get("neck_s", M["neck_s"]) * curl[j])
+        # (nyaw: the neck's own sideways bend, deg; by default 45% of the head's turn)
+        Rn = Rn @ ry(math.radians(P["nyaw"]) / n if "nyaw" in P else yaw * 0.45 / n) @ nose_up(P.get("neck", 0.0) / n + P.get("neck_s", M["neck_s"]) * curl[j])
         deform(nm, Rn)
     hd = D[NECKS[-1]](BONES["head"][0]) + Rb @ V(0, P.get("headup", 0.0), P.get("headfwd", 0.0))
     deform("head", Rb @ ry(yaw) @ nose_up(P.get("head", 0.0)) @ rz(math.radians(P.get("tilt", 0.0))), head=hd)
@@ -3348,6 +3428,11 @@ def make_action(arm, name, keys):
     for fr, P in keys:
         BODY_COL["key"] = (name, fr)
         apply_pose(arm, P, fr, prev)
+        if os.environ.get("BB_FRAME_DEBUG") == f"{name}:{fr}":
+            R_, H_, _, _ = solve_pose(P)
+            print("FRAMEDBG", name, fr, "head", np.round(C.to_blender(tuple(H_["head"] * S)), 4), "jaw tip",
+                  np.round(C.to_blender(tuple((H_["jaw"] + R_["jaw"] @ (BONES["jaw"][1] - BONES["jaw"][0])) * S)), 4),
+                  {k: (round(v, 3) if isinstance(v, float) else v) for k, v in P.items()})
     BODY_COL["key"] = ("", -1)
     try:
         for layer in act.layers:
@@ -3368,6 +3453,8 @@ def make_action(arm, name, keys):
 def clip(arm, name, seconds, fn, step=1):
     """fn(t 0..1, frame) -> pose; keys every `step` frames at 30 fps."""
     n = max(2, int(round(seconds * FPS)))
+    if os.environ.get("BB_ONLY") and name not in os.environ["BB_ONLY"].split(",") + ["Idle"]:   # (debugging: a stub)
+        return make_action(arm, name, [(0, fn(0.0)), (n, fn(0.0))])
     keys = [(i, fn(i / n)) for i in list(range(0, n, step)) + [n]]
     return make_action(arm, name, keys)
 
@@ -3394,6 +3481,281 @@ def saccades(holds, t, seconds, dur=None):
 
 def breath(t, seconds, amt=0.02):
     return amt * wave(t, cycles(BREATH_HZ, seconds))
+
+
+def _nelder_mead(f, x0, step, iters=160, tol=1e-7):
+    """A small Nelder-Mead (no scipy in Blender's python): minimises f from x0 with initial steps `step`."""
+    n = len(x0)
+    pts = [np.array(x0, float)] + [np.array(x0, float) + np.eye(n)[i] * step[i] for i in range(n)]
+    val = [f(p) for p in pts]
+    for _ in range(iters):
+        order = np.argsort(val)
+        pts, val = [pts[i] for i in order], [val[i] for i in order]
+        if abs(val[-1] - val[0]) < tol:
+            break
+        c = np.mean(pts[:-1], axis=0)
+        xr = c + (c - pts[-1])
+        fr = f(xr)
+        if fr < val[0]:
+            xe = c + 2.0 * (c - pts[-1])
+            fe = f(xe)
+            pts[-1], val[-1] = (xe, fe) if fe < fr else (xr, fr)
+        elif fr < val[-2]:
+            pts[-1], val[-1] = xr, fr
+        else:
+            xc = c + 0.5 * (pts[-1] - c)
+            fc = f(xc)
+            if fc < val[-1]:
+                pts[-1], val[-1] = xc, fc
+            else:
+                for i in range(1, n + 1):
+                    pts[i] = pts[0] + 0.5 * (pts[i] - pts[0])
+                    val[i] = f(pts[i])
+    i = int(np.argmin(val))
+    return pts[i], val[i]
+
+
+PREEN = {}   # reach name -> solved pose (and the numbers), filled by preen_reaches(); "_arcs": (a, b) -> swing height
+PREEN_SEQ = ("breast", "coverts", "underwing", "back")
+
+
+def preen_swing(pa, pb, perch_p, o, u, Lt):
+    """Preen's swing from reach pa to pb at u (0..1): o = ("arc", up, fwd): straight with the head carried off the body
+    by (up, fwd) x the length at the middle; ("via", up, 0): back up to the perched pose (raised by up) and down again."""
+    kind, up, fwd = o
+    if kind == "via":
+        P = mixp(pa, perch_p, ease(u * 2.0)) if u < 0.5 else mixp(perch_p, pb, ease(u * 2.0 - 1.0))
+        arc = math.sin(math.pi * u)
+    else:
+        P = mixp(pa, pb, ease(u))
+        arc = math.sin(math.pi * u)
+    P["headup"] = P.get("headup", 0.0) + up * Lt * arc
+    P["headfwd"] = P.get("headfwd", 0.0) + fwd * Lt * arc
+    return P
+
+
+def preen_full(p):
+    return dict(p, foldL=p.get("foldL", p.get("fold", 1.0)), foldR=p.get("foldR", p.get("fold", 1.0)))
+PREEN_X = ("yaw", "nyaw", "neck", "head", "tilt", "headup", "headfwd")
+PREEN_SIG = (60.0, 60.0, 60.0, 60.0, 60.0, 0.03, 0.03)   # (x the length for the last two: the neck drawn out a little)
+
+
+def preen_reaches():
+    """Preen's reaches, solved per species: for each, the body and wing set as a bird holds them for it (the wing drooped
+    for its coverts, lifted for the flank under it, the plumage raised) and a target on the plumage; then the head's
+    turn, the neck's own bend and pitch, the head's pitch and tilt are searched so the bill tip lies on the target while
+    no point of the head (the bill excepted) is inside the trunk's skin or has the wing's feathers through it. The neck
+    curves round to the feathers instead of the head being turned back into the shoulder (round 3: up to 66 mm in)."""
+    from mathutils.bvhtree import BVHTree
+    PREEN.clear()
+    if not BODY_COL.get("on") or BODY_COL.get("head_pts") is None or not len(BODY_COL["head_pts"]):
+        return PREEN
+    Lt = SP["lengthCm"] / 100 / S   # the bird's length, template units
+    hp = BODY_COL.get("head_dense", BODY_COL["head_pts"])
+    trunk_polys = [BODY_COL["polys"][k] for k in BODY_COL["trunk"]]
+    zb = float(BONES["jaw"][0][2])
+    bill = hp[:, 2] > zb + 0.15 * (float(BONES["jaw"][1][2]) - zb)
+    skull = hp[~bill]
+    hw_ = BODY_COL.get("head_dense_w", [{"head": 1.0}] * len(hp))
+    sbones = sorted({b for w in hw_ for b in w})
+    HW = np.array([[w.get(b, 0.0) for b in sbones] for w in hw_])
+    billp = hp[bill][::2]
+    bill_w = HW[bill][::2]
+
+    def pose_pts(R, H, pts, Wt):
+        out = np.zeros_like(pts)
+        for j, b in enumerate(sbones):
+            wj = Wt[:, j]
+            if not wj.any():
+                continue
+            bb = b if b in R else "body"
+            out += wj[:, None] * (H[bb] + (pts - BONES[bb][0]) @ R[bb].T)
+        return out
+    skull_w = HW[~bill]
+    sc_ = skull.mean(axis=0)
+    r_head = 0.85 * float(np.percentile(np.linalg.norm(skull - sc_, axis=1), 40))   # (the skull, inside its feathers)
+    jaw_tip = BONES["jaw"][1]
+    ws = {b: p for b, p in BODY_COL["samples"].items() if b.endswith(".L") and b[0] in "ps"}
+    # body and wing per reach (left side), and where on the plumage the bill goes (a direction from the body's centre
+    # in the body's frame: x left, y up, z forward; or "wing": the folded wing's coverts)
+    base = dict(PERCH, fluffup=0.035, tailyaw=8.0, tailspread=0.3)
+    reaches = {
+        "breast": (dict(base, roll=-2.0, pitch=PERCH["pitch"] - 4), V(0.45, -0.45, 0.75), dict(yaw=25.0, nyaw=10.0, neck=-30.0, head=-55.0, tilt=10.0)),
+        "coverts": (dict(base, roll=-6.0, elevL=10.0, foldL=0.9), "wing", dict(yaw=120.0, nyaw=60.0, neck=-5.0, head=-20.0, tilt=25.0)),
+        "underwing": (dict(base, roll=-7.0, elevL=34.0, foldL=0.72), V(1.0, -0.15, 0.15), dict(yaw=95.0, nyaw=45.0, neck=-28.0, head=-35.0, tilt=40.0)),
+        "back": (dict(base, roll=-3.0, elevL=6.0, foldL=0.95), V(0.6, 1.0, -0.3), dict(yaw=160.0, nyaw=75.0, neck=5.0, head=-20.0, tilt=20.0)),
+    }
+    for name, (body, where, x0) in reaches.items():
+        on = BODY_COL["on"]
+        BODY_COL["on"] = False
+        R0, H0, _, _ = solve_pose(dict(body, **x0))
+        BODY_COL["on"] = on
+        _skin(R0, H0)
+        skin = BODY_COL["skin_now"]
+        bvh = BVHTree.FromPolygons([mathutils.Vector(v) for v in skin], [BODY_COL["polys"][k] for k in BODY_COL["trunk"]], all_triangles=False)
+        ctr = H0["body"] + R0["body"] @ (0.5 * (BONES["body"][1] - BONES["body"][0]))
+        Rb_inv = R0["body"].T
+        if isinstance(where, str):   # the folded wing's coverts: the outer, upper face of the folded wing over the forearm
+            pts = []
+            for b, p in ws.items():
+                if b.startswith(("s", "p")):
+                    pts.append(H0[b] + (p - BONES[b][0]) @ R0[b].T)
+            pts = np.concatenate(pts)
+            fa, fb = H0["forearm.L"], H0["hand.L"]
+            u = np.clip(((pts - fa) @ (fb - fa)) / max(np.dot(fb - fa, fb - fa), 1e-12), -1, 2)
+            side_up = R0["body"] @ nrm(V(1.0, 0.8, 0.0))
+            sel = (u > -0.3) & (u < 1.3)
+            pts = pts[sel] if sel.sum() > 8 else pts
+            hgt = pts @ side_up
+            cand = pts[hgt >= np.percentile(hgt, 60)] + side_up * 0.004 * Lt
+        else:   # a patch of the trunk's skin round a direction from the body's centre (a 35 deg cone), lifted into the plumage
+            used = sorted({k_ for f_ in (BODY_COL["polys"][k] for k in BODY_COL["trunk"]) for k_ in f_})
+            sp = skin[used]
+            dloc = (sp - ctr) @ Rb_inv.T
+            dn = dloc / np.maximum(np.linalg.norm(dloc, axis=1)[:, None], 1e-9)
+            sel = dn @ nrm(where) > math.cos(math.radians(35))
+            if sel.sum() < 4:
+                continue
+            nn = []
+            for q in sp[sel]:
+                h_ = bvh.find_nearest(mathutils.Vector(q))
+                n_ = np.array(h_[1]) * BODY_COL["sign"]
+                nn.append(n_)
+            cand = sp[sel] + np.array(nn) * 0.012 * Lt   # into the plumage, not the skin (a feather layer ~1% of the length)
+        wpts = np.concatenate([H0[b] + (p - BONES[b][0]) @ R0[b].T for b, p in ws.items()]) if ws else np.zeros((0, 3))
+
+        margin, bill_allow = 0.006 * Lt, -0.001 * Lt
+
+        def pose_of(x, gape=0.0):
+            return dict(body, gape=gape, **{k: float(v) for k, v in zip(PREEN_X, x)})
+
+        def cost(x, detail=False):
+            P = pose_of(x, gape=7.0)
+            on = BODY_COL["on"]
+            BODY_COL["on"] = False
+            R, H, _, _ = solve_pose(P)
+            BODY_COL["on"] = on
+            # the trunk's skin in this pose (the shoulder's skin is partly the neck's: it turns with it)
+            _skin(R, H)
+            bvh = BVHTree.FromPolygons([mathutils.Vector(v) for v in BODY_COL["skin_now"]], trunk_polys, all_triangles=False)
+            tip = H["jaw"] + R["jaw"] @ (jaw_tip - BONES["jaw"][0])
+            sk = pose_pts(R, H, skull, skull_w)
+            deep = 0.0
+            pen = 0.0
+            for q in sk:
+                qv = mathutils.Vector(q)
+                h = bvh.find_nearest(qv)
+                if h[0] is None:
+                    continue
+                if _odd(bvh, qv, _UP) and _odd(bvh, qv, -_UP):   # inside the trunk's skin (ray parity, as the check)
+                    e = h[3] + margin
+                    deep = max(deep, h[3])
+                else:   # outside: closer than ~0.6% of the length still costs (room for the nibbling)
+                    e = max(0.0, margin - h[3])
+                pen += e * e
+            # the bill's tip may work in the plumage down to the skin, not into the body (with the bill open)
+            for q in pose_pts(R, H, billp, bill_w):
+                qv = mathutils.Vector(q)
+                h = bvh.find_nearest(qv)
+                if h[0] is not None and _odd(bvh, qv, _UP) and _odd(bvh, qv, -_UP) and h[3] > bill_allow:
+                    pen += (h[3] - bill_allow + 0.001 * Lt) ** 2
+                    deep = max(deep, 0.0)
+            c_ = H["head"] + (sc_ - BONES["head"][0]) @ R["head"].T
+            dw = np.linalg.norm(wpts - c_, axis=1) if len(wpts) else np.zeros(0)
+            wp = float(np.sum(np.clip(r_head - dw, 0, None) ** 2))
+            miss = float(np.min(np.linalg.norm(cand - tip, axis=1)))
+            reg = sum(((a - x0.get(k, 0.0)) / (sg * (Lt if k.startswith("head") and k != "head" else 1.0))) ** 2 for a, k, sg in zip(x, PREEN_X, PREEN_SIG))
+            f = (miss / (0.02 * Lt)) ** 2 + pen / (0.002 * Lt) ** 2 * 4.0 + wp / (0.002 * Lt) ** 2 + 0.05 * reg
+            # (the neck can't wring: its own bend at most the head's turn, the head's tilt within 70 deg)
+            f += max(0.0, abs(x[1]) - abs(x[0]) - 10.0) ** 2 * 0.01 + max(0.0, abs(x[4]) - 70.0) ** 2 * 0.01
+            f += min(0.0, x[1] * math.copysign(1.0, x[0])) ** 2 * 0.01          # (the neck bends the way the head turns)
+            if detail:
+                return f, dict(miss_mm=round(miss * S * 1000, 1), skull_in_mm=round(deep * S * 1000, 1), wing_in_head=int(np.sum(dw < r_head)))
+            return f
+        best = None
+        x_init = np.array([x0.get(k, 0.0) for k in PREEN_X], float)
+        if os.environ.get("BB_PREEN_DEBUG"):
+            print("PREENDBG", name, "init", cost(x_init, detail=True), "perch", cost(np.array([0.0, 0.0, PERCH["neck"], PERCH["head"], 0.0, 0.0, 0.0]), detail=True), "cand", len(cand), "Lt", round(Lt, 4), "r_head", round(r_head, 4), "nskull", len(skull))
+        e_ = 0.01 * Lt
+        # a coarse random search round the guess (the cost has many pockets: the head clear of the body one way or
+        # another), then Nelder-Mead from the best few
+        rng = np.random.default_rng(zlib.crc32((SPECIES + name).encode()))
+        spread = np.array([45.0, 45.0, 35.0, 45.0, 35.0, 0.02 * Lt, 0.02 * Lt])
+        trial = [x_init] + [x_init + rng.uniform(-1, 1, len(x_init)) * spread for _ in range(int(os.environ.get("BB_PREEN_N", 220)))]
+        scored = sorted(((cost(x), k) for k, x in enumerate(trial)), key=lambda z: z[0])
+        starts, seen = [], []
+        for _f, k in scored:
+            if all(np.linalg.norm((trial[k] - q)[:5]) > 25.0 for q in seen):
+                starts.append(trial[k])
+                seen.append(trial[k])
+            if len(starts) >= 3:
+                break
+        for start in starts:
+            xb, fb = _nelder_mead(cost, start, [15.0, 15.0, 12.0, 12.0, 12.0, e_, e_], iters=220)
+            xb, fb = _nelder_mead(cost, xb, [5.0, 5.0, 4.0, 4.0, 4.0, e_ * 0.3, e_ * 0.3], iters=140)
+            if best is None or fb < best[1]:
+                best = (xb, fb)
+        f, info = cost(best[0], detail=True)
+        PREEN[name] = dict(pose=pose_of(best[0]), info=info, x=[round(float(v), 1) for v in best[0][:5]] + [round(float(v) / Lt, 3) for v in best[0][5:]])
+        print("PREEN", SPECIES, name, PREEN[name]["x"], {k: (round(float(v), 2) if isinstance(v, (float, np.floating)) else v) for k, v in info.items()})
+    # the swings between reaches: the head carried over in an arc off the body (up, up and forward, forward or up and
+    # back), or lifted back to the perched pose on the way (a look round between two reaches), whichever keeps the
+    # skull out of the trunk (and the bill out of it beyond the plumage) all the way with the least detour: the straight
+    # blend of two reaches can pass through the shoulder
+    def depth(P):
+        on = BODY_COL["on"]
+        BODY_COL["on"] = False
+        R, H, _, _ = solve_pose(dict(P, gape=7.0))   # (the bill opens as it works)
+        BODY_COL["on"] = on
+        _skin(R, H)
+        bvh = BVHTree.FromPolygons([mathutils.Vector(v) for v in BODY_COL["skin_now"]], trunk_polys, all_triangles=False)
+        deep = 0.0
+        for pts_, w_, allow in ((skull[::2], skull_w[::2], 0.0), (billp, bill_w, 0.0)):
+            for q in pose_pts(R, H, pts_, w_):
+                qv = mathutils.Vector(q)
+                h = bvh.find_nearest(qv)
+                if h[0] is not None and h[3] > allow and _odd(bvh, qv, _UP) and _odd(bvh, qv, -_UP):
+                    deep = max(deep, h[3] - allow)
+        return deep
+    # a reach the species' neck can't make (the bill more than 12% of the length off its feathers: a sparrow's back) is
+    # left out; its time goes to the others
+    for n in list(PREEN_SEQ):
+        if n in PREEN and PREEN[n]["info"]["miss_mm"] > 0.12 * SP["lengthCm"] * 10:
+            print("PREEN", SPECIES, "reach", n, "left out: the bill", PREEN[n]["info"]["miss_mm"], "mm off")
+            PREEN["_dropped"] = PREEN.get("_dropped", []) + [n]
+            del PREEN[n]
+    seq = ["perch"] + [n for n in PREEN_SEQ if n in PREEN] + ["perch"]
+    arcs = {}
+    perch_p = preen_full(dict(PERCH, nyaw=0.0, yaw=0.0, tilt=0.0))
+    PREEN["_seq"] = seq[1:-1]
+    if len(seq) >= 3:
+        for a, b in zip(seq, seq[1:]):
+            pa = perch_p if a == "perch" else preen_full(PREEN[a]["pose"])
+            pb = perch_p if b == "perch" else preen_full(PREEN[b]["pose"])
+            opts = [("arc", 0.0, 0.0)]
+            for A in (0.015, 0.03, 0.05, 0.08):
+                opts += [("arc", A, 0.0), ("arc", 0.7 * A, 0.7 * A), ("arc", 0.0, A), ("arc", 0.7 * A, -0.7 * A)]
+            if "perch" not in (a, b):
+                opts += [("via", 0.0, 0.0), ("via", 0.03, 0.0)]
+            best_o = None
+            for o in opts:
+                worst = 0.0
+                for u in (0.12, 0.25, 0.4, 0.5, 0.6, 0.75, 0.88):
+                    P = preen_swing(pa, pb, perch_p, o, u, Lt)
+                    worst = max(worst, depth(P))
+                    if best_o is not None and worst >= best_o[1] - 1e-9:
+                        break
+                if best_o is None or worst < best_o[1] - 1e-9:
+                    best_o = (o, worst)
+                if worst <= 0.0005 * Lt:
+                    break
+            arcs[(a, b)] = best_o[0]
+            print("PREEN", SPECIES, "swing", a, "->", b, best_o[0], "skull in", round(best_o[1] * S * 1000, 1), "mm")
+    PREEN["_arcs"] = arcs
+    BODY_COL["preen"] = PREEN
+    if os.environ.get("BB_PREEN_DEBUG") == "exit":
+        sys.exit(0)
+    return PREEN
 
 
 def build_actions(arm):
@@ -3605,10 +3967,60 @@ def build_actions(arm):
         return p
     acts.append(clip(arm, "Eat", 2.0, pumped(eat, 2.0)))
 
-    # Preen: the head turns back into the wing and nibbles along the feathers, the wing lifted and drooped off the body,
-    # the tail twisted toward it, the plumage raised; a shake at the end (body fluffed, rolled side to side, wings
-    # quivering) and everything laid smooth again (3 s)
-    def preen(t):
+    # Preen (4 s): the bill works through the plumage in four reaches, each solved for the species (preen_reaches): the
+    # breast, the folded wing's coverts (the wing drooped a little), the flank under the lifted wing, the back; the neck
+    # curves round to each, the head stays outside the body and off the wing (round 3 turned the head back 145 deg into
+    # the shoulder: up to 66 mm in). Between them the head swings over; it nibbles while there (head pitch, a little
+    # thrust, the bill opening); the plumage raised, the tail twisted toward the work; a shake at the end (body fluffed,
+    # rolled side to side, wings quivering) and everything laid smooth again
+    reach = preen_reaches()
+    # (the timeline: 0.07 to swing to each reach, its hold, all of them inside 0..0.80; back and the shake to 1.0)
+    rs = reach.get("_seq", [])
+    PREEN_T = [(0.0, "perch")]
+    if rs:
+        hold = (0.80 - 0.07 * len(rs)) / len(rs)
+        tt = 0.0
+        for n in rs:
+            tt += 0.07
+            PREEN_T.append((round(tt, 4), n))
+            tt += hold
+            PREEN_T.append((round(tt, 4), n))
+    PREEN_T += [(0.87, "perch"), (1.0, "perch")]
+    full = preen_full
+    perch_p = full(dict(PERCH, nyaw=0.0, yaw=0.0, tilt=0.0))
+
+    def preen_new(t):
+        a, b, u = PREEN_T[-1], PREEN_T[-1], 0.0
+        for (t0, n0), (t1, n1) in zip(PREEN_T, PREEN_T[1:]):
+            if t0 <= t <= t1:
+                a, b, u = (t0, n0), (t1, n1), (t - t0) / max(t1 - t0, 1e-6)
+                break
+        pa = perch_p if a[1] == "perch" else full(reach[a[1]]["pose"])
+        pb = perch_p if b[1] == "perch" else full(reach[b[1]]["pose"])
+        if a[1] != b[1]:   # (the swing found for it: an arc off the body, or up by the perched pose)
+            p = preen_swing(pa, pb, perch_p, reach.get("_arcs", {}).get((a[1], b[1]), ("arc", 0.0, 0.0)), u, SP["lengthCm"] / 100 / S)
+        else:
+            p = mixp(pa, pb, ease(u))
+        wa, wb = float(a[1] != "perch"), float(b[1] != "perch")
+        work = wa if a[1] == b[1] else wa * (1.0 - ease(u * 2.0)) + wb * ease(u * 2.0 - 1.0)   # (nibbling at each reach, not on the way)
+        nib = math.sin(TWO_PI * t * 10)
+        p["head"] += 2.5 * work * nib
+        p["yaw"] += 2.0 * work * math.sin(TWO_PI * t * 3)
+        p["headfwd"] = p.get("headfwd", 0.0) + 0.001 * work * max(0.0, nib)
+        p["gape"] = 7 * work * max(0, math.sin(TWO_PI * t * 20))
+        shake = math.sin(math.pi * min(1, max(0, (t - 0.86) / 0.09)))
+        if shake > 0:
+            p["fluffup"] = p.get("fluffup", 0.0) + 0.05 * shake
+            p["roll"] = p.get("roll", 0.0) + 9 * shake * math.sin(TWO_PI * t * 24)
+            p["yaw"] += 25 * shake * math.sin(TWO_PI * t * 24 + 1.0)
+            p["nyaw"] = p.get("nyaw", 0.0) + 11 * shake * math.sin(TWO_PI * t * 24 + 1.0)
+            p["foldL"] = p.get("foldL", 1.0) - 0.05 * shake
+            p["foldR"] = p.get("foldR", 1.0) - 0.05 * shake
+            p["tailyaw"] = p.get("tailyaw", 0.0) + 10 * shake * math.sin(TWO_PI * t * 24 + 2.0)
+        return p
+
+    # (no body skin to solve against: round 3's preen)
+    def preen_old(t):
         e = ease(t / 0.22) * (1 - ease((t - 0.66) / 0.16))   # (round over 0.66 s, back over 0.5 s)
         nib = math.sin(TWO_PI * t * 7)
         p = dict(PERCH, yaw=145 * e, neck=PERCH["neck"] - 18 * e, head=PERCH["head"] - 25 * e + 5 * e * nib,
@@ -3625,7 +4037,7 @@ def build_actions(arm):
             p["foldR"] = 1 - 0.05 * shake
             p["tailyaw"] = 10 * shake * math.sin(TWO_PI * t * 18 + 2.0)
         return p
-    acts.append(clip(arm, "Preen", 3.0, preen))
+    acts.append(clip(arm, "Preen", 4.0, preen_new) if len(reach.get("_seq", [])) >= 2 else clip(arm, "Preen", 3.0, preen_old))
 
     # Call: head up, bill open with each note, the body pumps, the tail jerks (1 s)
     def call(t):
@@ -3750,8 +4162,10 @@ def build_actions(arm):
     # in); BB_SLEEP=head,neck,tilt to try others
     SL_HEAD, SL_NECK, SL_TILT = (float(x) for x in os.environ.get("BB_SLEEP", "-16,0,28").split(","))
 
+    sl = dict(yaw=165, neck=PERCH["neck"] + SL_NECK, head=PERCH["head"] + SL_HEAD, tilt=SL_TILT)
+
     def sleep(t):
-        return dict(PERCH, pitch=PERCH["pitch"] - 6, yaw=165, neck=PERCH["neck"] + SL_NECK, head=PERCH["head"] + SL_HEAD + 1.5 * wave(t, 1), tilt=SL_TILT,
+        return dict(PERCH, pitch=PERCH["pitch"] - 6, **dict(sl, head=sl["head"] + 1.5 * wave(t, 1)),
                     fluffup=0.05 + 0.006 * wave(t, cycles(BREATH_HZ * 0.6, 4.0)), breath=0.028 * wave(t, cycles(BREATH_HZ * 0.6, 4.0)),
                     lift=PERCH["lift"] - 0.004, crouch=1.0)
     acts.append(clip(arm, "Sleep", 4.0, sleep, step=2))
