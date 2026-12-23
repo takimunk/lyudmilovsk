@@ -205,6 +205,8 @@ static void RunScripted(const std::string& Json, EGame Kind, int N)
 		break;
 	case EGame::Hide:
 		CHECK(Ev[EEvent::Found] >= 3, "the seeker finds them (%d found, %d home free)", Ev[EEvent::Found], Ev[EEvent::Saved]);
+		// every count ends in the seeker's call (line.yard.go), once a round
+		CHECK(Ev[EEvent::Go] >= 1 && Ev[EEvent::Go] <= Ev[EEvent::Roles], "each count ends in the seeker's call (%d calls, %d rounds)", Ev[EEvent::Go], Ev[EEvent::Roles]);
 		CHECK(Ev[EEvent::RoundEnd] >= 2 && Seekers.size() >= 2, "rounds end and the first found seeks next (%d rounds, %zu seekers)", Ev[EEvent::RoundEnd], Seekers.size());
 		break;
 	case EGame::Football:

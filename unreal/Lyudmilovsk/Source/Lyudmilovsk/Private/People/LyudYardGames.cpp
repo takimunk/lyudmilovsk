@@ -839,6 +839,14 @@ void ULyudYardGames::HandleEvents()
 				NoteHeroRound(Model->Games[(size_t)HeroGi], E.Other);
 			}
 			break;
+		case LyudYard::EEvent::Go:
+			// the count done, the seeker calls it out as they turn from the wall (the line was written, never said)
+			if (E.Who != LyudYard::HeroId) SayLine(E.Who, TEXT("line.yard.go"));
+			break;
+		case LyudYard::EEvent::Saved:
+			// a hider who ran home before the seeker (it came and went without a word)
+			SayLine(E.Who, TEXT("line.yard.saved"));
+			break;
 		case LyudYard::EEvent::Tagged:
 			SayLine(E.Other, TEXT("line.yard.tagged"));
 			break;

@@ -58,7 +58,7 @@ A game lasts its length (minutes) unless the children's life calls them away: a 
 activity changes leaves the game (`Leave`); a game below its minimum ends (`End`, «Меня домой зовут!»). Each child has a
 role and an act (stand, walk, run, hop, jump, turn, count, crouch, clap, kick, reach, cheer, point, look); the engine
 turns acts into poses and gestures. Events (`Start`, `Join`, `Leave`, `Roles`, `Found`, `Saved`, `Tagged`, `Goal`, `Miss`,
-`Swap`, `RoundEnd`, `End`) drive the shouts and the hero's toasts.
+`Swap`, `RoundEnd`, `End`, `Go`: the seeker's call as the count ends) drive the shouts (a hider home free calls `line.yard.saved`) and the hero's toasts.
 
 ## The hero
 
