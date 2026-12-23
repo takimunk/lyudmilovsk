@@ -2339,12 +2339,7 @@
        "event": "have",
        "target": "lost_mitten"
       }
-     ],
-     "dev": {
-      "give": {
-       "lost_mitten": 1
-      }
-     }
+     ]
     },
     {
      "id": "bring",
@@ -2355,6 +2350,11 @@
        "target": "rcb_l2_whose"
       }
      ],
+     "dev": {
+      "give": {
+       "lost_mitten": 1
+      }
+     },
      "reward": {
       "items": {
        "lollipop": 1
