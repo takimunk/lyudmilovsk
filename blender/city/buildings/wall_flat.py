@@ -22,8 +22,12 @@ VARIANTS: one home each (the resident is the townsperson who lives at that door,
 clocks, bosun, doctor, toys, photo, fisher, writer, piano, coder, keeper -> wall_flat__<variant>.json/.glb.
 Each: things for the hero (B.thing, ids "<variant>_<what>": rules name them wall_flat/<id>), spots for the life sim
 (beds, the sofa, an armchair, a desk seat, kitchen seats; "way_*": the way in and up the stair; "<spot>__via<n>": a
-seat's own way on; tools/town/wall_flats.py makes the home a walked place from them), two real lamps (a pendant a
-storey), dressing sets (docs/city_dress.md).
+seat's own way on; tools/town/wall_flats.py makes the home a walked place from them), two real lamps (one a storey:
+the owner's own fixture, colour and strength; the watchmaker's upstairs light is his bench lamp, the columnist's her desk
+lamp), dressing sets (docs/city_dress.md).
+THE OWNER'S LOOK (LOOK, _surfaces, LIFE): every home has its own wall finishes (paint, a dado, boarding, wallpaper from
+atlas cells), floors (boards, herringbone, lino), textiles (sofa, bedspread, throw, curtains, rug), lamp and wear (worn
+paths, stains, salt, boot marks), all in B.detail with the materials the variant already used (_wallflatkit.py).
 Collision: the shell (floors, walls, the stair, its parapet) and the kit's hidden cores.
 """
 import math
@@ -35,6 +39,7 @@ import geom
 import interior_kit as kit
 from interior_kit import _P, WOOD, WOODL, STEEL, ALU, BRASS, LAQ
 import _homekit as hk
+import _wallflatkit as wk
 
 INFO = {
     "name_ru": "Квартира в подпорной стене", "name_en": "Wall flat",
@@ -72,18 +77,139 @@ CT_Y = 2.3                           # the low table's middle
 STUB = (1.15, 1.25, 1.60)     # the hall's stub of wall: x0, x1, its end y
 UP_STUB = (0.30, 0.40, 2.30)  # the upper partition between the bedroom and the second room
 
-# per variant: ground walls, upper walls, ground floor, upper floor, kitchen fronts
+# per variant: the shell's walls (the stair's parapet, the hall's stub, the stairwell: under the finishes everywhere
+# else), ground floor, upper floor (under the floor finishes), kitchen fronts
 STYLE = {
-    "clocks": ("CT_PlasterYellow", "CT_Plaster", "CT_Floor", "CT_WoodLight", "CT_TileWhite"),
+    "clocks": ("CT_PlasterGreen", "CT_PlasterYellow", "CT_Floor", "CT_Wood", "CT_TileWhite"),
     "bosun": ("CT_Plaster", "CT_PlasterBlue", "CT_Floor", "CT_Wood", "CT_PlasterBlue"),
     "doctor": ("CT_Plaster", "CT_PlasterYellow", "CT_Floor", "CT_WoodLight", "CT_TileWhite"),
     "toys": ("CT_PlasterPink", "CT_Plaster", "CT_Floor", "CT_WoodLight", "CT_PlasterYellow"),
-    "photo": ("CT_PlasterGrey", "CT_Plaster", "CT_Floor", "CT_Wood", "CT_TileWhite"),
+    "photo": ("CT_PlasterGrey", "CT_Plaster", "CT_Floor", "CT_Wood", "CT_SteelRed"),
     "fisher": ("CT_PlasterBlue", "CT_Plaster", "CT_Floor", "CT_Wood", "CT_PlasterGreen"),
-    "writer": ("CT_PlasterGreen", "CT_Plaster", "CT_Floor", "CT_WoodLight", "CT_TileWhite"),
+    "writer": ("CT_Plaster", "CT_PlasterGreen", "CT_Floor", "CT_WoodLight", "CT_PlasterGreen"),
     "piano": ("CT_Plaster", "CT_PlasterPink", "CT_Floor", "CT_WoodLight", "CT_TileWhite"),
-    "coder": ("CT_PlasterGrey", "CT_PlasterGreen", "CT_Floor", "CT_Wood", "CT_PlasterGrey"),
+    "coder": ("CT_PlasterGrey", "CT_PlasterGreen", "CT_Floor", "CT_Wood", "CT_PlasterYellow"),
     "keeper": ("CT_Plaster", "CT_PlasterBlue", "CT_Floor", "CT_Wood", "CT_TileWhite"),
+}
+
+# The owner's look (the round-6 pass: the ten homes must not read as one flat with other props). Walls: g = the ground
+# floor, b = the bedroom side upstairs, r = the second room; each (lower, upper, dado, rail) with lower/upper a CT_
+# colour or an atlas cell (wallpaper), or board=(mats, width) for boarding under the dado. Floors: gf / uf (kind, args).
+# splash: the kitchen's splashback cell. Textiles: sofa, armchair, blanket, spread (an atlas cell over the bed), throw (a
+# blanket over the sofa's back), curtains, rug (the living room's). Light: lamp_g (the living room), lamp_u (upstairs),
+# kpend (the kitchen's unlit shade). Every material here is one the variant's detail already had (no new slot).
+LOOK = {
+    # an old watchmaker and his knitting wife: olive check paper over dark boarding, a worn herringbone, a green silk
+    # shade, a Persian carpet on the bedroom wall, his hard white bench lamp upstairs
+    "clocks": dict(
+        g=("CT_Leather", "fabric_2", 1.05, WOOD), board=((WOOD, WOOD, WOOD, "CT_Lacquer"), 0.19), tile=0.5,
+        b=("CT_PlasterYellow", "fabric_3", 0.9, WOOD), r=("CT_PlasterGreen", "CT_PlasterYellow", 0.9, WOOD),
+        gf=("herring", dict(mats=(WOOD, WOOD, WOOD, WOODL), border=WOOD, bl=0.8, bw=0.2)), kf=("lino", dict(cell="tile_2", tile=0.7)),
+        uf=("boards", dict(mats=(WOOD, WOOD, WOODL), w=0.16)),
+        splash="tile_4", sofa="CT_Leather", armchair="CT_PlasterRed", blanket="CT_PlasterRed", spread="rug_1",
+        curtains="CT_PlasterGreen", rug="rug_0", wardrobe=("CT_Leather", 2.05),
+        lamp_g=("abazhur", dict(mat="CT_PlasterGreen", fringe="CT_PlasterYellow", lumens=750, colour="#FFB066", radius=5.5,
+                                drop=1.0)),
+        lamp_u=("opal", dict(light=False)), kpend="opal"),
+    # a retired boatswain and his dog: a cabin's white-painted boarding, navy and cream ticking above, deck boards,
+    # a brass bulkhead lamp, a ticking throw and a grey navy blanket
+    "bosun": dict(
+        g=("CT_SteelWhite", "fabric_1", 1.2, "CT_PlasterBlue"), board=(("CT_SteelWhite", "CT_SteelWhite", "CT_TileWhite"), 0.1),
+        b=("CT_SteelWhite", "CT_PlasterBlue", 1.2, "CT_PlasterBlue"), r=("CT_PlasterBlue", "CT_SteelWhite", 1.0, WOOD),
+        gf=("boards", dict(mats=(WOODL, WOODL, WOOD), w=0.13, along="x", seg=(2.0, 3.5))),
+        uf=("boards", dict(mats=(WOODL, WOOD), w=0.13, along="x", seg=(2.0, 3.5))),
+        splash="tile_1", sofa="CT_PlasterGrey", armchair="CT_Leather", blanket="CT_PlasterBlue", spread="fabric_1",
+        throw="fabric_1", curtains="CT_PlasterBlue", rug="rug_7", wardrobe=(WOODL, 1.9),
+        lamp_g=("bulkhead", dict(lumens=1100, colour="#FFD49A", radius=7.0, drop=0.45)),
+        lamp_u=("bulkhead", dict(lumens=900, colour="#FFE0B0", radius=7.0, drop=0.4)), kpend="cone"),
+    # a young doctor and his boy: clean sky-blue paint under white, a terrazzo lino, a cool opal globe; the boy's room
+    # in blue spots with a red-spotted bedspread
+    "doctor": dict(
+        g=("CT_PlasterBlue", "tile_1", 1.3, "CT_SteelWhite"), tile=0.75,
+        b=("CT_PlasterBlue", "CT_Paper", 1.0, "CT_SteelWhite"), r=("CT_PlasterYellow", "tile_0", 1.0, "CT_SteelWhite"),
+        gf=("lino", dict(cell="tile_7", tile=1.1)), uf=("boards", dict(mats=(WOODL, WOODL, WOOD), w=0.16)),
+        splash="tile_2", sofa="CT_PlasterBlue", blanket="CT_PlasterGreen", spread=None, kid_spread="fabric_0",
+        curtains="CT_TileWhite", rug="rug_6", wardrobe=("CT_TileWhite", 1.95),
+        lamp_g=("opal", dict(lumens=1500, colour="#F3F2FF", radius=7.5)),
+        lamp_u=("lantern", dict(lumens=1000, colour="#FFD6A0", radius=7.0, mat="CT_PlasterYellow")), kpend="cone"),
+    # a young toymaker, up late: pink gingham paper, a painted pale floor strewn with scraps, a patchwork throw, a big
+    # paper lantern; upstairs her workroom in red polka dots with the cutting table under an enamel shade
+    "toys": dict(
+        g=("CT_PlasterPink", "fabric_4", 0.85, "CT_TileWhite"),
+        b=("CT_PlasterPink", "fabric_0", 0.9, "CT_TileWhite"), r=("CT_PlasterYellow", "tile_5", 0.9, "CT_TileWhite"),
+        gf=("boards", dict(mats=("CT_TileWhite", "CT_TileWhite", "CT_Paper"), w=0.15)),
+        uf=("boards", dict(mats=("CT_PlasterYellow", "CT_PlasterYellow", "CT_PlasterYellow", "CT_TileWhite"), w=0.15)),
+        splash="tile_5", sofa="CT_PlasterRed", blanket="CT_PlasterPink", spread="fabric_3", throw="rug_5",
+        curtains="CT_PlasterRed", rug="rug_5", wardrobe=("CT_PlasterYellow", 1.8),
+        lamp_g=("lantern", dict(lumens=1250, colour="#FFCFA8", radius=7.0, r=0.32)),
+        lamp_u=("cone", dict(lumens=1100, colour="#FFF0D8", radius=7.0, at=(1.9, 1.0), drop=0.9)), kpend="opal"),
+    # a photographer: a charcoal gallery wall, grey paint, pale boards, black frames, a neutral enamel cone, a red
+    # safelight under the landing; upstairs bare white with a bare bulb
+    "photo": dict(
+        g=("CT_PlasterGrey", "CT_TileWhite", 1.0, "CT_Lacquer"), gfront=("CT_Steel", None, 3.0, None),
+        b=("CT_Steel", "CT_PlasterGrey", 1.0, "CT_Lacquer"), r=("CT_Steel", "CT_TileWhite", 1.0, "CT_Lacquer"),
+        gf=("boards", dict(mats=(WOODL, WOODL, "CT_PlasterYellow"), w=0.2, seg=(2.0, 3.4))),
+        uf=("boards", dict(mats=("CT_PlasterGrey", "CT_TileWhite", "CT_PlasterGrey"), w=0.2, seg=(2.0, 3.4))),
+        splash="tile_2", sofa="CT_Steel", blanket="CT_TileWhite", spread=None, curtains="CT_Lacquer", rug="rug_3",
+        wardrobe=("CT_TileWhite", 1.9),
+        lamp_g=("cone", dict(lumens=1300, colour="#F6F1EA", radius=7.5, drop=0.75)),
+        lamp_u=("bulb", dict(lumens=900, colour="#FFE8C8", radius=7.0)), kpend="bulb"),
+    # a fisherman: tarred boards to the shoulder, faded limewash above, worn grey boards salted by the door, a bare
+    # bulb on a flex, the oilskin yellow
+    "fisher": dict(
+        g=("CT_Leather", "CT_PlasterBlue", 1.5, "CT_Lacquer"), board=((WOOD, WOOD, "CT_Lacquer"), 0.16),
+        b=("CT_Plaster", "CT_PlasterBlue", 0.9, WOOD), r=("CT_PlasterBlue", "CT_Plaster", 0.9, WOOD),
+        gf=("boards", dict(mats=(WOOD, "CT_PlasterGrey", "CT_PlasterGrey", WOODL), w=0.2, seg=(1.2, 2.2))),
+        uf=("boards", dict(mats=(WOOD, WOOD, WOODL), w=0.2)),
+        splash="fabric_5", sofa="CT_PlasterBlue", armchair="CT_PlasterYellow", blanket="CT_PlasterYellow", spread="rug_3",
+        throw=None, curtains="CT_PlasterYellow", rug="rug_4", wardrobe=(WOOD, 1.9),
+        lamp_g=("bulb", dict(lumens=950, colour="#FFC983", radius=6.5, drop=0.9)),
+        lamp_u=("cone", dict(lumens=900, colour="#FFD9A8", radius=7.0)), kpend="bulb"),
+    # a columnist and her boy: cream floral paper over a green dado, ox-blood painted floorboards, a three-arm tulip
+    # chandelier, books; upstairs she writes at night by the desk lamp (the upstairs light)
+    "writer": dict(
+        g=("CT_PlasterGreen", "fabric_3", 0.95, WOODL),
+        b=("CT_PlasterGreen", "CT_PlasterYellow", 0.95, WOODL), r=("CT_PlasterGreen", "fabric_3", 0.95, WOODL),
+        gf=("boards", dict(mats=("CT_Leather", "CT_Leather", "CT_PlasterRed"), w=0.13)),
+        uf=("boards", dict(mats=("CT_Leather", "CT_Leather", WOOD), w=0.13)),
+        splash="tile_5", sofa="CT_PlasterYellow", blanket="CT_PlasterGreen", spread=None, throw="rug_3",
+        curtains="CT_PlasterRed", rug="rug_0", wardrobe=(WOODL, 1.9),
+        lamp_g=("tulip", dict(lumens=1300, colour="#FFD49A", radius=7.5)),
+        lamp_u=("opal", dict(light=False)), kpend="cone"),
+    # a music teacher: warm cream over a rose dado and a pale panelled rail, light herringbone, a rose silk shade, lace,
+    # a rug under the piano worn where she sits
+    "piano": dict(
+        g=("CT_PlasterPink", "CT_PlasterYellow", 0.9, WOODL),
+        b=("CT_PlasterPink", "CT_PlasterYellow", 0.9, WOODL), r=("CT_PlasterYellow", "CT_Paper", 0.9, WOODL),
+        gf=("herring", dict(mats=(WOODL, WOODL, WOOD), border=WOOD)), kf=("lino", dict(cell="tile_7", tile=1.0)),
+        uf=("boards", dict(mats=(WOODL, WOODL, WOOD), w=0.14)),
+        splash="tile_1", sofa="CT_PlasterGreen", blanket="CT_PlasterPink", spread="fabric_4", throw=None,
+        curtains="CT_TileWhite", rug="rug_7", wardrobe=("CT_TileWhite", 1.9),
+        lamp_g=("abazhur", dict(mat="CT_PlasterRed", fringe="CT_Paper", lumens=1250, colour="#FFC994", radius=7.0,
+                                drop=0.95)),
+        lamp_u=("tulip", dict(lumens=1000, colour="#FFD9A8", radius=7.0, arms=2)), kpend="opal"),
+    # an old programmer and a researcher: cold grey-blue paint, a 1970s hex paper in his machine room, grey lino, a
+    # cheap bright zigzag rug, cold light, cables on the floor
+    "coder": dict(
+        g=("CT_PlasterGrey", "CT_PlasterBlue", 1.1, "CT_Aluminium"),
+        b=("CT_PlasterGrey", "CT_PlasterBlue", 1.0, "CT_Aluminium"), r=("CT_PlasterBlue", "tile_8", 1.0, "CT_Aluminium"),
+        gf=("lino", dict(cell="tile_2", tile=0.8)), uf=("boards", dict(mats=("CT_PlasterGrey",), w=0.9,
+                                                                       seg=(1.8, 2.4))),
+        splash="tile_8", sofa="CT_PlasterGrey", armchair="CT_PlasterRed", blanket="CT_PlasterBlue", spread=None,
+        throw="rug_2", curtains="CT_PlasterYellow", rug="rug_2", wardrobe=("CT_SteelWhite", 1.95),
+        lamp_g=("opal", dict(lumens=1300, colour="#E6EDFF", radius=7.5)),
+        lamp_u=("bulb", dict(lumens=850, colour="#DCE6FF", radius=7.0)), kpend="cone"),
+    # the lighthouse keeper (asleep by day) and a musician: lighthouse red under white below, a red-caged lantern,
+    # pale scrubbed boards with boot marks; upstairs the dark blue night bedroom under a wave-patterned bedspread
+    "keeper": dict(
+        g=("CT_PlasterRed", "CT_TileWhite", 1.0, "CT_TileWhite"),
+        b=("CT_PlasterBlue", "CT_PlasterBlue", 0.9, WOOD), r=("CT_PlasterYellow", "CT_TileWhite", 0.9, WOOD),
+        gf=("boards", dict(mats=(WOODL, WOODL, "CT_PlasterYellow"), w=0.18)),
+        uf=("boards", dict(mats=(WOOD, WOOD, WOODL), w=0.18)),
+        splash="tile_3", sofa="CT_PlasterBlue", armchair="CT_PlasterYellow", blanket="CT_PlasterBlue", spread="fabric_5",
+        throw="rug_7", curtains="CT_Lacquer", rug="rug_4", wardrobe=(WOOD, 1.9),
+        lamp_g=("bulkhead", dict(mat="CT_SteelRed", lumens=1100, colour="#FFC27A", radius=7.0, drop=0.6)),
+        lamp_u=("lantern", dict(lumens=700, colour="#FFD6A0", radius=7.0, mat="CT_Paper")), kpend="opal"),
 }
 KITCHEN = "cupboard,sink,stove,fridge"      # along +y on the left wall (yaw 90): the fridge by the nook
 KITCHEN_Y = 2.80
@@ -161,6 +287,86 @@ def _stair(B, wall):
     box(d, WOOD, HOLE_X1 - 0.015, HOLE_X1 + PAR_T + 0.015, ya, SY1, F2 + rail, F2 + rail + 0.03)
 
 
+# ------------------------------------------------------------------------------------------------ the owner's surfaces
+FIN = 0.004            # floor finishes over the slab (their dark under-layer 2 mm lower)
+KX = -0.75             # where a kitchen's own floor meets the living room's (a brass-coloured threshold strip)
+XS = SX0 - (F2 - FL - 0.95) / ((F2 - FL) / (SX0 - SX1))      # where the parapet's sloped top meets the upper floor
+
+
+def _walls(m, spec, segs, z0, z1, board=None, seed=0, tile=0.6):
+    lower, upper, dado, rail = spec
+    for a, b, holes, top in segs:
+        wk.wall(m, a, b, z0, z1, lower=None if board else lower, upper=upper, dado=dado, rail=rail, holes=holes, top=top,
+                board=board, seed=seed, tile=tile)
+
+
+def _floor(m, spec, rects, z, seed):
+    kind, kw = spec
+    for k, r in enumerate(rects):
+        if kind == "herring":
+            wk.herringbone(m, r, z, seed=seed + k, **kw)
+        elif kind == "lino":
+            wk.lino(m, r, z, **kw)
+        else:
+            wk.boards(m, r, z, seed=seed + k, **kw)
+
+
+def _surfaces(F):
+    """The owner's wall finishes and floors (B.detail), storey by storey; the shell stays under them."""
+    B, L = F.B, F.look
+    m = B.detail
+    # ground floor: the front wall (window, door), the right wall, the back wall each side of the flight, the left wall,
+    # the hall's stub (both faces), the stair's parapet (its sloped top) and the mass's end over the nook
+    h = FL
+    g_front = [((WIN_G[0] - XL, WIN_G[1] - XL, WIN_G[2] - h, WIN_G[3] - h)), (DOOR[0] - XL, DOOR[1] - XL, -1.0, DOOR[2] - h)]
+    segs = [((XL, YF), (XR, YF), g_front, None), ((XR, YF), (XR, YB), (), None),
+            ((XR, YB), (XL, YB), [(XR - SX0, XR - SX1, -1.0, 9.0)], None),
+            ((XL, YB), (XL, YF), [(YB - KITCHEN_Y - 1.2, YB - KITCHEN_Y + 1.2, -1.0, 1.5)], None),
+            ((STUB[0], YF), (STUB[0], STUB[2]), (), None), ((STUB[1], STUB[2]), (STUB[1], YF), (), None),
+            ((SX0, SY0), (SX1, SY0), (), (0.0, 0.95, SX0 - XS, F2 - FL)),
+            ((SX1, SY0 + PAR_T), (SX1, YB), [(0.0, 9.0, F2 - 0.35 - FL, 9.0)], None)]
+    if L.get("gfront"):
+        _walls(m, L["gfront"], segs[:1], FL, C1)
+        segs = segs[1:]
+    _walls(m, L["g"], segs, FL, C1, board=L.get("board"), seed=F.rnd_seed, tile=L.get("tile", 0.6))
+    # the kitchen's splashback between the worktop and the wall cupboards (the fridge's end left plain)
+    if L.get("splash"):
+        wk.wall_band(m, (XL, KITCHEN_Y + 0.6), (XL, KITCHEN_Y - 1.2), FL, 0.9, 1.5, L["splash"], off=0.009, tile=0.4)
+    # upper floor: the bedroom (left of the partition) and the second room
+    h = F2
+    hole = lambda w: (w[0] - XL, w[1] - XL, w[2] - h, w[3] - h)
+    bed = [((XL, YF), (UP_STUB[0], YF), [hole(WIN_U[0])], None), ((UP_STUB[0], YF), (UP_STUB[0], UP_STUB[2]), (), None),
+           ((XL, YB), (XL, YF), (), None), ((0.35, YB), (XL, YB), (), None)]
+    room = [((UP_STUB[1], YF), (XR, YF), [(WIN_U[1][0] - UP_STUB[1], WIN_U[1][1] - UP_STUB[1], WIN_U[1][2] - h, WIN_U[1][3] - h)], None),
+            ((XR, YF), (XR, YB), (), None), ((XR, YB), (0.35, YB), (), None), ((UP_STUB[1], UP_STUB[2]), (UP_STUB[1], YF), (), None)]
+    _walls(m, L["b"], bed, F2, C2, seed=F.rnd_seed + 1, tile=0.7)
+    _walls(m, L["r"], room, F2, C2, seed=F.rnd_seed + 2, tile=0.7)
+    # the upper parapet along the stair's hole, painted like the bedroom's dado
+    wk.wall_band(m, (HOLE_X1, SY0), (SX1, SY0), F2, 0.0, 0.95, L["b"][0] if L["b"][0].startswith("CT_") else "CT_Plaster")
+    # floors: the ground floor less the flight, the upper floor less the hole
+    if L.get("kf"):            # a kitchen floor of its own (lino) to the left of the table, the living floor beyond
+        _floor(m, L["kf"], [(XL, YF, KX, SY0), (XL, SY0, SX1, YB)], FL + FIN, F.rnd_seed)
+        _floor(m, L["gf"], [(KX, YF, XR, SY0), (SX0, SY0, XR, YB)], FL + FIN, F.rnd_seed)
+        box(m, "CT_Aluminium", KX - 0.012, KX + 0.012, YF, SY0, FL + FIN, FL + FIN + 0.003, faces="xXZ")
+    else:
+        _floor(m, L["gf"], [(XL, YF, XR, SY0), (XL, SY0, SX1, YB), (SX0, SY0, XR, YB)], FL + FIN, F.rnd_seed)
+    _floor(m, L["uf"], [(XL, YF, XR, SY0), (XL, SY0, SX1, YB), (HOLE_X1 + PAR_T, SY0, XR, YB)], F2 + FIN, F.rnd_seed + 7)
+
+
+def _hang(F, spec, x, y, ceiling, light=True):
+    """The variant's hanging lamp at (x, y) under `ceiling`: spec (kind, args); args light=False: decor only."""
+    kind, kw = spec
+    kw = dict(kw)
+    kw.pop("at", None)
+    light = kw.pop("light", light)
+    lk = dict(lumens=kw.pop("lumens", 1100), colour=kw.pop("colour", "#FFD9A8"), radius=kw.pop("radius", 7.5))
+    if kind in ("opal", "cone"):
+        return kit.pendant(F.B, x, y, ceiling, drop=kw.get("drop", 0.6), kind=kind, light=light, **lk)
+    fn = {"abazhur": wk.abazhur, "bulb": wk.bare_bulb, "lantern": wk.paper_lantern, "bulkhead": wk.bulkhead,
+          "tulip": wk.tulip_chandelier}[kind]
+    return fn(F.B, x, y, ceiling, light=light, **kw, **lk)
+
+
 # ------------------------------------------------------------------------------------------------ helpers
 class _Flat:
     """The furnishing wrapper of one home: pieces by storey, things with the variant's prefix, spots with their ways."""
@@ -168,6 +374,7 @@ class _Flat:
     def __init__(self, B, v):
         self.B, self.v = B, v
         self.rnd_seed = sum(ord(c) for c in v)
+        self.look = LOOK[v]
 
     def z(self, up):
         return F2 if up else FL
@@ -561,44 +768,53 @@ def _kitchen(F, front, seats=(1, 1, 0, 1), cloth=None, note=True):
     F.seat_thing("kitchen_seat", cs[-1])
     if note:
         hk.note_left(B, "%s_note" % F.v, tx + 0.3, ty - 0.1, t["top"], 90.0)
-    kit.pendant(F.B, tx, ty, C1, drop=0.9, kind="cone")
+    _hang(F, (F.look.get("kpend", "cone"), dict(drop=0.9 if F.look.get("kpend", "cone") != "bulb" else 1.0)), tx, ty, C1,
+          light=False)
     return t
 
 
 def _living(F, sofa_mat, rug_name, seats=3, tv="screen_tv_sea", armchair=None, sofa_x=0.1, tv_piece=True):
     """Sofa against the stair's parapet, a low table on a rug, the TV between the window and the hall, the lit pendant."""
-    B = F.B
+    B, L = F.B, F.look
+    sofa_mat, rug_name, armchair = L.get("sofa", sofa_mat), L.get("rug", rug_name), armchair and L.get("armchair", armchair)
     so = F.f(kit.sofa, sofa_x, 3.64, 0.0, seats=seats, mat=sofa_mat)
+    if L.get("throw"):
+        wk.throw_card(B, sofa_x + (seats * 0.62 + 0.3) / 2 - 0.5, 3.64 + 0.33, FL + 0.825, 0.0, 0.62, 0.2, L["throw"], fold=0.32)
     F.seat_thing("sofa", so, 1 if seats > 2 else 0)
     s = so["seats"][0]
     F.spot("sofa", "sofa", s[0], s[1], s[3], via=[(1.0, 2.9)])
     s2 = so["seats"][-1]
     F.spot("sofa_2", "sofa", s2[0], s2[1], s2[3], via=[(1.0, 2.9)])
     ct = F.f(kit.coffee_table, sofa_x, CT_Y)
-    F.f(kit.rug, sofa_x, 2.55, 90.0, w=1.5, d=2.3, name=rug_name)
+    F.f(kit.rug, sofa_x, 2.55, 90.0, w=1.5, d=2.3, name=rug_name, dz=FIN)
     if tv_piece:
         F.f(kit.tv_set, 0.15, 0.68, 180.0, screen=tv)
     if armchair:
         a = F.f(kit.armchair, -1.72, 3.28, 90.0, mat=armchair)
         s = a["seats"][0]
         F.spot("armchair", "armchair", s[0], s[1], s[3], via=[(-0.35, 2.25), (-0.9, 2.45)])
-    kit.pendant(F.B, sofa_x, 2.5, C1, drop=0.55, kind="opal", light=True, lumens=1400, radius=7.5)
+    _hang(F, L["lamp_g"], sofa_x, 2.5, C1)
     return so, ct
 
 
 def _bedroom(F, blanket, size="double", wardrobe=True, curtains="CT_PlasterYellow", open_=0.55, second=None):
     """The bedroom on the upper floor's left: the bed's head on the left wall, a bedside table with the home's photo, a
     wardrobe on the partition, curtains. second: a blanket colour = a second single bed along the front wall."""
-    B = F.B
+    B, L = F.B, F.look
+    blanket, curtains = L.get("blanket", blanket), L.get("curtains", curtains)
     if size == "double":
         bx, by = XL + 1.07, 1.50
         b = F.f(kit.bed, bx, by, 90.0, up=True, size="double", blanket=blanket)
+        if L.get("spread"):
+            wk.spread(B, bx + 0.435, by, F2 + 0.515, 90.0, 1.75, 1.21, L["spread"], side=blanket)
         F.spot("bed_1", "bed", bx, by - 0.4, 90.0, up=True, via=[(-1.9, 2.9)])
         F.spot("bed_2", "bed", bx, by + 0.4, 90.0, up=True, via=[(-1.9, 2.9)])
         ty = by + 1.1
     else:
         bx, by = XL + 1.05, 2.05
         b = F.f(kit.bed, bx, by, 90.0, up=True, size="single", blanket=blanket)
+        if L.get("spread"):
+            wk.spread(B, bx + 0.435, by, F2 + 0.515, 90.0, 1.05, 1.21, L["spread"], side=blanket)
         F.spot("bed_1", "bed", bx, by, 90.0, up=True, via=[(-1.9, 3.1)])
         ty = by + 0.75
         if second:
@@ -608,10 +824,15 @@ def _bedroom(F, blanket, size="double", wardrobe=True, curtains="CT_PlasterYello
     F.f(kit.bedside_table, XL + 0.24, ty, 90.0, up=True)
     hk.photo_frame(B, "%s_photo" % F.v, XL + 0.24, ty, 90.0, z=F2)
     if wardrobe:
-        F.f(kit.wardrobe, UP_STUB[0], 1.25, 270.0, up=True)
+        wm, wh = L.get("wardrobe", (WOOD, 2.0))
+        F.f(kit.wardrobe, UP_STUB[0], 1.25, 270.0, up=True, mat=wm, h=wh)
         hk.wardrobe_thing(B, "%s_wardrobe" % F.v, UP_STUB[0], 1.25, 270.0, z=F2)
     F.f(kit.curtains, (WIN_U[0][0] + WIN_U[0][1]) / 2, YF, 180.0, up=True, w=1.7, h=2.55, mat=curtains, open_=open_)
-    kit.pendant(F.B, 0.35, 3.1, C2, drop=0.6, kind="opal", light=True, lumens=1100, radius=7.5)
+    lu = L["lamp_u"]
+    at = lu[1].get("at", (0.35, 3.1))
+    _hang(F, lu, at[0], at[1], C2)
+    if at != (0.35, 3.1):
+        _hang(F, ("opal", dict(light=False)), 0.35, 3.1, C2)
     return b
 
 
@@ -652,7 +873,8 @@ def clocks(F):
     F.thing("wool", "board", (-1.0, 3.72, FL + 0.3), 0.0, topic="wool")
     # upstairs: their bed, and his bench at the window: a desk with a lamp, tools, a clock in pieces
     _bedroom(F, "CT_PlasterRed", curtains="CT_PlasterYellow")
-    d, _ = _desk_room(F, typewriter=False, papers=False)
+    d, _ = _desk_room(F, typewriter=False, papers=False, lamp=False)
+    wk.work_lamp(B, 2.45, 0.62, d["top"], 230.0, light=True, lumens=650, colour="#EEF2FF", radius=3.2)
     kit.tools(B, 1.55, 0.72, d["top"], 15.0)
     watch_parts(B, 2.15, 0.85, d["top"], 10.0)
     F.thing("bench", "craft", (1.9, 0.9, F2 + 0.85), 180.0, what="watch_bench")
@@ -726,6 +948,7 @@ def doctor(F):
     # upstairs: the father's bed; the boy's room: a bed, a desk with his nature diary, toys, a plane from the ceiling
     _bedroom(F, "CT_PlasterGreen", size="single", curtains="CT_PlasterGreen")
     F.f(kit.bed, XR - 0.5, 1.45, 180.0, up=True, size="single", blanket="CT_PlasterRed")
+    wk.spread(B, XR - 0.5, 1.45 + 0.435, F2 + 0.515, 180.0, 1.05, 1.21, F.look["kid_spread"], side="CT_PlasterRed")
     F.spot("bed_2", "bed", XR - 0.5, 1.45, 180.0, up=True, via=[(-0.6, 3.2), (2.0, 3.0)])
     d = F.f(kit.school_desk, 1.3, 0.75, 180.0, up=True)
     F.thing("diary", "craft", (1.3, 0.95, F2 + 0.8), 180.0, what="nature_diary")
@@ -773,7 +996,7 @@ def toys(F):
     tb = F.f(kit.table, 1.9, 0.9, 0.0, up=True, w=1.4, d=0.8)
     kit.newspaper(B, 1.6, 0.9, tb["top"], 12.0, cellname="paper_drawing")
     kit.paint_jars(B, 2.35, 1.05, tb["top"], 0.0, n=3, seed=2)
-    for k, cn in enumerate(("paper_drawing", "fabric_1", "paper_drawing")):
+    for k, cn in enumerate(("paper_drawing", "fabric_1", "fabric_5")):
         F.f(kit.poster, XR, 1.5 + k * 0.6, 270.0, up=True, name=cn, w=0.42, zc=1.55)
     F.thing("patterns", "board", (XR - 0.05, 2.1, F2 + 1.55), 270.0, topic="patterns")
     F.f(kit.toy_bin, 0.9, 3.3, 0.0, up=True, mat="CT_PlasterBlue", seed=8)
@@ -834,7 +1057,7 @@ def photo(F):
 def fisher(F):
     """W3-D103: Giuseppe Bautista, 58, out with the boats at four, home by noon, dominoes in the yard after."""
     B = F.B
-    _hall(F)
+    _hall(F, mirror=False)
     t = _kitchen(F, STYLE[F.v][4], seats=(1, 1, 0, 1))
     tackle_box(B, -1.75, 1.45, t["top"], 15.0)
     F.thing("tackle", "board", (-1.75, 1.45, t["top"] + 0.12), 270.0, topic="tackle")
@@ -887,6 +1110,7 @@ def writer(F):
     # upstairs: two beds in the bedroom (hers and the boy's), the study: the typewriter at the window, drafts on the wall
     _bedroom(F, "CT_PlasterGreen", size="single", second="CT_PlasterRed", wardrobe=False, curtains="CT_PlasterGreen")
     d, c = _desk_room(F)
+    B.lamp((2.4, 0.92, d["top"] + 0.33), lumens=520, colour="#FFC27E", kind="public", radius=4.5, fixture=False)
     F.thing("typewriter", "craft", (1.8, 0.95, F2 + 0.9), 180.0, what="typewriter")
     F.f(paper_basket, 2.9, 0.85, up=True)
     paper_ball(B, 2.6, 1.3, F2, 0.0)
@@ -921,6 +1145,7 @@ def piano(F):
     F.thing("piano", "play", (0.17, YF + 0.5, FL + 0.8), 180.0, what="piano")
     st = F.f(kit.stool, 0.17, YF + 0.98, 180.0, h=0.48)
     F.spot("desk", "desk_seat", 0.17, YF + 0.98, 180.0, via=[(1.0, 2.2)])
+    wk.lace_runner(B, 0.17, YF + 0.17, pn["top"] + 0.001, 180.0, w=1.25, d=0.26)
     metronome(B, -0.35, YF + 0.17, pn["top"], 180.0)
     F.thing("metronome", "machine", (-0.35, YF + 0.3, pn["top"] + 0.1), 180.0, what="metronome")
     glass_jar(B, 0.7, YF + 0.17, pn["top"], 0.0, fill=0.0)
@@ -993,7 +1218,7 @@ def keeper(F):
     """W5-D068: Arkady Kobayashi, 53, the lighthouse's night keeper (asleep by day), and Zeynep Kobayashi, 47, a musician
     who goes to watch the starlings."""
     B = F.B
-    _hall(F)
+    _hall(F, mirror=False)
     F.f(barometer, XR, 2.0, 270.0, zc=1.6)
     F.thing("barometer", "board", (XR - 0.08, 2.0, FL + 1.6), 270.0, topic="home_barometer")
     t = _kitchen(F, STYLE[F.v][4])
@@ -1033,6 +1258,150 @@ def keeper(F):
         kit.sack(B, 1.1, 0.75, F2, 10.0)
 
 
+# ------------------------------------------------------------------------------------------------ the owners' traces
+# (the round-6 look pass: decor only, no thing, spot or way moves; floor pieces stay off the residents' ways)
+def _worn(F, pts, up=False, w=0.5, mat=WOODL, seed=0):
+    """A worn path on the floor finish along floor points pts (the varnish or the paint walked off)."""
+    wk.path(F.B.detail, mat, pts, F.z(up) + FIN + 0.002, w=w, seed=seed)
+
+
+def _blobs(F, mat, pts, up=False, r=(0.08, 0.05), seed=0, dz=0.002):
+    for k, (x, y) in enumerate(pts):
+        wk.blob(F.B.detail, mat, x, y, F.z(up) + FIN + dz, r[0], r[1], n=7, seed=seed + k, yaw=37.0 * k)
+
+
+def _faded(F, x, y, zc, w, h, mat, yaw):
+    """A paler patch on the paper where a frame hung for years (yaw: the wall's facing)."""
+    p = kit._P(F.B, x, y, FL, yaw, "faded_patch")
+    p.kind = "wall"
+    p.box(mat, -w / 2, w / 2, -0.007, -0.006, zc - h / 2, zc + h / 2, f="y")
+    p.done()
+
+
+def _life_clocks(F):
+    B = F.B
+    _worn(F, [(2.0, 0.55), (1.6, 2.4), (0.7, 2.95), (-0.9, 2.75), (-1.5, 3.0)], w=0.5, seed=3)
+    _faded(F, XL, 1.05, 1.95, 0.42, 0.55, "CT_PlasterGreen", 90.0)
+    wk.wall_rug(B, XL, 1.5, F2, 90.0, zc=1.75, w=1.9, h=1.25, cell="rug_4")
+    wk.slippers(B, -1.05, 1.0, F2 + FIN, 80.0, mat="CT_PlasterRed")
+
+
+def _life_bosun(F):
+    B = F.B
+    _worn(F, [(2.0, 0.55), (1.3, 2.6), (-0.6, 3.1), (-1.0, 3.55)], w=0.45, mat=WOOD, seed=5)
+    p = kit._P(B, -1.45, 3.98, FL + FIN, 0.0, "dog_bowl")               # the dog's bowl by its basket
+    p.kind = "prop"
+    p.lathe("CT_Aluminium", 0, 0, [(0.09, 0.0), (0.11, 0.06), (0.1, 0.06), (0.075, 0.012), (0.0, 0.012)], 10)
+    p.done()
+    wk.ship_model(B, 2.45, YB - 0.16, F2 + 2.0, 0.0)
+    wk.photo_wall(B, -0.45, YF, F2, 180.0, zc=1.75, n=4, seed=21, w=0.6)
+    wk.slippers(B, -1.1, 2.2, F2 + FIN, 90.0, mat="CT_PlasterBlue")
+    wk.clock_only(B, -0.6, YF, FL, 180.0, zc=2.35, r=0.13, face="clock_1")
+    F.f(kit.rug, -2.4, 2.95, 0.0, up=True, w=1.2, d=0.6, name="rug_5", dz=FIN)
+
+
+def _life_doctor(F):
+    B = F.B
+    F.f(kit.rug, 0.95, 1.95, 0.0, up=True, w=0.85, round=True, name="rug_round_1", dz=FIN)
+    F.f(kit.poster, UP_STUB[1], 1.95, 90.0, up=True, name="kids_0", w=0.38, zc=1.3)
+    F.f(kit.poster, 0.75, YF, 180.0, up=True, name="kids_2", w=0.4, zc=1.45)
+    wk.cardigan(B, -1.45, 0.52, FL + 0.82, 180.0, mat="CT_TileWhite", w=0.42, hang=0.55)      # his white coat on a chair
+    wk.pot_plant(B, -1.1, 0.38, WIN_G[2] + 0.005, 0.0, pot="CT_PlasterBlue", kind="geranium", seed=2, leaf="CT_PlasterGreen")
+    wk.pot_plant(B, -2.1, 0.38, WIN_G[2] + 0.005, 0.0, pot="CT_TileWhite", kind="tuft", seed=5, leaf="CT_PlasterGreen")
+    wk.slippers(B, -1.1, 2.2, F2 + FIN, 90.0, mat="CT_PlasterGrey")
+    ball(B, 3.15, 3.75, F2 + FIN, 0.0, r=0.09, mat="CT_PlasterBlue")
+    wk.wall_calendar(B, XL, 1.0, FL, 90.0, zc=1.7, cell="paper_typed", head="CT_PlasterBlue")
+
+
+def _life_toys(F):
+    B = F.B
+    _blobs(F, "CT_PlasterPink", [(0.6, 1.25), (-0.15, 1.5), (0.75, 1.6)], r=(0.06, 0.035), seed=4)
+    _blobs(F, "CT_PlasterBlue", [(0.35, 1.7), (-0.3, 1.15)], r=(0.05, 0.03), seed=9)
+    _blobs(F, "CT_PlasterYellow", [(1.0, 1.35)], r=(0.06, 0.03), seed=12)
+    teddy(B, XL + 0.35, 2.15, F2 + 0.58, 90.0, mat="CT_PlasterPink", s=0.8)
+    wk.slippers(B, -1.15, 2.6, F2 + FIN, 100.0, mat="CT_PlasterRed")
+
+
+def _life_photo(F):
+    B = F.B
+    # chemical stains under the darkroom bench, a box of paper, prints drying on the bedroom wall in black frames
+    _blobs(F, "CT_ConcreteDark", [(NOOK_X - 0.2, 4.55), (NOOK_X + 0.25, 4.7), (NOOK_X + 0.05, 4.3)], r=(0.1, 0.06), seed=2)
+    kit.cardboard_box(B, NOOK_X + 0.65, 4.75, FL, 10.0, w=0.35, d=0.3, h=0.22)
+    F.f(kit.picture, XL, 1.55, 90.0, up=True, name="painting_pines", w=0.7, zc=1.75, frame=LAQ)
+    F.f(kit.picture, -0.45, YF, 180.0, up=True, name="painting_sea_night", w=0.5, zc=1.7, frame=LAQ)
+    F.f(kit.picture, UP_STUB[1], 1.6, 90.0, up=True, name="painting_abstract", w=0.55, zc=1.65, frame=LAQ)
+    print_line(B, 0.55, 2.2, 3.3, 2.2, F2 + 2.15, ("painting_portrait", "painting_still_life", "painting_dunes", "painting_sea_calm"),
+               sag=0.08)
+    kit.newspaper(B, -2.0, 1.9, F2 + 0.52, 40.0, cellname="mag_5")
+    wk.slippers(B, -1.15, 2.6, F2 + FIN, 100.0, mat="CT_PlasterGrey")
+
+
+def _life_fisher(F):
+    B = F.B
+    # salt dried on the boards by the door and up to the kitchen, the oilskin on the hall's stub, the mended net upstairs
+    _blobs(F, "CT_PlasterGrey", [(2.15, 0.75), (1.75, 1.05), (2.25, 1.4), (1.9, 1.85), (1.55, 2.2), (2.3, 2.6)], r=(0.07, 0.045), seed=6)
+    _worn(F, [(2.0, 0.55), (1.2, 2.6), (-0.6, 2.5), (-1.3, 2.0)], w=0.5, mat="CT_PlasterGrey", seed=8)
+    wk.cardigan(B, STUB[1] + 0.02, 1.15, FL + 1.75, 90.0, mat="CT_PlasterYellow", w=0.5, hang=0.95)
+    wk.net_wall(B, XL, 2.9, F2, 90.0, w=1.0, h=0.9, zt=2.25, mat="CT_PlasterGreen", floats="CT_PlasterRed", cell=0.2, seed=3)
+    wk.slippers(B, -1.15, 2.6, F2 + FIN, 100.0, mat="CT_Leather")
+
+
+def _life_writer(F):
+    B = F.B
+    _worn(F, [(-0.6, 3.2), (1.0, 2.3), (1.7, 1.5)], up=True, w=0.45, mat=WOOD, seed=4)
+    wk.stacked_paper(B, 1.0, 0.65, F2 + FIN, 20.0, n=7, seed=3)
+    kit.books_stack(B, -1.25, 3.5, FL + FIN, 30.0, n=5, seed=8)
+    F.f(kit.poster, XR, 3.6, 270.0, up=True, name="news_0", w=0.32, zc=1.55)
+    F.f(kit.poster, XR, 1.35, 270.0, up=True, name="news_1", w=0.32, zc=1.7)
+    wk.book_open(B, XL + 0.7, 1.2, F2 + 0.52, 80.0, cover="CT_PlasterRed")
+    wk.slippers(B, -1.15, 2.6, F2 + FIN, 100.0, mat="CT_PlasterGreen")
+
+
+def _life_piano(F):
+    B = F.B
+    # the rug at the piano, worn pale where the stool stands and her feet work the pedals
+    F.f(kit.rug, 0.17, 1.25, 0.0, w=1.4, d=0.85, name="rug_1", dz=FIN)
+    wk.blob(B.detail, "CT_PlasterPink", 0.17, 1.18, FL + FIN + 0.0085, 0.38, 0.22, n=9, seed=4)
+    wk.photo_wall(B, -0.45, YF, F2, 180.0, zc=1.75, n=5, seed=31, w=0.6)
+    wk.slippers(B, -1.15, 2.6, F2 + FIN, 100.0, mat="CT_PlasterPink")
+
+
+def _life_coder(F):
+    B = F.B
+    # cables over the floor from his desk, coffee cups, her plants on the sills
+    for pts in ([(2.1, 0.55), (2.6, 0.75), (3.4, 0.75)], [(1.6, 0.55), (1.2, 0.95), (0.45, 1.0), (0.45, 0.45)]):
+        wk.path(B.detail, "CT_Lacquer", pts, F2 + FIN + 0.002, w=0.016, seed=1)
+    wk.path(B.detail, "CT_Lacquer", [(0.45, 0.62), (0.45, 1.3), (1.15, 1.35)], FL + FIN + 0.002, w=0.014, seed=2)
+    wk.mug(B, 2.35, 0.62, F2 + 0.75, 0.0, mat="CT_PlasterYellow")
+    wk.mug(B, 1.3, 0.62, F2 + 0.75, 0.0, mat="CT_TileWhite")
+    for k, x in enumerate((-2.2, -1.75, -1.3)):
+        wk.pot_plant(B, x, 0.37, WIN_G[2] + 0.005, 0.0, pot=("CT_PlasterRed", "CT_TileWhite", "CT_PlasterYellow")[k],
+                     kind=("cactus", "tuft", "cactus")[k], seed=k)
+    for k, x in enumerate((-2.15, -1.2)):
+        wk.pot_plant(B, x, 0.37, WIN_U[0][2] + 0.005, 0.0, pot="CT_PlasterRed", kind=("tuft", "cactus")[k], seed=4 + k)
+    wk.stacked_paper(B, 1.0, 1.65, F2 + FIN, 15.0, n=6, cover=("CT_Paper", "CT_Paper", "CT_PlasterBlue"), seed=5)
+
+
+def _life_keeper(F):
+    B = F.B
+    # boot marks from the door to the stair (he comes in at dawn), his oilskin, the blue night bedroom
+    for k in range(7):
+        t = k / 6
+        x, y = 2.0 + 0.6 * t, 0.7 + 3.0 * t
+        for s in (-1, 1):
+            wk.blob(B.detail, "CT_ConcreteDark", x + s * 0.09, y + 0.12 * s + (k % 2) * 0.1, FL + FIN + 0.002, 0.05, 0.11, n=6,
+                    seed=k * 2 + (s > 0), yaw=8.0)
+    wk.cardigan(B, STUB[1] + 0.02, 1.15, FL + 1.75, 90.0, mat="CT_PlasterYellow", w=0.5, hang=0.95)
+    wk.photo_wall(B, -0.45, YF, F2, 180.0, zc=1.75, n=4, seed=41, w=0.6)
+    wk.clock_only(B, XL, 3.0, F2, 90.0, zc=2.0, r=0.14, face="clock_2")
+    wk.slippers(B, -1.15, 2.6, F2 + FIN, 100.0, mat="CT_PlasterBlue")
+    F.f(kit.rug, -2.0, 2.9, 0.0, up=True, w=1.1, d=0.5, name="rug_7", dz=FIN)
+
+
+LIFE = {"clocks": _life_clocks, "bosun": _life_bosun, "doctor": _life_doctor, "toys": _life_toys, "photo": _life_photo,
+        "fisher": _life_fisher, "writer": _life_writer, "piano": _life_piano, "coder": _life_coder, "keeper": _life_keeper}
+
+
 HOMES = {"clocks": clocks, "bosun": bosun, "doctor": doctor, "toys": toys, "photo": photo, "fisher": fisher, "writer": writer,
          "piano": piano, "coder": coder, "keeper": keeper}
 
@@ -1041,7 +1410,10 @@ def build(B):
     wall1, wall2, floor1, floor2, _front = STYLE[VARIANT]
     _shell(B, wall1, wall2, floor1, floor2)
     _ways(B)
-    HOMES[VARIANT](_Flat(B, VARIANT))
+    F = _Flat(B, VARIANT)
+    _surfaces(F)
+    HOMES[VARIANT](F)
+    LIFE[VARIANT](F)
     B.note("wall flat, variant %s: placed at the wall dwelling whose plan variant is %s (city_plan.WALL_FLATS)" % (VARIANT, VARIANT))
     if os.environ.get("KIT_CHECK"):
         # the resident's spots are the seats themselves, and the wet doormat is meant to lie in the doorway

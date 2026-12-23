@@ -318,47 +318,47 @@
   },
   {
    "pos": [
-    -15.566,
-    8.638,
-    2.9
+    -14.065,
+    8.717,
+    1.98
    ],
-   "lumens": 600,
-   "colour": "#FFE8C0",
+   "lumens": 760,
+   "colour": "#FFB873",
    "kind": "public",
-   "radius": 6.5
+   "radius": 6.0
   },
   {
    "pos": [
-    -11.197,
-    9.162,
-    2.9
+    -10.484,
+    9.923,
+    2.56
    ],
-   "lumens": 600,
-   "colour": "#FFE8C0",
+   "lumens": 300,
+   "colour": "#FFD8A8",
    "kind": "public",
-   "radius": 6.5
+   "radius": 4.5
   },
   {
    "pos": [
-    20.052,
-    7.917,
-    2.9
+    19.257,
+    10.984,
+    2.76
    ],
-   "lumens": 600,
-   "colour": "#FFE8C0",
+   "lumens": 620,
+   "colour": "#EEF2FF",
    "kind": "public",
-   "radius": 6.5
+   "radius": 4.2
   },
   {
    "pos": [
-    24.365,
-    7.047,
-    2.9
+    22.601,
+    7.403,
+    2.22
    ],
-   "lumens": 600,
-   "colour": "#FFE8C0",
+   "lumens": 380,
+   "colour": "#FFCF8A",
    "kind": "public",
-   "radius": 6.5
+   "radius": 4.8
   },
   {
    "pos": [
@@ -366,10 +366,10 @@
     6.468,
     4.805
    ],
-   "lumens": 350,
-   "colour": "#FFD9A8",
+   "lumens": 240,
+   "colour": "#FFC27A",
    "kind": "public",
-   "radius": 4.0
+   "radius": 3.4
   },
   {
    "pos": [
@@ -377,10 +377,10 @@
     9.326,
     5.1
    ],
-   "lumens": 480,
-   "colour": "#FFC285",
+   "lumens": 950,
+   "colour": "#FFB066",
    "kind": "lobby",
-   "radius": 6.5
+   "radius": 7.5
   },
   {
    "pos": [
@@ -388,10 +388,10 @@
     5.597,
     5.23
    ],
-   "lumens": 320,
-   "colour": "#FFEBD0",
+   "lumens": 420,
+   "colour": "#F2F2FF",
    "kind": "lobby",
-   "radius": 4.5
+   "radius": 4.0
   },
   {
    "pos": [
@@ -399,10 +399,10 @@
     10.685,
     4.305
    ],
-   "lumens": 180,
-   "colour": "#FFC890",
+   "lumens": 140,
+   "colour": "#FFA860",
    "kind": "lobby",
-   "radius": 3.6
+   "radius": 3.0
   },
   {
    "pos": [
@@ -3983,7 +3983,7 @@
  ],
  "tris": {
   "shell": 9348,
-  "detail": 45337,
+  "detail": 49907,
   "windows": 344,
   "dress": 4125
  },

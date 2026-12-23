@@ -270,12 +270,12 @@
    "pos": [
     0.25,
     2.5,
-    2.5
+    2.15
    ],
-   "lumens": 1400,
-   "colour": "#FFD9A8",
+   "lumens": 950,
+   "colour": "#FFC983",
    "kind": "public",
-   "radius": 7.5
+   "radius": 6.5
   },
   {
    "pos": [
@@ -283,10 +283,10 @@
     3.1,
     5.65
    ],
-   "lumens": 1100,
+   "lumens": 900,
    "colour": "#FFD9A8",
    "kind": "public",
-   "radius": 7.5
+   "radius": 7.0
   }
  ],
  "things": [
@@ -638,7 +638,7 @@
  ],
  "tris": {
   "shell": 548,
-  "detail": 5895,
+  "detail": 7447,
   "windows": 0,
   "dress": 1668
  },
@@ -663,7 +663,7 @@
   {
    "id": "fisher_wardrobe/door_l",
    "thing": "fisher_wardrobe",
-   "type": "wardrobe_leaf_l_a28e66",
+   "type": "wardrobe_leaf_l_3ceb7a",
    "pos": [
     -0.292,
     1.73,
@@ -680,7 +680,7 @@
   {
    "id": "fisher_wardrobe/door_r",
    "thing": "fisher_wardrobe",
-   "type": "wardrobe_leaf_r_e1a3f6",
+   "type": "wardrobe_leaf_r_53b5f0",
    "pos": [
     -0.292,
     0.77,
@@ -699,10 +699,10 @@
   "cupboard_door_68727b": {
    "tris": 20
   },
-  "wardrobe_leaf_l_a28e66": {
+  "wardrobe_leaf_l_3ceb7a": {
    "tris": 48
   },
-  "wardrobe_leaf_r_e1a3f6": {
+  "wardrobe_leaf_r_53b5f0": {
    "tris": 48
   }
  }

@@ -19,6 +19,7 @@ import interior_kit as kit
 import dress_kit as dk
 import _homekit as hk
 import _homes3kit as h3
+import _homes6kit as h6
 from citykit import box, prism, DOOR_W, DOOR_H
 from _surrounds import add_surrounds
 
@@ -691,14 +692,15 @@ def _studio(B, rnd, fr, zf, off, mat, wmat, shape, fid):
                     B.detail.face(mat, tri if _tri_faces(tri, out) else tri[::-1])
     # lining (detail, 2 cm into the room): sides, the front wall round its holes, the back round the door, floor, ceiling
     iu, iw0, iw1 = W2 - 0.12, 0.022, D - 0.12 - 0.02
+    LIN = "CT_PlasterGrey"                                  # r6: Gunnar's shack, grey over a glossy teal dado
     for a, b in ((-iu, -iu + 0.02), (iu - 0.02, iu)):
-        L(B.detail, "CT_Plaster", fr, a, b, iw0, iw1, FL + 0.01, CE - 0.01)
+        L(B.detail, LIN, fr, a, b, iw0, iw1, FL + 0.01, CE - 0.01)
     for (a, b, za, zb) in _strips(-iu, iu, FL + 0.01, CE - 0.01, holes):
-        L(B.detail, "CT_Plaster", fr, a, b, iw1, iw1 + 0.02, za, zb)
+        L(B.detail, LIN, fr, a, b, iw1, iw1 + 0.02, za, zb)
     for (a, b, za, zb) in _strips(-iu, iu, FL + 0.01, CE - 0.01, [(-0.55, 0.55, FL + 0.01, FL + 2.3)]):
         if zb > FL + 0.3 or abs(a) > 0.5:
-            L(B.detail, "CT_Plaster", fr, a, b, 0.0, iw0, za, zb)
-    L(B.detail, "CT_WoodLight", fr, -iu, iu, iw0, iw1, FL, FL + 0.012)
+            L(B.detail, LIN, fr, a, b, 0.0, iw0, za, zb)
+    L(B.detail, "CT_Rubber", fr, -iu, iu, iw0, iw1, FL, FL + 0.012)       # r6: studded black rubber, not the house's boards
     L(B.detail, "CT_Interior", fr, -iu, iu, iw0, iw1, CE - 0.012, CE)
 
     def at(fn, pu, pv, yaw=0.0, z=None, **kw):
@@ -709,7 +711,7 @@ def _studio(B, rnd, fr, zf, off, mat, wmat, shape, fid):
         return fr.p(u, w, z)
     WF, WB = iw1, iw0                                       # front lining face, back lining face
     # --- west pod: the bed under the shelves, the radio desk at the round window
-    bed = at(kit.bed, -1.7, 1.12, 0.0, size="single", blanket="CT_PlasterGreen")
+    bed = at(kit.bed, -1.7, 1.12, 0.0, size="single", blanket="CT_PlasterBlue")
     bs = at(kit.bedside_table, -0.95, 0.27, 0.0, lamp=True)
     desk = at(kit.office_desk, -1.2, WF - 0.27, 0.0, w=1.2, d=0.5, typewriter_on=False, papers=True, phone=False, seed=5)
     ch = at(kit.chair, -0.95, WF - 0.78, 0.0, kind="wood", mat="CT_PlasterYellow")
@@ -732,11 +734,11 @@ def _studio(B, rnd, fr, zf, off, mat, wmat, shape, fid):
     sh_e1 = at(kit.bookshelf, iu, 1.25, 270.0, w=0.9, h=1.9, levels=5, topic="music", seed=6)
     sh_e2 = at(kit.bookshelf, iu, 2.2, 270.0, w=0.9, h=1.9, levels=5, topic="engineering", seed=8)
     # --- the middle: rug, a picture and a clock between the windows, a plant
-    at(kit.rug, 0.1, 1.85, 0.0, w=1.8, d=1.8, round=True, name="rug_round_1")
+    at(kit.rug, 0.1, 1.85, 0.0, z=FL + 0.012, w=1.8, d=1.8, round=True, name="rug_round_1")   # r6: on the floor, not under it
     at(kit.picture, 0.0, WF, 180.0, name="painting_dunes", w=0.5, zc=1.5)
     at(kit.wall_clock, 0.0, WF, 180.0, zc=2.0, face="clock_2", r=0.13)
     at(kit.plant, 0.0, WF - 0.35, 0.0, kind="fern", pot="CT_PlasterGreen", h=0.8, seed=5)
-    kit.pendant(B, *fr.p(0.1, 1.5)[:2], CE, drop=0.2, light=True, lumens=300, colour="#FFE0B0", radius=4.0)
+    kit.pendant(B, *fr.p(0.1, 1.5)[:2], CE, drop=0.2, light=True, lumens=230, colour="#E4ECFF", radius=3.6)   # r6: cold, low
     # --- depth pass: Morse key, log book, tuner and headphones on the bed-head shelf, QSL cards, map pins, kettle, guest chair
     at(_morse_key, -1.4, WF - 0.4, 180.0, z=top)
     at(_logbook, -0.85, WF - 0.4, 180.0, z=top)
@@ -789,10 +791,33 @@ def _studio(B, rnd, fr, zf, off, mat, wmat, shape, fid):
     B.thing("studio_solder", "machine", pt(1.22, 0.62, FL + 1.0), 0.0, what="soldering_iron")
     # --- homes2 look pass (2026-12-22): somebody lives here -- the bed made with a throw at its foot, slippers by it,
     # a mat inside the door, the month on the wall over the light switch
-    at(h3.throw, -1.7, 1.8, 0.0, z=FL + 0.53, w=0.94, d=0.45, mat="CT_PlasterRed", stripe="CT_PlasterYellow")
+    at(h3.throw, -1.7, 1.8, 0.0, z=FL + 0.56, w=1.12, d=0.45, mat="CT_PlasterGrey", stripe="CT_SteelRed")
     at(h3.slippers, -1.02, 1.05, 80.0, z=FL, mat="CT_Leather")
     at(h3.doormat, 0.0, 0.36, 0.0, z=FL + 0.012, w=0.8, d=0.42)
     at(h3.wall_calendar, -0.8, WB, 0.0, z=FL, zc=1.78)
+    _r6_studio(B, fr, FL, CE, iu, iw0, iw1, zc, r)
+
+
+def _r6_studio(B, fr, FL, CE, iu, iw0, iw1, zc, r):
+    """Round 6 (2026-12-22): Gunnar Okafor's studio as a radio shack, not one more white flat. Grey walls over a glossy
+    teal oil-paint dado (a stairwell's paint, bought by the tin), black studded rubber on the floor worn grey under the
+    desk chair, a navy ticking bedspread, aerial leads stapled down the wall from the rotator, a cold low lamp (lumens
+    and colour only). Looks only: no thing, spot or lamp added or moved."""
+    m = B.detail
+    o = fr.p(0.0, 0.0)
+    F = h6.Fr((o[0], o[1]), (fr.c, fr.s), (-fr.s, fr.c))          # u along the pods, v = -w (a right-handed frame)
+    rect = (-iu + 0.02, -iw1, iu - 0.02, -iw0)
+    wr = r + 0.03
+    holes = {"S": [(iu - 1.2 - wr, iu - 1.2 + wr, zc - wr - FL, zc + wr - FL), (iu + 1.2 - wr, iu + 1.2 + wr, zc - wr - FL, zc + wr - FL)],
+             "N": [(iu - 0.02 - 0.55, iu - 0.02 + 0.55, 0.0, 2.3)]}
+    h6.room_walls(m, F, rect, FL + 0.012, CE, holes=holes, lower="CT_Tile", upper=None, dado=1.15, rail="CT_Steel",
+                  skirt="CT_Steel", frames=None)
+    for k, (u, v) in enumerate(((-0.95, -(iw1 - 0.78)), (-1.5, -(iw1 - 0.78)))):
+        h6.blob(m, F, u, v, FL + 0.014, 0.36, 0.28, mat="CT_ConcreteDark", seed=11 + k)   # worn grey where the chairs scrape
+    h6.quilt(B, *fr.p(-1.7, 1.12)[:2], FL, fr.yaw, cell="fabric_1", side="CT_PlasterBlue", fold="CT_TileWhite")
+    for k, uu in enumerate((-iu + 0.05, -iu + 0.08)):          # two coax leads from the rotator box down to the sets
+        h6.cable(m, [fr.p(uu, 2.0, FL + 1.0), fr.p(uu, 2.0 - 0.05 * k, FL + 0.9), fr.p(uu, iw1 - 0.4, FL + 0.9),
+                     fr.p(-1.55, iw1 - 0.06, FL + 0.9)], mat="CT_Rubber", w=0.012)
 
 
 # ------------------------------------------------------------------ build

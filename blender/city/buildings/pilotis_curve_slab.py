@@ -26,6 +26,7 @@ import dress_kit as dk
 import furn_int3 as fu
 import _homekit as hk
 import _homes2kit as h2
+import _r7upkit as r7
 import interior_kit as kit
 import geom
 from citykit import box, prism, DOOR_W, DOOR_H
@@ -673,6 +674,7 @@ def _furnish(B, th, Fc, W, LC, VB, f0):
     _flat(B, th)
     _flat_studio(B, th)
     _lev_leap(B, th)
+    _r7_rooms(B, th)
 
 
 def _common_room(B, th, Z):
@@ -693,7 +695,7 @@ def _common_room(B, th, Z):
     B.thing("common_notices", "board", (*Lw.p(0.25, 5.5), 1.7), Lw.yaw(1, 0), topic="club")
     # table with four chairs on a round rug
     x, y = M.p(-0.7, 4.2)
-    kit.rug(B, x, y, Z, 0.0, w=3.0, d=3.0, name="rug_round_0", round=True)
+    kit.rug(B, x, y, Z, 0.0, w=2.9, d=2.9, name="rug_6")      # r7: a modern rug of the house's time
     kit.table_round(B, x, y, Z, 0.0, r=0.6, h=0.75)
     kit.teapot(B, x, y, 0.75 + Z, 0.0)
     kit.cup(B, x + 0.25, y + 0.1, 0.75 + Z, 0.0)
@@ -709,7 +711,7 @@ def _common_room(B, th, Z):
     B.thing("common_table_cards", "play", (x, y, 0.75 + Z), 0.0, what="chess")
     # right side: sofa and coffee table, TV, armchair
     x, y = Rw.p(-0.6, 5.6)
-    kit.sofa(B, x, y, Z, Rw.yaw(-1, 0), seats=3, mat="CT_PlasterBlue")
+    kit.sofa(B, x, y, Z, Rw.yaw(-1, 0), seats=3, mat="CT_Leather")      # r7: the house's tan leather
     B.thing("common_sofa", "seat", (x, y, 0.45 + Z), Rw.yaw(-1, 0), height=0.45)
     x, y = Rw.p(-1.9, 5.6)
     ct = kit.coffee_table(B, x, y, Z, Rw.yaw(-1, 0))
@@ -723,7 +725,7 @@ def _common_room(B, th, Z):
     hk.switch(B, "common_switch", *Lw.p(0.2, 0.8), Lw.yaw(1, 0), z=Z)
     x, y = Rw.p(-0.7, 2.0)
     x, y = x - 0.25 * Rw.eu[0], y - 0.25 * Rw.eu[1]          # the seat goes with the armchair
-    kit.armchair(B, x, y, Z, Rw.yaw(-1, 1), mat="CT_PlasterGreen")
+    kit.armchair(B, x, y, Z, Rw.yaw(-1, 1), mat="CT_PlasterRed")
     B.thing("common_armchair", "seat", (x, y, 0.45 + Z), Rw.yaw(-1, 1), height=0.45)
     x, y = Rw.p(-0.5, 4.4)
     # back wall: sideboard with a record player under a picture, clock, door side coat rack
@@ -755,7 +757,7 @@ def _caretaker_room(B, th, Z):
     st = M.yaw(0, -1)
     # desk with the caretaker behind it (facing the visitor, toward the street), visitor chair
     x, y = M.p(0.4, 4.3)
-    kit.rug(B, x, y, Z, st, w=2.4, d=3.0, name="rug_1")
+    kit.rug(B, x, y, Z, st, w=2.0, d=2.6, name="rug_3")      # r7: a striped rag rug under the desk, not a kilim
     d = kit.office_desk(B, x, y, Z, st, w=1.4, d=0.7)
     cx, cy = M.p(0.4, 5.1)
     kit.chair(B, cx, cy, Z, st, kind="wood")
@@ -797,7 +799,7 @@ def _caretaker_room(B, th, Z):
     # right wall: cot, wardrobe, key and rules board, shelf
     x, y = Rw.p(-0.55, 6.9)
     bx_, by_ = Rw.p(-0.82, 6.72)
-    kit.bed(B, bx_, by_, Z, st, size="single", blanket="CT_PlasterGreen")   # off the wall (its thing with it)
+    kit.bed(B, bx_, by_, Z, st, size="single", blanket="CT_PlasterGrey")   # off the wall (its thing with it)
     B.thing("caretaker_cot", "bed", (bx_, by_, 0.5 + Z), st, rest="private", height=0.5)
     x, y = Rw.p(-0.5, 2.5)
     kit.wardrobe(B, x, y, Z, Rw.yaw(-1, 0), w=1.0)
@@ -858,7 +860,7 @@ def _flat(B, th):
     kit.picture(B, x, y, Z, into, name="painting_sea_storm", w=0.5, zc=1.5)
     # sitting by the window: armchair, lamp, round rug
     x, y = M.p(1.6, 2.7)
-    kit.rug(B, x, y, Z, 0.0, w=2.6, d=2.6, name="rug_round_1", round=True)
+    kit.rug(B, x, y, Z, 0.0, w=2.2, d=2.8, name="rug_1")      # r7: a worn kilim, not the town's rainbow
     x, y = M.p(2.4, 1.7)
     kit.armchair(B, x, y, Z, st, mat="CT_PlasterYellow")
     B.thing("flat_armchair", "seat", (x, y, ZS[0] + 0.45), st, height=0.45)
@@ -866,7 +868,7 @@ def _flat(B, th):
     kit.floor_lamp(B, x, y, Z, 0.0, light=True)          # 2026-12-22: his reading corner lit (one more lamp)
     # right wall: sofa under a big picture, coffee table, sideboard with the record player
     x, y = Rw.p(-0.5, 4.8)
-    kit.sofa(B, x, y, Z, Rw.yaw(-1, 0), seats=3, mat="CT_PlasterGreen")
+    kit.sofa(B, x, y, Z, Rw.yaw(-1, 0), seats=3, mat="CT_PlasterBlue")       # r7: faded ultramarine, his flattest tube
     B.thing("flat_sofa", "seat", (x, y, ZS[0] + 0.45), Rw.yaw(-1, 0), height=0.45)
     x, y = Rw.p(-0.2, 4.8)
     kit.picture(B, x, y, Z, Rw.yaw(-1, 0), name="painting_abstract", w=1.2, zc=1.8)
@@ -1090,7 +1092,7 @@ def _lev_leap(B, th):
     M = Fr((th[0] + th[1]) / 2)
     Rw = Fr(th[1])
     st, into = M.yaw(0, -1), M.yaw(0, 1)
-    sc = dict(lower="CT_PlasterGreen", upper="CT_ShipCream", frieze="CT_Paper", dado=0.9, prail=2.25, rail="CT_Wood")
+    sc = dict(lower="CT_Wood", upper="fabric_3", frieze="CT_ShipCream", dado=1.05, prail=2.25, rail="CT_Wood", tile=0.55)   # r7: Asya's paper
 
     def off(a, b, d):
         """The chord a -> b moved d to its left (into the room)."""
@@ -1132,19 +1134,172 @@ def _lev_leap(B, th):
     # ---- light: the абажур over the round table (the room's lamp, on from dusk), the work lamp over the still life,
     # the bedside lamp
     tx, ty = M.p(0.9, 6.0)
-    h2.abazhur(B, tx, ty, z1, drop=1.0, r=0.38, mat="CT_PlasterRed", fringe="CT_PlasterYellow", light=True, lumens=480,
-               colour="#FFC285", radius=6.5, kind="lobby")
+    h2.abazhur(B, tx, ty, z1, drop=1.0, r=0.38, mat="CT_PlasterRed", fringe="CT_PlasterYellow", light=True, lumens=950,
+               colour="#FFB066", radius=7.5, kind="lobby")       # r7: the room's one warm heart; the corners stay dusky
     h2.tablecloth(B, tx, ty, z0 + 0.755, 0.0, w=0.9, d=0.9, drop=0.3, cell="fabric_3", mat="CT_ShipCream", round_=True,
                   lace="CT_TileWhite")
     wx, wy = M.p(-1.6, 2.7)
     kit.pendant(B, wx, wy, z1, drop=0.8, kind="cone")
     h2.ceiling_rose(B, wx, wy, z1, r=0.14)
-    B.lamp((wx, wy, z1 - 0.75), lumens=320, colour="#FFEBD0", kind="lobby", radius=4.5, fixture=False)
-    B.lamp((*M.p(-1.4, 7.85), Z + 0.9), lumens=180, colour="#FFC890", kind="lobby", radius=3.6, fixture=False)
+    B.lamp((wx, wy, z1 - 0.75), lumens=420, colour="#F2F2FF", kind="lobby", radius=4.0, fixture=False)   # r7: a cold north light on the work
+    B.lamp((*M.p(-1.4, 7.85), Z + 0.9), lumens=140, colour="#FFA860", kind="lobby", radius=3.0, fixture=False)
     # ---- the bed behind a folding screen; the sitting corner on a rug
     kit.screen_divider(B, *M.p(-0.75, 5.65), Z, into, mat="fabric_5")
     kit.rug(B, *Rw.p(-1.25, 4.8), Z + 0.004, Rw.yaw(-1, 0), w=2.4, d=2.0, name="rug_3", seed=3)
     h2.picture_light(B, *Rw.p(-0.2, 4.8), Z, Rw.yaw(-1, 0), zc=2.35, w=0.6)
+
+
+# ================================================================================================ round 7 (2026-12-23): owners
+# Three rooms that must never be confused on a sheet:
+#  * Lev Markovich Okada, 1-01 (an old painter, a widower, eyes going; paints the same window a thousand times, sunsets
+#    over sunsets): Asya's faded flower paper over a dark panelled dado, a salon hang of small sunset studies so close
+#    the paper hardly shows, a checked spread spotted with paint, paint drips round the easel, a pale path walked into
+#    the parquet from the door to the easel; one warm abazhur over the table, a cold north light on the work, dusk in
+#    the corners.
+#  * Toivo Asanov, the caretaker (Finnish, practical, mops the lobby every hour in the rain, tools on chalk outlines):
+#    a service room in oil paint, blue to 1.5 m with a dark line, cream above; red quarry tiles worn pale from the back
+#    door to the desk and the bench, an oil stain under the vice; a caged workshop lamp hard over the bench and a
+#    green enamel shade over the repair book, the rest dim; a grey army blanket, a striped rag rug, the cleaning rota.
+#  * The residents' common room (the house of 1957: azulejos, chess, tea): blue hex tiles to 1.2 m, mustard above,
+#    a terrazzo floor; a big red shade low over the tea table, the TV corner dim; a tan leather sofa.
+def _bay_geom(b, z0, side_off):
+    """Inner wall lines of bay b at floor z0: walls [(a, b, holes, kind)], the floor polygon (world), the bay frame M.
+    side_off = (left, right) inner-face offsets of the side walls from their radial lines (into the room)."""
+    a0, a1 = TH(b), TH(b + 1)
+    mid = (a0 + a1) / 2
+    ground = z0 < 0.5
+    walls = []
+
+    def off(a, b_, d):
+        L = math.dist(a, b_)
+        n = (-(b_[1] - a[1]) / L, (b_[0] - a[0]) / L)
+        return (a[0] + n[0] * d, a[1] + n[1] * d), (b_[0] + n[0] * d, b_[1] + n[1] * d)
+    for k, (a, c) in enumerate(((a0, mid), (mid, a1))):
+        p0, p1 = P(R, a), P(R, c)
+        L = math.dist(p0, p1)
+        fa, fb = off(p0, p1, WALL)
+        walls.append((fa, fb, [(0.6, L - 0.6, 0.35, 2.75)] if ground else [(0.6, L - 0.6, 0.8, 2.05)], "front"))
+        q0, q1 = P(RB, c), P(RB, a)
+        Lq = math.dist(q0, q1)
+        ba, bb = off(q0, q1, WALL)
+        if k == 0:
+            holes = [(Lq - 1.9, Lq - 1.9 + DOOR_W, 0.0, DOOR_H)]
+        else:
+            holes = [(1.0, 2.8, 0.7, 2.4)] if ground else [(1.4, 2.7, 1.0, 2.0)]
+        walls.append((ba, bb, holes, "back"))
+    tl, tr = tang(a0), tang(a1)
+    L0, L1 = side_off
+    la = (P(RB - WALL, a0)[0] + tl[0] * L0, P(RB - WALL, a0)[1] + tl[1] * L0)
+    lb = (P(R + WALL, a0)[0] + tl[0] * L0, P(R + WALL, a0)[1] + tl[1] * L0)
+    ra = (P(R + WALL, a1)[0] - tr[0] * L1, P(R + WALL, a1)[1] - tr[1] * L1)
+    rb = (P(RB - WALL, a1)[0] - tr[0] * L1, P(RB - WALL, a1)[1] - tr[1] * L1)
+    walls.append((la, lb, [], "left"))
+    walls.append((ra, rb, [], "right"))
+    poly = [lb, P(R + WALL, mid), ra, rb, P(RB - WALL, mid), la]
+    return walls, poly, Fr(mid)
+
+
+def _local_clip(M, poly, shrink=0.0):
+    loc = lambda q: ((q[0] - M.o[0]) * M.eu[0] + (q[1] - M.o[1]) * M.eu[1], (q[0] - M.o[0]) * M.ev[0] + (q[1] - M.o[1]) * M.ev[1])
+    lp = [loc(q) for q in poly]
+    if sum(lp[i][0] * lp[(i + 1) % len(lp)][1] - lp[(i + 1) % len(lp)][0] * lp[i][1] for i in range(len(lp))) < 0:
+        lp = lp[::-1]
+    return lp
+
+
+def _r7_rooms(B, th):
+    m = B.detail
+    F0 = r7.Fr()
+    # ------------------------------------------------------------ Lev Markovich Okada, 1-01
+    z0 = ZS[0]
+    Z = z0 + 0.005
+    M = Fr((th[0] + th[1]) / 2)
+    Rw, Lw = Fr(th[1]), Fr(th[0])
+    st = M.yaw(0, -1)
+    # the salon hang on the party wall round the big picture, the lighthouse and the portrait (wall face at u = 0)
+    vc = 4.5
+
+    def lv(v0, v1, z_0, z_1):
+        return (-(v1 - vc), -(v0 - vc), z_0, z_1)
+    avoid = [lv(2.55, 3.25, 1.3, 2.2), lv(4.05, 5.55, 0.0, 2.6), lv(6.65, 7.35, 1.35, 2.3), lv(6.3, 7.7, 0.0, 1.15),
+             lv(3.6, 6.0, 0.0, 0.98)]
+    r7.salon_hang(B, *Rw.p(-0.007, vc), Z, Rw.yaw(-1, 0), 7.2, (1.18, 1.56, 1.96), avoid=avoid, seed=1113, wmin=0.26, wmax=0.42, gap=0.05)
+    # over the bookcases and the photo wall on the end wall: a second, sparser row under the picture rail
+    r7.salon_hang(B, *Lw.p(0.307, 3.9), Z, Lw.yaw(1, 0), 3.4, (2.11,), seed=1114, wmin=0.16, wmax=0.22, gap=0.09)
+    # the bed: a checked spread spotted with paint (he falls asleep in his work shirt)
+    bx, by = M.p(-0.5, 7.15)
+    r7.bedspread(B, bx, by, Z, st, cell="fabric_2", w=1.0, y0=-1.0, y1=0.34, top=0.525, side="CT_PlasterGreen")
+    rnd = random.Random(1001)
+    for k in range(5):
+        lx, ly = rnd.uniform(-0.35, 0.35), rnd.uniform(-0.9, 0.2)
+        a = math.radians(st)
+        wx_, wy_ = bx + lx * math.cos(a) - ly * math.sin(a), by + lx * math.sin(a) + ly * math.cos(a)
+        r7.blot(m, ("CT_PlasterYellow", "CT_PlasterBlue", "CT_PlasterRed")[k % 3], wx_, wy_, Z + 0.5285, 0.035, 0.025, n=7, seed=k)
+    # paint on the floor round the easel and the still life; the path walked pale from the door to the easel
+    zf_ = z0 + 0.0055
+    for k, (u, v, r) in enumerate(((-1.25, 1.0, 0.06), (-3.35, 2.75, 0.05), (-1.9, 2.75, 0.04), (-0.65, 2.15, 0.035),
+                                   (-1.55, 3.0, 0.03), (-3.4, 1.2, 0.045), (-0.9, 0.95, 0.03), (-2.55, 3.05, 0.03))):
+        r7.blot(m, ("CT_PlasterYellow", "CT_PlasterYellow", "CT_PlasterBlue", "CT_PlasterRed", "CT_TileWhite")[k % 5],
+                *M.p(u, v), zf_, r, r * 0.7, n=7, seed=20 + k, yaw=30 * k)
+    r7.worn_path(m, "CT_WoodLight", [M.p(-3.0, 7.75), M.p(-2.6, 6.2), M.p(-2.45, 4.4), M.p(-2.35, 2.6)], zf_, w=0.55, seed=4)
+    # his reading lamp by the armchair: low and amber (it was a plain public 350)
+    r7.relamp(B, (*M.p(3.3, 2.6), Z + 1.4), maxd=0.3, lumens=240, colour="#FFC27A", radius=3.4)
+
+    # ------------------------------------------------------------ Toivo Asanov, the caretaker's room (bay 5)
+    walls, poly, M = _bay_geom(5, 0.0, (0.2, 0.3))
+    Lw, Rw = Fr(th[5]), Fr(th[6])
+    st = M.yaw(0, -1)
+    zc = PIL - SL
+    for a, b, holes, kind in walls:
+        r7.wall_finish(m, F0, a, b, 0.0, zc, holes, lower="CT_PlasterBlue", upper="CT_ShipCream", dado=1.5,
+                       rail="CT_ConcreteDark", skirt="CT_ConcreteDark", frames="CT_Wood")
+    lp = _local_clip(M, poly)
+    us, vs = [q[0] for q in lp], [q[1] for q in lp]
+    MF = r7.Fr(M.o, M.eu, M.ev)
+    r7.clip_tiles(m, MF, (min(us), min(vs), max(us), max(vs)), 0.0125, tile=0.3, gap=0.008, clip=lp,
+                  mats=("CT_PlasterRed",), seed=5)
+    zw = 0.0145
+    # the glaze walked off the tiles in scuffs from the back door to the desk and to the bench
+    rnd = random.Random(77)
+    for k, (u, v) in enumerate(((-2.85, 7.9), (-2.6, 7.35), (-2.3, 6.85), (-2.0, 6.35), (-1.75, 5.8), (-1.5, 5.25),
+                                (-1.25, 4.7), (-2.45, 6.65), (-2.8, 6.8))):
+        r7.blot(m, "CT_Concrete", *M.p(u + rnd.uniform(-0.08, 0.08), v), zw + 0.0002 * k, rnd.uniform(0.1, 0.2),
+                rnd.uniform(0.07, 0.14), n=8, seed=60 + k, yaw=rnd.uniform(0, 180))
+    for k, (dv, r) in enumerate(((7.72, 0.16), (7.55, 0.09), (7.95, 0.07))):
+        r7.blot(m, "CT_ConcreteDark", *Lw.p(0.75 + 0.12 * k, dv), zw + 0.001, r, r * 0.7, n=8, seed=40 + k)
+    # light: the two ceiling boxes go; a caged lamp hard over the bench, a green enamel shade over the repair book
+    for dd in (-2.2, 2.2):
+        cx, cy = M.p(dd, BODY / 2)
+        r7.cull(m, (cx - 0.2, cx + 0.2, cy - 0.2, cy + 0.2, PIL - 0.6, PIL - 0.4), mat="CT_Opal")
+    bx, by = Lw.p(1.0, 7.2)
+    r7.cage_lamp(B, bx, by, zc, drop=0.42)
+    r7.move_lamp(B, (*M.p(-2.2, BODY / 2), PIL - 0.5), (bx, by, zc - 0.42), maxd=0.3, lumens=620, colour="#EEF2FF", radius=4.2)
+    dx_, dy_ = M.p(0.4, 4.3)
+    r7.shade_pendant(B, dx_, dy_, zc, drop=1.0, mat="CT_PlasterGreen", r=0.22)
+    r7.move_lamp(B, (*M.p(2.2, BODY / 2), PIL - 0.5), (dx_, dy_, zc - 0.96), maxd=0.3, lumens=380, colour="#FFCF8A", radius=4.8)
+    # the rota over the mop, a rag runner by the cot
+    kit.poster(B, *M.p(-1.9, BODY - WALL - 0.01), 0.01, st, name="paper_typed", w=0.32, zc=1.55)
+    kit.rug(B, *Rw.p(-1.62, 6.75), 0.013, Rw.yaw(-1, 0), w=0.7, d=1.6, name="rug_7", seed=5)
+
+    # ------------------------------------------------------------ the residents' common room (bay 1)
+    walls, poly, M = _bay_geom(1, 0.0, (0.2, 0.2))
+    for a, b, holes, kind in walls:
+        r7.wall_finish(m, F0, a, b, 0.0, zc, holes, lower="tile_8", upper="CT_PlasterYellow", dado=1.2, tile=0.4,
+                       rail="CT_TileWhite", skirt="CT_ConcreteDark", frames="CT_TileWhite")
+    lp = _local_clip(M, poly)
+    us, vs = [q[0] for q in lp], [q[1] for q in lp]
+    MF = r7.Fr(M.o, M.eu, M.ev)
+    r7.clip_tiles(m, MF, (min(us), min(vs), max(us), max(vs)), 0.0125, cell="tile_7", tile=1.1, clip=lp)
+    Lw, Rw = Fr(th[1]), Fr(th[2])
+    tx, ty = M.p(-0.7, 4.2)
+    for dd in (-2.2, 2.2):
+        cx, cy = M.p(dd, BODY / 2)
+        r7.cull(m, (cx - 0.2, cx + 0.2, cy - 0.2, cy + 0.2, PIL - 0.6, PIL - 0.4), mat="CT_Opal")
+    r7.shade_pendant(B, tx, ty, zc, drop=1.25, mat="CT_PlasterRed", r=0.42)
+    r7.move_lamp(B, (*M.p(-2.2, BODY / 2), PIL - 0.5), (tx, ty, zc - 1.2), maxd=0.3, lumens=760, colour="#FFB873", radius=6.0)
+    sx, sy = Rw.p(-1.5, 5.0)
+    kit.pendant(B, sx, sy, zc, drop=0.6, kind="opal")
+    r7.move_lamp(B, (*M.p(2.2, BODY / 2), PIL - 0.5), (sx, sy, zc - 0.62), maxd=0.3, lumens=300, colour="#FFD8A8", radius=4.5)
 
 
 from _wallhang import hung  # noqa: E402  (QA r9: nothing hangs over the glass)

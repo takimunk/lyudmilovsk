@@ -270,23 +270,23 @@
    "pos": [
     0.1,
     2.5,
-    2.5
+    2.4
    ],
-   "lumens": 1400,
-   "colour": "#FFD9A8",
+   "lumens": 1300,
+   "colour": "#FFD49A",
    "kind": "public",
    "radius": 7.5
   },
   {
    "pos": [
-    0.35,
-    3.1,
-    5.65
+    2.4,
+    0.92,
+    4.48
    ],
-   "lumens": 1100,
-   "colour": "#FFD9A8",
+   "lumens": 520,
+   "colour": "#FFC27E",
    "kind": "public",
-   "radius": 7.5
+   "radius": 4.5
   }
  ],
  "things": [
@@ -668,7 +668,7 @@
  ],
  "tris": {
   "shell": 608,
-  "detail": 6377,
+  "detail": 8160,
   "windows": 0,
   "dress": 1583
  },
@@ -676,7 +676,7 @@
   {
    "id": "writer_cupboard/door",
    "thing": "writer_cupboard",
-   "type": "cupboard_door_6d30c8",
+   "type": "cupboard_door_68727b",
    "pos": [
     -2.858,
     2.17,
@@ -760,7 +760,7 @@
   }
  ],
  "part_types": {
-  "cupboard_door_6d30c8": {
+  "cupboard_door_68727b": {
    "tris": 20
   },
   "wardrobe_leaf_l_a28e66": {

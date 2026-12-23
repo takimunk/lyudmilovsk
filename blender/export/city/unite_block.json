@@ -688,80 +688,80 @@
   },
   {
    "pos": [
-    -15.0,
-    6.3,
-    27.35
-   ],
-   "lumens": 900,
-   "colour": "#FFE0B0",
-   "kind": "public",
-   "radius": 11.0
-  },
-  {
-   "pos": [
-    -7.5,
-    6.3,
-    27.35
-   ],
-   "lumens": 900,
-   "colour": "#FFE0B0",
-   "kind": "public",
-   "radius": 11.0
-  },
-  {
-   "pos": [
-    0.0,
-    6.3,
-    27.35
-   ],
-   "lumens": 900,
-   "colour": "#FFE0B0",
-   "kind": "public",
-   "radius": 11.0
-  },
-  {
-   "pos": [
-    7.5,
-    6.3,
-    27.35
-   ],
-   "lumens": 900,
-   "colour": "#FFE0B0",
-   "kind": "public",
-   "radius": 11.0
-  },
-  {
-   "pos": [
-    15.0,
-    6.3,
-    27.35
-   ],
-   "lumens": 900,
-   "colour": "#FFE0B0",
-   "kind": "public",
-   "radius": 11.0
-  },
-  {
-   "pos": [
     -18.5,
-    10.8,
-    26.45
+    7.05,
+    27.05
    ],
-   "lumens": 450,
-   "colour": "#FFE0B0",
+   "lumens": 620,
+   "colour": "#FFD69C",
    "kind": "public",
-   "radius": 4.5
+   "radius": 7.0
   },
   {
    "pos": [
     -12.6,
-    10.6,
+    7.05,
+    27.05
+   ],
+   "lumens": 620,
+   "colour": "#FFD69C",
+   "kind": "public",
+   "radius": 7.0
+  },
+  {
+   "pos": [
+    -3.6,
+    7.05,
+    27.05
+   ],
+   "lumens": 620,
+   "colour": "#FFD69C",
+   "kind": "public",
+   "radius": 7.0
+  },
+  {
+   "pos": [
+    3.6,
+    7.05,
+    27.05
+   ],
+   "lumens": 620,
+   "colour": "#FFD69C",
+   "kind": "public",
+   "radius": 7.0
+  },
+  {
+   "pos": [
+    11.4,
+    7.05,
+    27.05
+   ],
+   "lumens": 620,
+   "colour": "#FFD69C",
+   "kind": "public",
+   "radius": 7.0
+  },
+  {
+   "pos": [
+    -18.4,
+    9.6,
+    26.45
+   ],
+   "lumens": 620,
+   "colour": "#FFC47E",
+   "kind": "public",
+   "radius": 5.5
+  },
+  {
+   "pos": [
+    -12.6,
+    10.3,
     26.5
    ],
-   "lumens": 450,
-   "colour": "#FFE0B0",
+   "lumens": 560,
+   "colour": "#FFD8CC",
    "kind": "public",
-   "radius": 4.5
+   "radius": 5.0
   },
   {
    "pos": [
@@ -788,46 +788,46 @@
   {
    "pos": [
     1.8,
-    10.8,
+    10.2,
     26.5
    ],
-   "lumens": 450,
-   "colour": "#FFE0B0",
+   "lumens": 560,
+   "colour": "#FFEBD2",
    "kind": "public",
-   "radius": 4.5
+   "radius": 5.0
   },
   {
    "pos": [
     5.4,
-    10.8,
+    10.2,
     26.5
    ],
-   "lumens": 450,
-   "colour": "#FFE0B0",
+   "lumens": 600,
+   "colour": "#F4FFE6",
    "kind": "public",
-   "radius": 4.5
+   "radius": 5.0
   },
   {
    "pos": [
     10.8,
-    11.0,
+    10.0,
     26.45
    ],
-   "lumens": 450,
-   "colour": "#FFE0B0",
+   "lumens": 620,
+   "colour": "#FFD88A",
    "kind": "public",
-   "radius": 4.5
+   "radius": 5.5
   },
   {
    "pos": [
     18.0,
-    11.5,
+    10.6,
     26.45
    ],
-   "lumens": 450,
-   "colour": "#FFE0B0",
+   "lumens": 650,
+   "colour": "#EEF4FF",
    "kind": "public",
-   "radius": 4.5
+   "radius": 5.5
   },
   {
    "pos": [
@@ -924,20 +924,20 @@
     26.5
    ],
    "lumens": 600,
-   "colour": "#FFE8C8",
+   "colour": "#F2F6FF",
    "kind": "public",
    "radius": 7.0
   },
   {
    "pos": [
-    18.4,
-    16.2,
-    26.5
+    18.6,
+    16.6,
+    26.4
    ],
-   "lumens": 500,
-   "colour": "#FFE0B0",
+   "lumens": 560,
+   "colour": "#FFD9A0",
    "kind": "public",
-   "radius": 6.0
+   "radius": 5.0
   }
  ],
  "things": [
@@ -26141,7 +26141,7 @@
  ],
  "tris": {
   "shell": 40824,
-  "detail": 82359,
+  "detail": 92270,
   "windows": 3740,
   "dress": 2565
  },

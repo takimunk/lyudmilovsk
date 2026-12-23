@@ -284,10 +284,10 @@
     9.8,
     8.97
    ],
-   "lumens": 300,
-   "colour": "#FFE0B0",
+   "lumens": 230,
+   "colour": "#E4ECFF",
    "kind": "public",
-   "radius": 4.0
+   "radius": 3.6
   },
   {
    "pos": [
@@ -3160,7 +3160,7 @@
  ],
  "tris": {
   "shell": 6888,
-  "detail": 29713,
+  "detail": 29885,
   "windows": 232,
   "dress": 1578
  },

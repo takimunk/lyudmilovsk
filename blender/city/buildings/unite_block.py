@@ -32,6 +32,7 @@ import interior_kit as kit
 import dress_kit as dk
 import _homekit as hk
 import _homes2kit as h2
+import _r7upkit as r7
 from citykit import box, prism, band, ribbon_wall, DOOR_W, DOOR_H
 
 INFO = {
@@ -347,6 +348,7 @@ def build(B):
     _roof2(B, zr)
     _lobby2(B)
     _services(B)
+    _r7_street(B)
     _roof3(B, zr)
 
     B.footprint = [(X0, 1.0), (XE, 1.0), (XE, Y_B + 0.3), (X0, Y_B + 0.3)]
@@ -685,8 +687,8 @@ def _fascia(B, key, sign, w=2.2, zc=3.75):
 def _street(B):
     """The street itself: lamps, benches, boards, the clock, the phone, the photo booth, then each unit."""
     Z = ZS
-    for x in (-15.0, -7.5, 0.0, 7.5, 15.0):
-        kit.pendant(B, x, 6.3, Z_CE, drop=2.4, kind="opal", light=True, lumens=900, colour="#FFE0B0", lamp_kind="public", radius=11.0)
+    for x in (-18.5, -12.6, -3.6, 3.6, 11.4):                 # r7: a pool of light at the shop doors, dusk between
+        kit.pendant(B, x, 7.05, Z_CE, drop=2.7, kind="cone", light=True, lumens=620, colour="#FFD69C", lamp_kind="public", radius=7.0)
     # benches under the glazed band (the sitter looks across the street at the shops), planters between them
     for k, bx in enumerate((-14.0, -1.5, 11.5)):
         kit.bench(B, bx, YC0 + 0.35, Z, 180.0, w=1.8, kind="park")
@@ -746,7 +748,7 @@ def _u_bake(B, u):
     kit.shop_shelf(B, -18.6, YU, Z, 0.0, w=1.6, goods="boxes", levels=3, seed=5)
     kit.sack(B, -20.8, 9.2, Z, 20.0)
     kit.sack(B, -20.4, 9.5, Z, 80.0)
-    kit.pendant(B, -18.5, 10.8, Z_SH, drop=0.55, kind="cone", light=True, lumens=450, colour="#FFE0B0", lamp_kind="public", radius=4.5)
+    kit.pendant(B, -18.4, 9.6, Z_SH, drop=0.55, kind="cone", light=True, lumens=620, colour="#FFC47E", lamp_kind="public", radius=5.5)
     kit.menu_board(B, u["x1"] - 0.1, 11.4, Z, 270.0, name="price_0", w=0.8)
     kit.picture(B, u["x0"] + 0.1, 13.0, Z, 90.0, name="painting_still_life", w=0.7, zc=1.75)
     kit.rug(B, -18.3, 9.2, Z + 0.01, 0.0, w=2.6, d=0.8, name="rug_2", seed=3)
@@ -768,7 +770,7 @@ def _u_fab(B, u):
     kit.mirror(B, -12.6, 14.0, Z, 0.0, zc=1.5, w=0.55, h=1.0)
     kit.poster(B, -14.3, 13.2, Z, 90.0, name="fabric_1", w=0.6, zc=1.7)
     kit.rug(B, -12.6, 10.8, Z + 0.01, 0.0, w=1.6, d=0.9, name="rug_6", seed=6)
-    kit.pendant(B, -12.6, 10.6, Z_SH, drop=0.5, kind="cone", light=True, lumens=450, colour="#FFE0B0", lamp_kind="public", radius=4.5)
+    kit.pendant(B, -12.6, 10.3, Z_SH, drop=0.5, kind="cone", light=True, lumens=560, colour="#FFD8CC", lamp_kind="public", radius=5.0)
 
 
 def _u_hall(B, u):
@@ -844,7 +846,7 @@ def _u_news(B, u):
     kit.poster(B, u["x0"] + 0.1, 13.0, Z, 90.0, name="poster_cons_1", w=0.6, zc=1.7)
     kit.rug(B, 1.8, 11.4, Z + 0.01, 0.0, w=1.4, d=1.4, name="rug_1", seed=1)
     B.thing("news_map", "board", (1.8, YU - 0.05, Z + 1.8), 0.0, topic="travel")
-    kit.pendant(B, 1.8, 10.8, Z_SH, drop=0.5, kind="cone", light=True, lumens=450, colour="#FFE0B0", lamp_kind="public", radius=4.5)
+    kit.pendant(B, 1.8, 10.2, Z_SH, drop=0.5, kind="cone", light=True, lumens=560, colour="#FFEBD2", lamp_kind="public", radius=5.0)
 
 
 def _u_groc(B, u):
@@ -859,7 +861,7 @@ def _u_groc(B, u):
     kit.crate(B, 4.3, 7.2, Z, 0.0, fill="CT_PlasterRed", seed=1)
     B.thing("groc_apples", "machine", (4.6, 7.2, Z + 0.4), 0.0, what="fruit_crates")
     kit.kitchen_scales(B, 4.7, 9.55, Z + 1.05, 0.0)
-    kit.pendant(B, 5.4, 10.8, Z_SH, drop=0.5, kind="cone", light=True, lumens=450, colour="#FFE0B0", lamp_kind="public", radius=4.5)
+    kit.pendant(B, 5.4, 10.2, Z_SH, drop=0.5, kind="cone", light=True, lumens=600, colour="#F4FFE6", lamp_kind="public", radius=5.0)
 
 
 def _u_toys(B, u):
@@ -875,7 +877,7 @@ def _u_toys(B, u):
     kit.poster(B, u["x1"] - 0.1, 12.2, Z, 270.0, name="kids_1", w=0.7, zc=1.8)
     kit.poster(B, 11.0, YU, Z, 0.0, name="kids_3", w=0.8, zc=1.8)
     kit.rug(B, 9.8, 12.0, Z + 0.01, 0.0, w=2.6, d=2.4, name="rug_round_0", round=True)
-    kit.pendant(B, 10.8, 11.0, Z_SH, drop=0.55, kind="opal", light=True, lumens=450, colour="#FFE0B0", lamp_kind="public", radius=4.5)
+    kit.pendant(B, 10.8, 10.0, Z_SH, drop=0.55, kind="opal", light=True, lumens=620, colour="#FFD88A", lamp_kind="public", radius=5.5)
 
 
 def _u_barber(B, u):
@@ -898,7 +900,7 @@ def _u_barber(B, u):
     B.thing("barber_bench", "seat", (u["x1"] - 0.42, 12.2, Z + 0.47), 270.0, height=0.45)
     kit.magazine_rack(B, u["x1"] - 0.1, 13.4, Z, 270.0, w=0.8)
     B.thing("barber_mags", "shelf", (u["x1"] - 0.3, 13.4, Z + 0.9), 270.0, topic="art")
-    kit.pendant(B, 18.0, 11.5, Z_SH, drop=0.55, kind="opal", light=True, lumens=450, colour="#FFE0B0", lamp_kind="public", radius=4.5)
+    kit.pendant(B, 18.0, 10.6, Z_SH, drop=0.55, kind="opal", light=True, lumens=650, colour="#EEF4FF", lamp_kind="public", radius=5.5)
 
 
 
@@ -1265,7 +1267,7 @@ def _services(B):
     kit.wall_clock(B, 11.2, y0, Z, 180.0, zc=2.3, r=0.2, face="clock_1")
     kit.plant(B, 14.3, y0 + 0.35, Z, 0.0, kind="fern", pot="CT_PlasterGreen", h=0.9, seed=72)
     kit.poster(B, 13.4, y0, Z, 180.0, name="poster_health", w=0.5, zc=1.7)
-    kit.pendant(B, 11.0, 16.8, Z_SH, drop=0.5, kind="opal", light=True, lumens=600, colour="#FFE8C8", lamp_kind="public", radius=7.0)
+    kit.pendant(B, 11.0, 16.8, Z_SH, drop=0.5, kind="opal", light=True, lumens=600, colour="#F2F6FF", lamp_kind="public", radius=7.0)
     # ---- the post window: a counter with a grille, the clerk's side toward the back wall
     pc = kit.teller_grille(B, 18.6, 17.55, Z, 0.0, w=1.6, d=0.7)
     B.thing("post_window", "counter", (18.6, 17.55, Z + 1.1), 0.0, role="seller", service="shop", shop="un_post")
@@ -1288,8 +1290,172 @@ def _services(B):
     kit.newspaper(B, 16.1, 15.4, Z + 1.08, 30.0, seed=12)
     fu.rod(d, "CT_Steel", (16.25, 15.35, Z + 1.09), (16.42, 15.5, Z + 1.1), 0.008)
     B.thing("post_forms", "board", (16.1, 15.4, Z + 1.1), 0.0, what="forms")
-    kit.pendant(B, 18.4, 16.2, Z_SH, drop=0.5, kind="cone", light=True, lumens=500, colour="#FFE0B0", lamp_kind="public", radius=6.0)
+    kit.pendant(B, 18.6, 16.6, Z_SH, drop=0.6, kind="cone", light=True, lumens=560, colour="#FFD9A0", lamp_kind="public", radius=5.0)
     return pc
+
+
+# ================================================================================================ round 7 (2026-12-23): a street
+# The inner street read as a bare corridor. Now each shop front is dressed in its trade: the bakery in white tiles with
+# a red band and terracotta inside, the haberdashery papered in flowers, the games room in boards, the news stand in
+# blue-dotted enamel, the grocer in green tiles, the toy shop in red-and-white stripes on a floor of suns, the barber in
+# black-and-white with his pole; every trade's floor runs out a metre over the doorstep into the street (floor zones),
+# the street between them terrazzo with a dark joint every bay; blade signs stand out of the piers to be read along the
+# street; the lamps hang low over the doors (pools) with each shop's own light behind, two decor lamps at every door;
+# the floor is worn pale where people stand at the counters and the post window, a rubber mat and a scuffed kick strip
+# at the window, a worn path from the barber's back door to it.
+TRADES = {
+    #       pier cladding, its height, band     shop floor (mats or atlas cell, tile)         worn          blade sign, plate
+    "bake": ("CT_TileWhite", 1.45, "CT_PlasterRed", (("CT_PlasterRed", "CT_PlasterRed", "CT_PlasterRed"), 0.3), None, "sign_bread", "CT_PlasterRed", "CT_PlasterRed"),
+    "fab": ("fabric_3", 2.5, "CT_FrameWhite", ("boards", ("CT_WoodLight", "CT_WoodLight", "CT_Wood")), "CT_Wood", "sign_fabric", "CT_PlasterPink", "CT_PlasterPink"),
+    "game": ("boards", 1.3, "CT_PlasterYellow", ("boards", ("CT_Wood", "CT_Wood", "CT_WoodLight")), "CT_WoodLight", "sign_quiet", "CT_PlasterGreen", "CT_PlasterGreen"),
+    "news": ("tile_0", 1.25, "CT_PlasterBlue", (("CT_PlasterBlue", "CT_TileWhite"), 0.4), None, "sign_books", "CT_PlasterBlue", "CT_PlasterBlue"),
+    "groc": ("tile_4", 1.5, "CT_TileWhite", (("CT_TileWhite", "CT_PlasterGreen"), 0.3), None, "sign_milk", "CT_PlasterBlue", "CT_PlasterGreen"),
+    "toys": ("tile_3", 1.0, "CT_PlasterYellow", ("tile_5", 0.6), None, "sign_toys", "CT_PlasterYellow", "CT_PlasterYellow"),
+    "barb": ("tile_2", 1.1, "CT_PlasterRed", ("tile_2", 1.2), None, "sign_barber", "CT_PlasterBlue", "CT_PlasterRed"),
+}
+COUNTERS = {"bake": (-17.8, 10.5, 2.4), "fab": (-12.6, 9.55, 1.8), "news": (1.8, 9.55, 1.9), "groc": (5.4, 9.55, 1.9),
+            "toys": (12.0, 10.4, 2.0), "barb": (19.9, 9.6, 1.4)}
+
+
+def _floor(m, mat_spec, x0, x1, y0, y1, z, seed=0):
+    F = r7.Fr()
+    kind = mat_spec[0]
+    if kind == "boards":
+        r7.boards(m, F, (x0, y0, x1, y1), z, w=0.14, mats=mat_spec[1], along="v", seed=seed)
+    elif isinstance(kind, tuple):
+        mats, size = kind, mat_spec[1]
+        # a checker (two materials) or a seeded mix (three)
+        if len(mats) == 2:
+            u = x0
+            i = 0
+            while u < x1 - 1e-4:
+                ub = min(x1, u + size)
+                v, j = y0, 0
+                while v < y1 - 1e-4:
+                    vb = min(y1, v + size)
+                    r7._ft(m, mats[(i + j) % 2], [(u, v, z), (ub, v, z), (ub, vb, z), (u, vb, z)], (0.0, 0.0, 1.0))
+                    v, j = vb, j + 1
+                u, i = ub, i + 1
+        else:
+            r7.quarry_tiles(m, F, (x0, y0, x1, y1), z, size=size, mats=mats, seed=seed)
+    else:
+        r7.clip_tiles(m, F, (x0, y0, x1, y1), z, cell=kind, tile=mat_spec[1])
+
+
+def _clad(m, key, spec, x0, x1, z0):
+    """The trade's finish on the front piers x0..x1 (the corridor face y = YW, facing -y) up to its height, a band over it."""
+    fin, h, band = spec[0], spec[1], spec[2]
+    a, b = (x1, YW), (x0, YW)                  # the room (the corridor) on the left of a -> b
+    F = r7.Fr()
+    if fin == "boards":
+        r7.wall_band(m, F, a, b, z0, 0.0, h, "CT_Wood", off=0.003)
+        r7.board_lines(m, F, a, b, z0, 0.0, h, pitch=0.12, w=0.012, mat="CT_WoodLight", off=0.0045)
+    else:
+        r7.wall_band(m, F, a, b, z0, 0.0, h, fin, off=0.003, tile=0.45 if fin.startswith("tile") else 0.5)
+    r7.wall_strip(m, F, a, b, z0, h, 0.09, 0.025, band)
+    r7.wall_strip(m, F, a, b, z0, 0.0, 0.12, 0.02, "CT_ConcreteDark", bottom=False)
+
+
+def _barber_pole(m, x, y, z0, h=0.8, r=0.065):
+    mats = ("CT_PlasterRed", "CT_TileWhite", "CT_PlasterBlue", "CT_TileWhite")
+    n = 10
+    for k in range(n):
+        za, zb = z0 + h * k / n, z0 + h * (k + 1) / n
+        ring = [(x + r * math.cos(2 * math.pi * i / 8), y + r * math.sin(2 * math.pi * i / 8)) for i in range(8)]
+        for i in range(8):
+            (ax, ay), (bx, by) = ring[i], ring[(i + 1) % 8]
+            mat = mats[(k + i // 2) % 4]                     # the colours step round as they climb: a spiral
+            r7._ft(m, mat, [(ax, ay, za), (bx, by, za), (bx, by, zb), (ax, ay, zb)], ((ax + bx) / 2 - x, (ay + by) / 2 - y, 0.0))
+    for zc, dz in ((z0 - 0.06, 0.06), (z0 + h, 0.06)):
+        box(m, "CT_Brass", x - r - 0.01, x + r + 0.01, y - r - 0.01, y + r + 0.01, zc, zc + dz)
+    box(m, "CT_Brass", x - 0.015, x + 0.015, y, YW, z0 + h * 0.5 - 0.015, z0 + h * 0.5 + 0.015, faces="yzZxX")
+
+
+def _r7_street(B):
+    m = B.detail
+    Z = ZS
+    zf_ = Z + 0.003                        # finishes over the street slab (rugs lie at +0.01 .. +0.016)
+    # ---- the street: terrazzo between the doorsteps, a dark joint at every bay
+    r7.clip_tiles(m, r7.Fr(), (SX0 + 0.3, YC0 + 0.02, SX1 - 0.3, 6.95), zf_, cell="tile_7", tile=1.15)
+    for k in range(11, 22):
+        box(m, "CT_ConcreteDark", xb(k) - 0.03, xb(k) + 0.03, YC0 + 0.02, 6.95, zf_, zf_ + 0.002, faces="Z")
+    box(m, "CT_ConcreteDark", SX0 + 0.3, SX1 - 0.3, 6.95, 7.0, zf_, zf_ + 0.002, faces="Z")
+    # the street's ceiling: a board-marked beam over every bay line, so the two-storey corridor has a rhythm overhead
+    for k in range(11, 22):
+        box(m, "CT_ConcreteWhite", xb(k) - 0.14, xb(k) + 0.14, YC0, YW, Z_CE - 0.38, Z_CE - 0.004, faces="xXz")
+    for key, u in UN.items():
+        if key == "tul":
+            continue
+        spec = TRADES[key]
+        x0, x1 = u["x0"], u["x1"]
+        o0, o1 = u["op"]
+        ye = u["yend"]
+        # the shop's floor, running out over the doorstep into the street
+        _floor(m, spec[3], x0 + 0.1, x1 - 0.1, YW + 0.2, ye, zf_, seed=len(key))
+        _floor(m, spec[3], o0 - 0.35, o1 + 0.35, 7.0, YW - 0.04, zf_, seed=len(key) + 1)
+        # worn where they stand at the counter, and over the doorstep
+        if key in COUNTERS:
+            cx, cy, w = COUNTERS[key]
+            if spec[4]:
+                r7.blot(m, spec[4], cx, cy - 0.7, zf_ + 0.002, w * 0.26, 0.2, n=10, seed=len(key) * 3)
+            # toes have scuffed the counter's foot black where the customers stand
+            fy = cy - (0.375 if key == "barb" else 0.35) - 0.004
+            box(m, "CT_Rubber", cx - w * 0.42, cx + w * 0.42, fy - 0.002, fy, Z, Z + 0.13, faces="y")
+        # inside: the same finish round the shop to its height (the games room's back wall has the windows: left bare)
+        F = r7.Fr()
+        inner = [((x0 + 0.1, ye), (x0 + 0.1, YW + 0.2), ()), ((x1 - 0.1, YW + 0.2), (x1 - 0.1, ye), ())]
+        if ye < YE:
+            holes = [(x1 - 0.1 - SV_DOOR[1], x1 - 0.1 - SV_DOOR[0], 0.0, 2.2)] if key == "barb" else []
+            inner.append(((x1 - 0.1, ye), (x0 + 0.1, ye), holes))
+        for wa, wb, holes in inner:
+            fin, h, band = spec[0], spec[1], spec[2]
+            if fin == "boards":
+                r7.wall_band(m, F, wa, wb, Z, 0.0, h, "CT_Wood", holes, off=0.003)
+                r7.board_lines(m, F, wa, wb, Z, 0.0, h, pitch=0.12, w=0.012, mat="CT_WoodLight", holes=holes, off=0.0045)
+            else:
+                r7.wall_band(m, F, wa, wb, Z, 0.0, min(h, 1.5), fin, holes, off=0.003, tile=0.45 if fin.startswith("tile") else 0.5)
+            r7.wall_strip(m, F, wa, wb, Z, min(h, 1.5), 0.06, 0.02, band, holes)
+            r7.wall_strip(m, F, wa, wb, Z, 0.0, 0.1, 0.02, "CT_ConcreteDark", holes, bottom=False)
+        # the piers in the trade's finish, pilasters at the party lines
+        _clad(m, key, spec, x0 + 0.08, o0, Z)
+        _clad(m, key, spec, o1, x1 - 0.08, Z)
+        for xx in (x0, x1):
+            box(m, "CT_ConcreteWhite", xx - 0.08, xx + 0.08, YW - 0.035, YW, Z, Z_CE, faces="yxX")
+        # a blade sign out of the pier beside the door, two decor lamps at the door in the trade's shade
+        sx = o1 + 0.32 if x1 - o1 > 0.6 else o0 - 0.32
+        r7.blade_sign(B, sx, YW - 0.035, Z, 0.0, spec[5], w=0.95, zc=3.35, back=spec[6])
+        for xx in (o0 - 0.22, o1 + 0.22):
+            if x0 + 0.15 < xx < x1 - 0.15 and min(abs(xx - bx_) for bx_ in (-15.5, -0.3)) > 0.65:
+                r7.sconce(B, xx, YW - 0.035, Z, 0.0, zc=2.25, shade=spec[7])
+    _barber_pole(m, UN["barb"]["op"][0] - 0.3, YW - 0.16, Z + 1.55)
+    # ---- the house services: the laundry in white and blue tiles, the post room in boards walked pale to the window
+    _floor(m, (("CT_TileWhite", "CT_PlasterBlue"), 0.3), SV_X0 + 0.2, 15.0, YU + 0.2, YE, zf_)
+    r7.boards(m, r7.Fr(), (15.0, YU + 0.2, SX1, YE), zf_, w=0.14, mats=("CT_Wood", "CT_Wood", "CT_WoodLight"), along="u", seed=9)
+    r7.worn_path(m, "CT_WoodLight", [((SV_DOOR[0] + SV_DOOR[1]) / 2, YU + 0.45), (19.2, 15.6), (18.6, 16.55)], zf_ + 0.002, w=0.7, seed=3)
+    r7.blot(m, "CT_WoodLight", 16.1, 14.85, zf_ + 0.002, 0.45, 0.3, n=9, seed=11)            # at the forms desk
+    # the walls: the laundry white-tiled to 1.5 m with a blue line, the post room post-office green to 1.2 m
+    F = r7.Fr()
+    yb_ = YU + 0.2
+    for (xa, xz, fin, h, band) in ((SV_X0 + 0.2, 15.0, "CT_TileWhite", 1.5, "CT_PlasterBlue"), (15.0, SX1, "CT_PlasterGreen", 1.2, "CT_Wood")):
+        holes = [(SV_DOOR[0] - xa, SV_DOOR[1] - xa, 0.0, 2.2)] if xa <= SV_DOOR[0] < xz else []
+        r7.wall_band(m, F, (xa, yb_), (xz, yb_), Z, 0.0, h, fin, holes, off=0.003)         # the shops' back walls (face +y)
+        r7.wall_strip(m, F, (xa, yb_), (xz, yb_), Z, h, 0.05, 0.02, band, holes)
+        hb = min(h, 0.86)                                                                    # under the back windows' sills
+        r7.wall_band(m, F, (xz, YE), (xa, YE), Z, 0.0, hb, fin, off=0.003)
+        r7.wall_strip(m, F, (xz, YE), (xa, YE), Z, hb, 0.04, 0.02, band)
+    wx = SV_X0 + 0.2
+    r7.wall_band(m, F, (wx, YE), (wx, yb_), Z, 0.0, 1.5, "CT_TileWhite", off=0.003)
+    r7.wall_strip(m, F, (wx, YE), (wx, yb_), Z, 1.5, 0.05, 0.02, "CT_PlasterBlue")
+    box(m, "CT_Rubber", 18.6 - 0.5, 18.6 + 0.5, 16.55, 17.15, zf_, zf_ + 0.008, faces="ZxXyY")  # the mat at the window
+    box(m, "CT_ConcreteDark", 18.6 - 0.8, 18.6 + 0.8, 17.193, 17.197, Z, Z + 0.14, faces="y")   # toes on the counter's front
+    # ---- life in the street: a bicycle at the glass, bread crates by the bakery, the papers by the news stand
+    _bike(B, -8.0, YC0 + 0.28, (1.0, 0.0), mat="CT_PlasterBlue", z=Z)
+    for k in range(3):
+        kit.crate(B, -20.95, 7.45, Z + 0.3 * k, 6.0 * k, w=0.55, d=0.38, h=0.3, fill="CT_PlasterYellow", seed=80 + k)
+    for k in range(2):
+        kit.cardboard_box(B, 0.25 + 0.05 * k, 7.55, Z + 0.22 * k, 12.0 * k, w=0.42, d=0.3, h=0.22, seed=90 + k)
+    kit.plant(B, -5.0, YC0 + 0.3, Z, 0.0, kind="ficus", pot="CT_PlasterRed", h=1.6, seed=91)
+    kit.plant(B, 16.5, YC0 + 0.3, Z, 0.0, kind="fern", pot="CT_PlasterYellow", h=1.1, seed=92)
 
 
 def _parasol(B, x, y, z, r=1.1, h=2.2, mats=("CT_PlasterRed", "CT_TileWhite")):
