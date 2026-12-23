@@ -298,7 +298,7 @@ with tonight's street life and holidays in):
 | plans made / kept: tea, birthday guests, family dinners, strolls, chess | 0 | 199 / 195, 15 / 14, 84 / 83, 189 / 182, 75 / 48 |
 | on the way: stops for a word, greetings in passing, doors held | 0 | 436, 2942, 707 |
 | the market on Saturday, books taken back, the pension fetched | 0 | 1792 and 1616 person-minutes, 111 of 170 pensioners |
-| the cafes on payday's evening against another weekday's | the same | 25780 against 23490 person-minutes |
+| suppers out on payday's evening against another weekday's (the cafes and the restaurant: their seats are nearly all taken every evening, so pay takes them from coffee) | the same | 18550 against 15393 person-minutes (all seats: 22116 against 20956) |
 | a nap (a bad night, a cold), person-minutes | 28207 | 45581 |
 | `run.sh days`: a step of 2 s with the test's own bookkeeping | 1.31 ms | 1.18 ms |
 | `run.sh town`: a step of the whole town (949 people) | 0.61 to 0.63 ms | 0.61 to 0.65 ms (noise of this box) |

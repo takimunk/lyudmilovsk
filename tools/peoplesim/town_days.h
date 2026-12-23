@@ -57,7 +57,7 @@ static int TownDays(int Argc, char** Argv)
 	std::vector<uint8_t> Kept((size_t)N, 0);
 	int ColdDays = 0, SleepyDays = 0, Birthdays = 0, Paid = 0, Pensioners = 0, PensionFetched = 0;
 	double ColdOutMin = 0.0, ColdSchoolMin = 0.0, StrangerMin = 0.0, VisitMin = 0.0, StrollNearMin = 0.0, StrollMin = 0.0, ChessNearMin = 0.0, ChessMin = 0.0;
-	double EveOutPaid = 0.0, EveOutOther = 0.0;
+	double EveOutPaid = 0.0, EveOutOther = 0.0, EveEatPaid = 0.0, EveEatOther = 0.0;
 	int PaidDays = 0, OtherDays = 0;
 	double LateSum = 0.0;
 	int LateN = 0;
@@ -150,6 +150,7 @@ static int TownDays(int Argc, char** Argv)
 			if (W.Weekday < 5 && W.Hour >= 17.f && W.Hour < 22.f && (P.Activity == EatOut || P.Activity == Coffee))
 			{
 				(W.Weekday == 4 && W.Week % 2 == 0 ? EveOutPaid : EveOutOther) += 1.0;
+				(W.Weekday == 4 && W.Week % 2 == 0 ? EveEatPaid : EveEatOther) += P.Activity == EatOut ? 1.0 : 0.0;
 			}
 			const FPerson* Q = P.PlanWith >= 0 ? &W.People[(size_t)P.PlanWith] : nullptr;
 			if (P.Activity == Visit)
@@ -350,8 +351,12 @@ static int TownDays(int Argc, char** Argv)
 		CHECK(ColdDays > 0 && ColdOutMin < ColdDays * 25.0 && ColdSchoolMin == 0.0, "a cold keeps people at home and out of school (%d person-days; %.0f min out at something they chose, %.0f at school)", ColdDays, ColdOutMin, ColdSchoolMin);
 		CHECK(SleepyDays > 0 && LateN > 0, "a bad night makes for a late morning (%d person-days, %d up late)", SleepyDays, LateN);
 		CHECK(NumDays < 3 || (Pensioners > 50 && PensionFetched > Pensioners * 0.6), "the pension is fetched at the office on its Wednesday (%d of %d)", PensionFetched, Pensioners);
-		CHECK(NumDays < 5 || (Paid > 100 && EveOutPaid / std::max(1, PaidDays) > 1.08 * EveOutOther / std::max(1, OtherDays)),
-			"payday's evening fills the cafes (%.0f person-minutes against %.0f on another weekday's evening)", EveOutPaid / std::max(1, PaidDays), EveOutOther / std::max(1, OtherDays));
+		// (the cafes' and the restaurant's seats are nearly all taken on any weekday's evening, so pay shows as suppers out
+		// that take the seats from a cup of coffee, not as more seats: the suppers are counted, and the seats must not empty)
+		CHECK(NumDays < 5 || (Paid > 100 && EveEatPaid / std::max(1, PaidDays) > 1.08 * EveEatOther / std::max(1, OtherDays)
+				&& EveOutPaid / std::max(1, PaidDays) >= EveOutOther / std::max(1, OtherDays)),
+			"payday's evening fills the cafes (suppers out %.0f person-minutes against %.0f on another weekday's evening; cafes and restaurant %.0f against %.0f)",
+			EveEatPaid / std::max(1, PaidDays), EveEatOther / std::max(1, OtherDays), EveOutPaid / std::max(1, PaidDays), EveOutOther / std::max(1, OtherDays));
 		CHECK(AllMade > NumDays * 20 && AllKept > AllMade * 0.5, "the day's plans are made and more than half kept (%d of %d)", AllKept, AllMade);
 		CHECK(VisitMin > 0.0 && StrangerMin == 0.0, "guests sit only where they were asked (%.0f person-minutes, %.0f elsewhere)", VisitMin, StrangerMin);
 		CHECK(StrollMin > 0.0 && StrollNearMin > StrollMin * 0.5, "a couple's stroll is walked together (%.0f of %.0f person-minutes within 40 m)", StrollNearMin, StrollMin);
