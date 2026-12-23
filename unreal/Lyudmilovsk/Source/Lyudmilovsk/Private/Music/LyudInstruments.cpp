@@ -348,93 +348,6 @@ bool ULyudInstruments::Open(bool bGuitar)
 	return true;
 }
 
-void ULyudInstruments::EnsureVoice()
-{
-	// the sound: one procedural voice, rendered a little ahead of the device as he plays
-	if (!Wave)
-	{
-		Wave = NewObject<USoundWaveProcedural>(this);
-		Wave->SetSampleRate(LyudInstrImpl::Rate);
-		Wave->NumChannels = 1;
-		Wave->Duration = INDEFINITELY_LOOPING_DURATION;
-		Wave->SoundGroup = SOUNDGROUP_Music;
-		Wave->bLooping = false;
-		Wave->bCanProcessAsync = true;
-	}
-	if (!Voice)
-	{
-		Voice = UGameplayStatics::CreateSound2D(this, Wave, 1.f, 1.f, 0.f, nullptr, false, false);
-	}
-	if (Voice)
-	{
-		const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
-		VoiceLevel = Scape ? FMath::Clamp(Scape->MasterVolume, 0.f, 1.f) : 1.f;
-		Voice->SetVolumeMultiplier(VoiceLevel);
-		if (!Voice->IsPlaying())
-		{
-			Wave->ResetAudio();
-			Voice->Play();
-		}
-	}
-}
-
-void ULyudInstruments::PreviewTune(int32 Index)
-{
-	// the sheet music read: the opening of the tune he has just picked out, softly on a piano, in his head (the music stands'
-	// and the pianos' act sound piano_chord has no asset: the sheet was learned in silence). Not over an instrument open.
-	if (IsOpen() || !Book->Tunes.IsValidIndex(Index))
-	{
-		return;
-	}
-	const LyudTunes::FTune& T = Book->Tunes[Index];
-	Synth->SetInstrument(LyudInstr::EInstrument::Piano);
-	Synth->SetSustain(false);
-	EnsureVoice();
-	const double Now = MusicClock();
-	const double Spb = T.SecondsPerBeat();
-	double First = -1.0;
-	int32 NotesIn = 0;
-	for (const LyudTunes::FNote& N : T.Notes)
-	{
-		if (N.Midi.empty())
-		{
-			continue;
-		}
-		if (First < 0.0)
-		{
-			First = N.Beat;
-		}
-		// the first bar or so: at most six notes, none later than three seconds in
-		const double At = 0.35 + (N.Beat - First) * Spb;
-		if (NotesIn >= 6 || At > 3.2)
-		{
-			break;
-		}
-		for (const int M : N.Midi)
-		{
-			Synth->NoteOn(M, 0.34f, (int32)(At * LyudInstrImpl::Rate));
-			NoteOffs.Add(TPair<double, int32>(Now + At + N.Len * Spb * 0.95, M));
-		}
-		++NotesIn;
-	}
-}
-
-void ULyudInstruments::ReleaseDue(double Now)
-{
-	// the held notes of a tune let go at their lengths
-	for (int32 I = NoteOffs.Num() - 1; I >= 0; --I)
-	{
-		if (NoteOffs[I].Key <= Now)
-		{
-			if (!Down.Contains(NoteOffs[I].Value))
-			{
-				Synth->NoteOff(NoteOffs[I].Value);
-			}
-			NoteOffs.RemoveAtSwap(I, EAllowShrinking::No);
-		}
-	}
-}
-
 void ULyudInstruments::Close()
 {
 	if (!Screen.IsValid())
@@ -595,6 +508,93 @@ void ULyudInstruments::Tick(float DeltaTime)
 	TickGame(Now);
 	ReleaseDue(Now);
 	TickPeople(DeltaTime);
+}
+
+void ULyudInstruments::EnsureVoice()
+{
+	// the sound: one procedural voice, rendered a little ahead of the device as he plays
+	if (!Wave)
+	{
+		Wave = NewObject<USoundWaveProcedural>(this);
+		Wave->SetSampleRate(LyudInstrImpl::Rate);
+		Wave->NumChannels = 1;
+		Wave->Duration = INDEFINITELY_LOOPING_DURATION;
+		Wave->SoundGroup = SOUNDGROUP_Music;
+		Wave->bLooping = false;
+		Wave->bCanProcessAsync = true;
+	}
+	if (!Voice)
+	{
+		Voice = UGameplayStatics::CreateSound2D(this, Wave, 1.f, 1.f, 0.f, nullptr, false, false);
+	}
+	if (Voice)
+	{
+		const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
+		VoiceLevel = Scape ? FMath::Clamp(Scape->MasterVolume, 0.f, 1.f) : 1.f;
+		Voice->SetVolumeMultiplier(VoiceLevel);
+		if (!Voice->IsPlaying())
+		{
+			Wave->ResetAudio();
+			Voice->Play();
+		}
+	}
+}
+
+void ULyudInstruments::PreviewTune(int32 Index)
+{
+	// the sheet music read: the opening of the tune he has just picked out, softly on a piano, in his head (the music stands'
+	// and the pianos' act sound piano_chord has no asset: the sheet was learned in silence). Not over an instrument open.
+	if (IsOpen() || !Book->Tunes.IsValidIndex(Index))
+	{
+		return;
+	}
+	const LyudTunes::FTune& T = Book->Tunes[Index];
+	Synth->SetInstrument(LyudInstr::EInstrument::Piano);
+	Synth->SetSustain(false);
+	EnsureVoice();
+	const double Now = MusicClock();
+	const double Spb = T.SecondsPerBeat();
+	double First = -1.0;
+	int32 NotesIn = 0;
+	for (const LyudTunes::FNote& N : T.Notes)
+	{
+		if (N.Midi.empty())
+		{
+			continue;
+		}
+		if (First < 0.0)
+		{
+			First = N.Beat;
+		}
+		// the first bar or so: at most six notes, none later than three seconds in
+		const double At = 0.35 + (N.Beat - First) * Spb;
+		if (NotesIn >= 6 || At > 3.2)
+		{
+			break;
+		}
+		for (const int M : N.Midi)
+		{
+			Synth->NoteOn(M, 0.34f, (int32)(At * LyudInstrImpl::Rate));
+			NoteOffs.Add(TPair<double, int32>(Now + At + N.Len * Spb * 0.95, M));
+		}
+		++NotesIn;
+	}
+}
+
+void ULyudInstruments::ReleaseDue(double Now)
+{
+	// the held notes of a tune let go at their lengths
+	for (int32 I = NoteOffs.Num() - 1; I >= 0; --I)
+	{
+		if (NoteOffs[I].Key <= Now)
+		{
+			if (!Down.Contains(NoteOffs[I].Value))
+			{
+				Synth->NoteOff(NoteOffs[I].Value);
+			}
+			NoteOffs.RemoveAtSwap(I, EAllowShrinking::No);
+		}
+	}
 }
 
 void ULyudInstruments::Pump(float DeltaTime)
