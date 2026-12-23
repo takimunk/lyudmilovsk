@@ -1462,3 +1462,27 @@ def _r8_buffet(B):
     for a in (9.5, 13.5):
         x, y = P(a, 0.0)
         rk.relamp(B, (x, y, 3.3), maxd=1.0, lumens=620, colour="#FFC27E", radius=6.5)
+
+
+# ------------------------------------------------------------------------------------------------ round 9: light by time of day
+# Only the lamps' lumens / colour / radius change (no lamp added, moved or removed; kinds unchanged): see _r9lightkit.
+import _r9lightkit as _r9lk  # noqa: E402
+
+R9_LIGHT = [
+    # the rotunda: five equal 800 lm lights round the spiral + the drum's 1200 made it one flat white room at all hours;
+    # lower ring, the two by the cloakroom side warmer, the drum's light a little down
+    (-2.586, 15.94, 3.5, 450, None, None, "rotunda ring"),
+    (2.586, 15.94, 3.5, 450, None, None, "rotunda ring"),
+    (4.185, 20.86, 3.5, 420, "#FFC890", None, "rotunda ring"),
+    (-4.185, 20.86, 3.5, 420, "#FFC890", None, "rotunda ring"),
+    (0.0, 23.9, 3.5, 460, None, None, "rotunda ring"),
+    (0.0, 19.5, 11.6, 800, "#FFD2A0", None, "drum"),
+]
+
+
+_build_r8 = build
+
+
+def build(B):
+    _build_r8(B)
+    _r9lk.retune(B, R9_LIGHT)

@@ -34,6 +34,10 @@ It follows the promenade units (city_interiors.md): one building type with varia
   (worn paths, stains, salt by the fisherman's door, the keeper's boot marks, a carpet on the watchmaker's bedroom wall,
   cables over the programmer's floor); `_wallflatkit.py` draws the finishes into `B.detail` with the materials each
   variant already had (no new material slot), things, spots and ways untouched.
+* **Light by the hour** (round 9): the home's lamps burn 6..24 (`place_units(..., hours=(6, 24))`) and cast no shadow,
+  so they are low (320-750 lm), warm or cold by owner and short (radius 3-5 m: a pool, the low morning sun readable, no
+  light through the floor). Two lamps burn dusk to dawn instead (`when="stair"` in `LOOK`): the fisherman's bulb (up at
+  half past three) and the keeper's landing lantern (he leaves for the light at 23:30); both are off by day.
 * **Content**: `tools/city/content/x_wall_flats.json` and `strings/x_wall_flats.json` (ru, en, ja), compiled by
   `tools/city/interiors.py`; developer-mode teleports into every flat come out of the same run.
 * **People**: `tools/town/wall_flats.py` (a post-step of `town_life.py --addons`) turns the ten places of

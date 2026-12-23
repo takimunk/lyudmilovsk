@@ -106,7 +106,8 @@ steel). Rerun `python3 tools/street_kit.py` after a change to the plan's lane ba
 
 The town's main axis is map **Y 905**: the pier and its lighthouse -> the promenade -> **Sun Square** with the
 fountain -> grand stairs up W2..W5 -> the cable car's «zenit» station on T3 -> the bridge house and the lookouts
-on T5. Sunset over the sea lines up with it in summer.
+on T5. Sunset over the sea lines up with it in summer. By night pairs of the promenade's lamps flank it across T1..T4 between the grand
+stairs, and in winter its walk is swept (round 14: `tools/public_spaces.py` axis, `tools/winter/winter_walks.py`).
 
 ## Plots
 

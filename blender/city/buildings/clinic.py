@@ -998,3 +998,25 @@ def _r4(B, cx):
         if z > 3.0 and abs(y - 13.5) < 0.1 and 3.6 < x < 11.5:
             lp["lumens"], lp["colour"] = 600, "#FFE8CC"
             ck.ceiling_rose(B, x, y, H1 - 0.005, r=0.36, mat="CT_Paper")
+
+
+# ------------------------------------------------------------------------------------------------ round 9: light by time of day
+# Only the lamps' lumens / colour / radius change (no lamp added, moved or removed; kinds unchanged): see _r9lightkit.
+import _r9lightkit as _r9lk  # noqa: E402
+
+R9_LIGHT = [
+    # the waiting hall: six 720 lm cold-white lights on white terrazzo and white walls, a glare at every hour; lower,
+    # the row by the door lowest, so the hall reads deeper toward the reception
+    (-11.0, 7.0, 3.1, 400, None, None, "hall front"), (-6.5, 7.0, 3.1, 400, None, None, "hall front"),
+    (-2.0, 7.0, 3.1, 400, None, None, "hall front"),
+    (-11.0, 12.8, 3.1, 480, None, None, "hall back"), (-6.5, 12.8, 3.1, 480, None, None, "hall back"),
+    (-2.0, 12.8, 3.1, 480, None, None, "hall back"),
+]
+
+
+_build_r8 = build
+
+
+def build(B):
+    _build_r8(B)
+    _r9lk.retune(B, R9_LIGHT)

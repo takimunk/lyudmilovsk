@@ -5474,7 +5474,7 @@
   {
    "id": "living_window/sash",
    "thing": "living_window",
-   "type": "hex_sash_b6a009",
+   "type": "hex_sash_08e6c4",
    "pos": [
     -4.5552,
     8.0261,
@@ -5491,7 +5491,7 @@
   {
    "id": "studio_vent/sash",
    "thing": "studio_vent",
-   "type": "hex_sash_8e269e",
+   "type": "hex_sash_379dca",
    "pos": [
     -7.3112,
     12.1977,
@@ -5510,10 +5510,10 @@
   "cupboard_door_6d30c8": {
    "tris": 20
   },
-  "hex_sash_8e269e": {
+  "hex_sash_08e6c4": {
    "tris": 52
   },
-  "hex_sash_b6a009": {
+  "hex_sash_379dca": {
    "tris": 52
   },
   "wardrobe_leaf_l_a28e66": {

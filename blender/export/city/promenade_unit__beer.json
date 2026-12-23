@@ -172,8 +172,8 @@
     3.2,
     2.45
    ],
-   "lumens": 1200,
-   "colour": "#FFD9A8",
+   "lumens": 720,
+   "colour": "#FFC27A",
    "kind": "public",
    "radius": 8.0
   }

@@ -740,8 +740,9 @@ void ULyudWinterSubsystem::StepCover()
 	// (the walk grid, 1.8 MB, and the places are read on the worker too: not on the game thread in the middle of play)
 	const FString GridPath = FPaths::ProjectContentDir() / TEXT("AnimalsData/animal_world.bin");
 	const FString PlacesPath = FPaths::ProjectContentDir() / TEXT("AnimalsData/animal_places.json");
+	const FString WalksPath = FPaths::ProjectContentDir() / TEXT("City/winter_walks.json");
 	LyudWinter::FWinterState* SP = &S;
-	S.Job = Async(EAsyncExecution::ThreadPool, [SP, GridPath, PlacesPath]()
+	S.Job = Async(EAsyncExecution::ThreadPool, [SP, GridPath, PlacesPath, WalksPath]()
 	{
 		TArray<uint8> AnimalGrid;
 		FFileHelper::LoadFileToArray(AnimalGrid, *GridPath);
@@ -762,6 +763,32 @@ void ULyudWinterSubsystem::StepCover()
 						if (P.Num() >= 3 && int32(P[0]->AsNumber()) == 0)
 						{
 							Doorsteps.Add(FVector2D(P[1]->AsNumber() * 100.0, P[2]->AsNumber() * 100.0));
+						}
+					}
+				}
+			}
+		}
+		// the town's walkways people clear (Content/City/winter_walks.json, tools/winter/winter_walks.py: the promenade,
+		// Sun Square's ring and cross, the axis, the lanes' footways, the park's paths): the walk grid has only the old
+		// flat town's street grid, none of the terraces' ways. x0, y0, x1, y1, width (cm) a strip
+		TArray<float> WalkStrips;
+		{
+			FString WalksJson;
+			TSharedPtr<FJsonObject> WalksDoc;
+			const TArray<TSharedPtr<FJsonValue>>* Strips = nullptr;
+			if (FFileHelper::LoadFileToString(WalksJson, *WalksPath)
+				&& FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(WalksJson), WalksDoc) && WalksDoc.IsValid()
+				&& WalksDoc->TryGetArrayField(TEXT("walks"), Strips))
+			{
+				WalkStrips.Reserve(Strips->Num() * 5);
+				for (const TSharedPtr<FJsonValue>& StripV : *Strips)
+				{
+					const TArray<TSharedPtr<FJsonValue>>* Row = nullptr;
+					if (StripV.IsValid() && StripV->TryGetArray(Row) && Row->Num() >= 5)
+					{
+						for (int32 RI = 0; RI < 5; RI++)
+						{
+							WalkStrips.Add(float((*Row)[RI]->AsNumber() * 100.0));
 						}
 					}
 				}
@@ -861,6 +888,36 @@ void ULyudWinterSubsystem::StepCover()
 								Mask[I] = (N * 2 > T && S.Field.Open[I]) ? 1 : 0;
 							}
 						});
+					}
+				}
+				// the town's walkways: every open cell whose centre lies within half a strip's width of it (before the
+				// doors, so the doorsteps find them)
+				{
+					const double WkCellCm = S.Field.Cell;
+					for (int32 WI = 0; WI + 4 < WalkStrips.Num(); WI += 5)
+					{
+						const FVector2D WA(WalkStrips[WI], WalkStrips[WI + 1]);
+						const FVector2D WB(WalkStrips[WI + 2], WalkStrips[WI + 3]);
+						const double WHalf = 0.5 * WalkStrips[WI + 4];
+						const FVector2D WAB = WB - WA;
+						const double WLen2 = FMath::Max(WAB.SizeSquared(), 1.0);
+						const int32 WX0 = FMath::Max(0, FMath::FloorToInt32((FMath::Min(WA.X, WB.X) - WHalf - S.Field.X0) / WkCellCm));
+						const int32 WX1 = FMath::Min(S.Field.W - 1, FMath::CeilToInt32((FMath::Max(WA.X, WB.X) + WHalf - S.Field.X0) / WkCellCm));
+						const int32 WY0 = FMath::Max(0, FMath::FloorToInt32((FMath::Min(WA.Y, WB.Y) - WHalf - S.Field.Y0) / WkCellCm));
+						const int32 WY1 = FMath::Min(S.Field.H - 1, FMath::CeilToInt32((FMath::Max(WA.Y, WB.Y) + WHalf - S.Field.Y0) / WkCellCm));
+						for (int32 WY = WY0; WY <= WY1; WY++)
+						{
+							for (int32 WX = WX0; WX <= WX1; WX++)
+							{
+								const FVector2D WQ(S.Field.X0 + WX * WkCellCm, S.Field.Y0 + WY * WkCellCm);
+								const double WT = FMath::Clamp(FVector2D::DotProduct(WQ - WA, WAB) / WLen2, 0.0, 1.0);
+								const size_t WIdx = size_t(WY) * S.Field.W + WX;
+								if (FVector2D::DistSquared(WQ, WA + WAB * WT) <= WHalf * WHalf && S.Field.Open[WIdx])
+								{
+									Mask[WIdx] = 1;
+								}
+							}
+						}
 					}
 				}
 				// the doors: a 1.6 m path from every doorstep to the nearest cleared walkway within 150 m and to the

@@ -552,7 +552,8 @@ def _rohan_flat(B, Z):
     h2.jar_row(B, 3.6, 28.29, ws["top"], 0.0, n=5, seed=9)
     f(kit.wall_clock, 2.2, 28.4, 0.0, zc=2.0, face="clock_2")
     # light: a lamp in the room
-    B.lamp((2.4, 26.0, Z + 2.1), lumens=380, colour="#FFC386", kind="lobby", radius=5.2, fixture=False)   # r7: dimmer, older
+    B.lamp((2.4, 26.0, Z + 2.1), lumens=380, colour="#FFC386", kind="public", radius=4.6, fixture=False)   # r7: dimmer, older
+    # r9: the house's hours (was lobby r5.2: off on a dark morning, burning at 3 h over a 78-year-old's sleep)
     _r7_hargreaves(B, Z)
     # things
     B.thing("hg_armchair", "seat", (3.55, 25.2, Z + 0.45), 90.0, height=0.45)
@@ -764,3 +765,22 @@ def _r7_public(B, lh, gz):
     for rect in ((-4.18, 3.32, 4.18, 6.5), (-4.18, 11.5, 4.18, 29.68), (-4.18, 6.5, -2.5, 11.5), (2.5, 6.5, 4.18, 11.5)):
         ck.boards(m, rect, gz + 0.003, ("CT_WoodLight", "CT_WoodLight", "CT_Wood"), w=0.16, seg=(2.0, 3.2), seed=int(rect[1]),
                   along="y")
+
+
+# ------------------------------------------------------------------------------------------------ round 9: light by time of day
+# Only the lamps' lumens / colour / radius / kind change (no lamp added, moved or removed): see _r9lightkit.
+import _r9lightkit as _r9lk  # noqa: E402
+
+R9_LIGHT = [
+    # the porter's lobby: all six lights "public" (the open hours), so the residents came home at night through a black
+    # hall; the back one burns dusk to dawn instead, warmer and lower (a night light over the mailboxes and the stair)
+    (0.0, 13.2, 3.9, 480, "#FFC890", None, "lobby back: dusk to dawn", "lobby"),
+]
+
+
+_build_r8 = build
+
+
+def build(B):
+    _build_r8(B)
+    _r9lk.retune(B, R9_LIGHT)

@@ -908,6 +908,7 @@ SQUARE = {
     "bed_r": 5.7,
     "x_end": 80.0,          # the street
 }
+DRIVES_Y = (38.4, -38.9)    # the drives through the two gates into the yard (ensemble y of their axes, 4.4 m wide)
 
 
 def square_mesh():
@@ -956,7 +957,7 @@ def square_mesh():
                 continue
             _plant(rnd.choice(("Marigold", "Aster", "Aster", "DayLily")), 7.75 + rnd.uniform(-0.12, 0.12), yy, rnd)
     # drives through the gates into the yard
-    for gy in (38.4, -38.9):
+    for gy in DRIVES_Y:
         _flat(m, "AC_Asphalt", [(-35.0, gy - 2.2), (SQUARE["x_end"], gy - 2.2), (SQUARE["x_end"], gy + 2.2), (-35.0, gy + 2.2)], 0.025)
     ring = [(fx + (SQUARE["bed_r"] + 2.2) * math.cos(t), fy + (SQUARE["bed_r"] + 2.2) * math.sin(t))
             for t in [2 * math.pi * i / 48 for i in range(48)]]
@@ -965,6 +966,67 @@ def square_mesh():
     _flat(m, "AC_Soil", bed, 0.12)
     return m
 
+
+
+# --- the walks that are cleared in winter (tools/animal_map.py: the walk grid's paved cells, which the winter's
+# paths are cut from, docs/winter.md "Paths and shovelling") ----------------------------------------------------
+# Before, the grid marked the square's whole south half paved and the apron, the ring's west half and the drives not:
+# wide paving keeps its snow (LyudWinter.cpp: people clear walkways, not squares), so after a snowfall nothing on the
+# square was cleared and the doorsteps' paths ran off across the lawns. These follow the asphalt the square is laid
+# with, at the width a janitor clears: a 4.5 m strip along Novikova 1 (the apron is 8 m), the axis path, the ring
+# round the fountain's bed, both drives into the yard, the zebra and the forecourt's cast-stone band to the station,
+# the grocery's forecourt. Every strip is under ~8 m wide, so all of it is shovelled; the lawns, the beds, the
+# street and the rest of the forecourt keep their snow and the berms go beside the walks.
+WINTER_APRON_X = (9.5, 14.0)
+
+
+def winter_walk(x, y):
+    """True where (x, y) (ensemble frame) is on a walk that is cleared of snow."""
+    fx, fy = SQUARE["fountain"]
+    xe = SQUARE["x_end"]
+    if WINTER_APRON_X[0] <= x <= WINTER_APRON_X[1] and abs(y) <= 40.0:
+        return True                                                     # along Novikova 1's square front
+    if N1_D / 2 <= x <= WINTER_APRON_X[0] and any(abs(y - dy) <= 1.2 for dy in _n1_square_doors_y()):
+        return True                                                     # from each of its square doors to that strip
+    r = math.hypot(x - fx, y - fy)
+    if r < SQUARE["bed_r"] + 0.1:
+        return False                                                    # the fountain's round bed
+    if WINTER_APRON_X[0] <= x <= FORECOURT["x"][1] and abs(y - fy) <= 1.6:
+        return True                                                     # the axis: apron, path, zebra, the forecourt's band
+    if r <= SQUARE["bed_r"] + 2.2:
+        return True                                                     # the ring round the fountain's bed
+    if any(-35.0 <= x <= xe and abs(y - gy) <= 2.2 for gy in DRIVES_Y):
+        return True                                                     # the drives through the gates
+    return _grocery_apron(x, y)
+
+
+_GROCERY_APRON = []
+_N1_DOORS_Y = []
+
+
+def _n1_square_doors_y():
+    """Ensemble y of Novikova 1's doors onto the square (the portal and the stair entrances behind the bays, as the
+    flowerbeds in square_mesh keep clear of them)."""
+    if not _N1_DOORS_Y:
+        f1 = Frame(*FRAMES["Novikova1"][:2], math.radians(FRAMES["Novikova1"][2]))
+        _N1_DOORS_Y.extend(f1((bx, 0.0, 0.0))[1] for bx in (-N1_BAYS[2], -4.35, 0.0, 4.35, N1_BAYS[2]))
+    return _N1_DOORS_Y
+
+
+def _grocery_apron(x, y):
+    if not _GROCERY_APRON:
+        import grocery        # its forecourt (grocery.py "the forecourt"), in its own frame; imported late (it imports plan)
+        import gastronom
+        f = grocery.frame()
+        _GROCERY_APRON.extend([f((u, v, 0.0))[:2] for u, v in ((grocery.X0 - 7.0, grocery.Y0 - 3.4), (gastronom.HALL_DOOR[0] + 2.0, grocery.Y0 - 3.4),
+                                                                 (gastronom.HALL_DOOR[0] + 2.0, grocery.Y0), (grocery.X0 - 7.0, grocery.Y0))])
+    p = _GROCERY_APRON
+    inside = False
+    for i in range(len(p)):
+        (x0, y0), (x1, y1) = p[i], p[i - 1]
+        if (y0 > y) != (y1 > y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
+            inside = not inside
+    return inside
 
 # --- the street in front of the square and the lower station's forecourt (round 11: the arrival) -------------
 # Seen first from the station's door: before, a band of asphalt lying flat on the lawn with no edge, the axis path
@@ -996,7 +1058,7 @@ def street_edges():
     m = Mesh()
     fx, fy = SQUARE["fountain"]
     xa, xb = STREET_X
-    gaps = [(fy - 2.2, fy + 2.2)] + [(gy - 2.4, gy + 2.4) for gy in (38.4, -38.9)]
+    gaps = [(fy - 2.2, fy + 2.2)] + [(gy - 2.4, gy + 2.4) for gy in DRIVES_Y]
     # the square's side: stones laid so a joint falls on each gap's edges, the gaps' own stones dropped
     cuts = sorted([-115.0, 115.0] + [v for g in gaps for v in g])
     for a, b in zip(cuts[:-1], cuts[1:]):
@@ -1012,7 +1074,7 @@ def street_edges():
     cx = (xa + xb) / 2
     y = -113.0
     while y < 113.0:
-        if not (fy - 4.0 < y < fy + 4.0 or any(abs(y - gy) < 4.0 for gy in (38.4, -38.9))):
+        if not (fy - 4.0 < y < fy + 4.0 or any(abs(y - gy) < 4.0 for gy in DRIVES_Y)):
             _flat(m, "AC_IronWhite", [(cx - 0.06, y), (cx + 0.06, y), (cx + 0.06, y + 3.0), (cx - 0.06, y + 3.0)], 0.036)
         y += 6.0
     return m
