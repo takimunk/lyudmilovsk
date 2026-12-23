@@ -716,6 +716,8 @@ void UPeopleLifeSubsystem::ApplySaved()
 	UpdateClock(true);
 	S.Resettle();
 	SyncMemory(false);      // the needs as saved (Resettle guesses tiredness and hunger from the hour)
+	// the saved day's clothes before the picture fades in (a winter save loaded into an October start)
+	DressForSeasonNow();
 	ForgetBodyPoses();
 	UE_LOG(LogTemp, Display, TEXT("PeopleLife: restored %d homes; %s"), Homes.Num(), UTF8_TO_TCHAR(S.Report().c_str()));
 }
@@ -1007,6 +1009,46 @@ bool UPeopleLifeSubsystem::WinterDressWanted() const
 		return T < (bWinterDress ? -1.f : -4.f);
 	}
 	return false;
+}
+
+void UPeopleLifeSubsystem::DressForSeasonNow()
+{
+	// a load, a sleep, a journey: the picture is still dark or fading when the season changes under it, so the bodies there
+	// are put in the season's clothes at once, in place (their mesh swapped on the same body: no body made, nothing handed
+	// back to be made again next to the camera), instead of each waiting to leave the view as a day's change does
+	if (!Sim || WinterModels.Num() == 0)
+	{
+		return;
+	}
+	WinterDressDay = UGameCalendar::NowIn(GetWorld()).GetDate();
+	AppliedWinterForce = CVarPeopleWinterDress.GetValueOnGameThread();
+	if (WinterDressWanted() == bWinterDress)
+	{
+		return;
+	}
+	ResolveModels();
+	int32 Dressed = 0;
+	for (const LP::FPerson& P : Sim->People)
+	{
+		ANpcBody* Worn = P.bTown && P.Id < Bodies.Num() ? Bodies[P.Id].Get() : nullptr;
+		if (!Worn || !ShownModels.IsValidIndex(P.Id) || ShownModels[P.Id].IsEmpty() || Worn->MeshName == ShownModels[P.Id])
+		{
+			continue;
+		}
+		if (Worn->Setup(ShownModels[P.Id], UTF8_TO_TCHAR(P.ComputerClip.c_str())))
+		{
+			Worn->ForgetPose();
+			Dressed++;
+		}
+		else
+		{
+			ReleaseBody(P.Id);
+		}
+	}
+	// (the rest, parked in the pool in the other look, are taken by nobody now and trimmed as usual)
+	bSeasonSweep = false;
+	UE_LOG(LogTemp, Display, TEXT("PeopleLife: townsfolk in their %s looks at once (%d bodies dressed in place)"),
+		bWinterDress ? TEXT("winter") : TEXT("October"), Dressed);
 }
 
 void UPeopleLifeSubsystem::LoadWinterLooks()
@@ -2340,6 +2382,8 @@ void UPeopleLifeSubsystem::Tick(float DeltaTime)
 	}
 	if (bJumped)
 	{
+		// slept or travelled across the change of season: dressed for it under the fade, not as each leaves the view
+		DressForSeasonNow();
 		// every flat is told again, but only once the townsfolk are placed: till then every flat of theirs reads dark
 		bLightsAll = true;
 		LightTimer = 0.f;
