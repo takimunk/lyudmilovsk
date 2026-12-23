@@ -162,6 +162,9 @@ _derive("Laika", "Maru", scale=0.92, body=0.98, legs=1.04, head=0.96, muzzle=1.0
 for _b in ("Laika", "Mutt", "Shepherd"):
     # the same taper toward the bare face for every generated dog (their shells stood round the face as plates too)
     BREEDS[_b].setdefault("face_fade", 0.06)
+    BREEDS[_b].setdefault("eye_subdiv", True)  # the skin round the eyes cut finer for the lids (2026-12-23)
+    BREEDS[_b].setdefault("lid_extra_deg", 16.0)   # and the lid turned past the measured opening (its edge fell short)
+    BREEDS[_b].setdefault("lid_push_min", 1.1)
 # her generated head's own painted eyes (iris, pupil, the dark lid rims) are better than any ball set into them
 # (2026-10-28: "no lids, scary"): build_animal keeps the paint, the face denser, the fur on it short and bare
 # further round the eyes (the shells hid half of each), the strands finer

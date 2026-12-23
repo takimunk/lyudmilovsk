@@ -126,7 +126,34 @@ def decimate(ob, tris):
         poly.use_smooth = True
 
 
-def decimate_face(ob, tris, face_tris):
+def eye_mask(P):
+    """Points round the eyes (within 2.6 eye radii of each painted eye): the upper lids' skin and what they close over."""
+    m = np.zeros(len(P), bool)
+    for c, r, _n in B.get("eyes_at") or []:
+        m |= np.linalg.norm(P - np.array(c), axis=1) < r * 2.6
+    return m
+
+
+def subdivide_eyes(ob):
+    """Each triangle round the eyes (eye_mask, all corners in it) cut in four, flat (the UVs follow)."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    P = np.array([v.co[:] for v in bm.verts])
+    m = eye_mask(P)
+    faces = [f for f in bm.faces if all(m[v.index] for v in f.verts)]
+    edges = list({e for f in faces for e in f.edges})
+    if edges:
+        bmesh.ops.subdivide_edges(bm, edges=edges, cuts=1, use_grid_fill=True)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    bm.to_mesh(ob.data)
+    bm.free()
+    for poly in ob.data.polygons:
+        poly.use_smooth = True
+    ob.data.update()
+    return len(faces)
+
+
+def decimate_face(ob, tris, face_tris, mask=None):
     """decimate(), but the face (the head forward of the ears, round the eyes and the muzzle) keeps ~face_tris of the
     budget: an even collapse left a generated head a few hundred triangles, the eyes in faceted pits."""
     J = B["joints"]
@@ -137,6 +164,8 @@ def decimate_face(ob, tris, face_tris):
     t = (P - head) @ fwd                                     # along the head, 0 at the skull's back
     d = np.linalg.norm((P - head) - t[:, None] * fwd, axis=1)  # off its axis
     face = (t > -L * 0.15) & (d < L * 0.75)
+    if mask is not None:
+        face = mask(P)
     n = sum(len(p.vertices) - 2 for p in ob.data.polygons)
     nf = sum(len(p.vertices) - 2 for p in ob.data.polygons if face[list(p.vertices)].all())
     if n <= tris or nf == 0:
@@ -164,7 +193,7 @@ def decimate_face(ob, tris, face_tris):
         P = verts_np(ob)
         t = (P - head) @ fwd
         d = np.linalg.norm((P - head) - t[:, None] * fwd, axis=1)
-        face = (t > -L * 0.15) & (d < L * 0.75)
+        face = (t > -L * 0.15) & (d < L * 0.75) if mask is None else mask(P)
     bm.free()
     for poly in ob.data.polygons:
         poly.use_smooth = True
@@ -253,6 +282,82 @@ def tail_only(W, P):
     return {n: W[n] / tot for n in names}
 
 
+def rear_from(P, W, P0, W0):
+    """A coarse mesh's weights behind the hips taken from the nearest vertex of LOD0. Decimated, the skin where the
+    hanging tail lay on the thighs moves a little, and its vertices fell to the tail or the thigh by a hair: thigh skin
+    weighted to the tail, which lifted it into a fan of fur. LOD0's finer skin was classed right."""
+    x = float(B["joints"]["tail"][0][0]) + float(B["joints"]["chest"][2]) * 0.1
+    rear = np.nonzero(P[:, 0] < x)[0]
+    if not len(rear):
+        return W
+    kd = mathutils.kdtree.KDTree(len(P0))
+    for i, p in enumerate(P0):
+        kd.insert(p, i)
+    kd.balance()
+    near = np.array([kd.find(P[i])[1] for i in rear])
+    W = {n: W[n].copy() for n in W}
+    for n in W:
+        W[n][rear] = W0[n][near] if n in W0 else 0.0
+    tot = sum(W[n] for n in W)
+    return {n: W[n] / np.maximum(tot, 1e-9) for n in W}
+
+
+def unbridge(ob, W):
+    """Deletes the faces that join the tail past its root to a hind leg. Where the hanging tail lay on a thigh the cut
+    (gen_fit.detach_tail, on the full mesh) leaves a few such faces, more after decimation: each stretched into a long
+    spike of skin from the back of the thigh up to the lifted tail. Only faces go (the vertices and their weights stay)."""
+    names = list(W)
+    M = np.stack([W[n] for n in names], 1)
+    dom = np.array(names, dtype=object)[np.argmax(M, 1)]
+    farw = sum((W[n] for n in names if n.startswith("tail_") and n not in ("tail_01", "tail_02")), np.zeros(len(dom)))
+    far = np.array([d.startswith("tail_") and d not in ("tail_01", "tail_02") for d in dom]) | (farw > 0.2)
+    leg = np.array([d.startswith(("thigh", "shin", "foot", "toe")) for d in dom])
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bm.verts.ensure_lookup_table()
+    kill = [f for f in bm.faces if any(far[v.index] for v in f.verts) and any(leg[v.index] for v in f.verts)]
+    if kill:
+        bmesh.ops.delete(bm, geom=kill, context="FACES_ONLY")
+        bm.to_mesh(ob.data)
+        ob.data.update()
+    bm.free()
+    return len(kill)
+
+
+def limbs_only(W, W0, P):
+    """A forearm's bone only round the forearm. The generated dogs stand with the elbows tucked against the chest, and
+    the skin of the chest there took the forearm's weight (through the mesh diffusion and the forearm's primitive): as
+    the leg reached forward in a stride or a beg it dragged a streak of the white chest along (and a hind shin's weight
+    reached the sheath under the belly). Past ~1.5 times the limb's own skin's distance from its bone the forearm's
+    (shin's) weight fades out, and above the elbow (knee) it goes."""
+    J = B["joints"]
+    names = list(W)
+    for sd, (bn, j0, j1) in [(sd, x) for sd in ("l", "r") for x in (("forearm", "forearm", "hand"), ("shin", "shin", "foot"))]:
+        n = bn + "_" + sd
+        if n not in W:
+            continue
+        own = W0[n] > 0.5
+        if own.sum() < 10:
+            continue
+        sgn = np.sign(np.median(P[own, 1]))
+        a = np.array(J[j0], float)
+        b = np.array(J[j1], float)
+        a[1], b[1] = abs(a[1]) * sgn, abs(b[1]) * sgn
+        ab = b - a
+        t = ((P - a) @ ab) / (ab @ ab)
+        d = np.linalg.norm(P - (a + np.clip(t, 0, 1)[:, None] * ab), axis=1)
+        R = float(np.quantile(d[own], 0.9))
+        keep = np.clip((1.6 * R - d) / (0.5 * R), 0, 1) * np.clip((t + 0.15) / 0.15, 0, 1)
+        W[n] = W[n] * keep
+    tot = sum(W[n] for n in names)
+    lone = tot < 1e-6
+    if lone.any():
+        for n in names:
+            W[n] = np.where(lone, W0[n], W[n])
+        tot = sum(W[n] for n in names)
+    return {n: W[n] / tot for n in names}
+
+
 def one_side(W, W0, P):
     """A leg's bones only on its own side: the diffusion carried the left thigh onto the right one where the hi3d skin
     joins the backs of the thighs (and the armpits), and a stride tore a sheet of skin between them."""
@@ -302,6 +407,8 @@ def weights_for(P, piece, ob=None):
             W0 = tail_only(W0, P)
         W = mesh_diffuse(W0, ob, float(B["joints"]["chest"][2]) * 0.07)
         W = one_side(W, W0, P)
+        if not CAT:
+            W = limbs_only(W, W0, P)
         if B.get("_tail_cut"):
             W = tail_only(W, P)
     else:
@@ -405,7 +512,8 @@ def measure_lids(ob):
         log("lids: no lid round the eyes (the eyeball proud of the face); the bones are left unweighted")
         return None
     B["_lid_rims"] = rims
-    B["lid_close"] = min(float(np.mean(mid)) + math.radians(6.0), math.radians(130.0))
+    # (lid_extra_deg: a generated head's lid, its skin coarse, comes down short of the lower rim: it turns further)
+    B["lid_close"] = min(float(np.mean(mid)) + math.radians(B.get("lid_extra_deg", 6.0)), math.radians(130.0))
     # the push: a lid's skin nearer the eyeball's middle than its radius (an eyeball set proud of the skin) would stay
     # under it, turned however far: the lid bones grow about the middle as they shut (lid_push at shut) till the
     # skin of the lid's edge clears the eyeball
@@ -415,7 +523,7 @@ def measure_lids(ob):
         cap = dist[rho > 0.8]
         if len(cap) > 4:
             push = max(push, 1.06 * r / max(float(np.percentile(cap, 10)), 1e-6))
-    B["lid_push"] = float(min(push, 1.5))
+    B["lid_push"] = float(min(max(push, B.get("lid_push_min", 1.0)), 1.5))
     log("lids: opening %s deg, close %.1f deg, push %.2f" % ([round(math.degrees(m), 1) for m in mid],
                                                            math.degrees(B["lid_close"]), B["lid_push"]))
     return rims
@@ -494,7 +602,8 @@ def lid_rho(P):
         # closes in a lens, the corners hardly moving; past the last open latitude the gap runs out to nothing over
         # 25 deg (a whole turn at the corners tore the skin beside them)
         la, lb = lats[ok].min(), lats[ok].max()
-        gap = np.interp(np.clip(lat, la, lb), lats[ok], (up_ - lo_)[ok]) + math.radians(10)
+        # (+ 10 deg, or lid_extra_deg + 4 where a generated head turns its lid further: the middle still turns all the way)
+        gap = np.interp(np.clip(lat, la, lb), lats[ok], (up_ - lo_)[ok]) + math.radians(B.get("lid_extra_deg", 6.0) + 4.0)
         gap = gap * (1 - np.clip((lat - lb) / math.radians(25), 0, 1)) * (1 - np.clip((la - lat) / math.radians(25), 0, 1))
         rho = rho * np.clip(gap / al, 0, 1)
         out.append((rho, dist))
@@ -753,6 +862,12 @@ def build_body_gen():
     decimate(high, 400000)
     if B.get("face_tris"):
         decimate_face(ob, LOD_TRIS[0] + B["face_tris"], B["face_tris"])
+    elif B.get("eye_subdiv") and B.get("eyes_at") and not B.get("painted_eyes"):
+        # the upper lids close over the eyes (lid bones), and the source (Unreal's export) has only a handful of big
+        # triangles round each eye: the lid came down as one flat plate. LOD0 is collapsed a little further and the
+        # skin round the eyes cut in four (the triangles go back to the same count)
+        decimate(ob, LOD_TRIS[0] - 950)
+        log("round the eyes: %d triangles cut in four" % subdivide_eyes(ob))
     else:
         decimate(ob, LOD_TRIS[0])
     piece = AN.body_piece(B)          # only for the skin weights (and the mouth, nose and eye places)
@@ -1503,6 +1618,14 @@ def main():
             cut_mouth(o)
         Pv, Nv = verts_np(o), normals_np(o)
         W = weights_for(Pv, piece, o)
+        if GEN and B.get("_tail_cut") and WL:
+            W = rear_from(Pv, W, P_lod0, WL[0])
+        if GEN and B.get("_tail_cut"):
+            if not WL:
+                P_lod0 = Pv
+            n = unbridge(o, W)
+            if n:
+                log("%s: %d faces joining the tail to a hind leg deleted" % (o.name, n))
         WL.append(W)
         AL.append(attributes(Pv, Nv, W))
     if "--debug-attr" in FLAGS:
@@ -1573,6 +1696,8 @@ def main():
         snap_to(proxy, lods[0])
         Pv, Nv = verts_np(proxy), normals_np(proxy)
         proxy_W = weights_for(Pv, piece, proxy)
+        if B.get("_tail_cut"):
+            proxy_W = rear_from(Pv, proxy_W, P_lod0, WL[0])
         proxy_A = attributes(Pv, Nv, proxy_W)
     elif GEN:
         proxy = copy_object(lods[2], "ShellProxy")
