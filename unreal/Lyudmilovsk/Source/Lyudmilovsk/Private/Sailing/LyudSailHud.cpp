@@ -1,6 +1,7 @@
 // The helmsman's HUD and view: drawn from ALyudDinghy::HudData() only (the boat fills it once a frame).
 // docs/yacht_school.md "Engine: the boats".
 #include "LyudSailHud.h"
+#include "LyudMotion.h"
 
 #include "Camera/CameraTypes.h"
 #include "Engine/Engine.h"
@@ -387,8 +388,10 @@ bool ULyudSailCamera::ModifyCamera(float DeltaTime, FMinimalViewInfo& InOutPOV)
 	Roll = FMath::FInterpTo(Roll, WantRoll, DeltaTime, 3.5f);
 	Pitch = FMath::FInterpTo(Pitch, WantPitch, DeltaTime, 3.5f);
 	Drop = FMath::FInterpTo(Drop, WantDrop, DeltaTime, 3.f);
-	InOutPOV.Rotation.Roll += Roll;
-	InOutPOV.Rotation.Pitch = FMath::Clamp(InOutPOV.Rotation.Pitch + double(Pitch), -89.0, 89.0);
-	InOutPOV.Location.Z -= Drop;
+	// (scaled by Settings > Comfort > Camera motion; the HUD's heel gauge keeps the whole angle)
+	const float ViewMotion = LyudMotion::CameraMotion();
+	InOutPOV.Rotation.Roll += Roll * ViewMotion;
+	InOutPOV.Rotation.Pitch = FMath::Clamp(InOutPOV.Rotation.Pitch + double(Pitch * ViewMotion), -89.0, 89.0);
+	InOutPOV.Location.Z -= Drop * ViewMotion;
 	return false;
 }

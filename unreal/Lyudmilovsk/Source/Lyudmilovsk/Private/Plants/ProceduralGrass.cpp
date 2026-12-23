@@ -1,4 +1,5 @@
 #include "Plants/ProceduralGrass.h"
+#include "Plants/LyudPlantInstances.h"
 #include "Winter/LyudWinter.h"
 
 #include "Camera/PlayerCameraManager.h"
@@ -63,7 +64,7 @@ namespace
 	UHierarchicalInstancedStaticMeshComponent* MakeHerbComp(AActor* Owner, int32 Index)
 	{
 		// made at run time in a game world only (never saved): see AProceduralGrass::Rebuild
-		UHierarchicalInstancedStaticMeshComponent* C = NewObject<UHierarchicalInstancedStaticMeshComponent>(Owner, *FString::Printf(TEXT("Herbs%d"), Index), RF_Transient);
+		UHierarchicalInstancedStaticMeshComponent* C = NewObject<ULyudHerbInstances>(Owner, *FString::Printf(TEXT("Herbs%d"), Index), RF_Transient);
 		C->SetupAttachment(Owner->GetRootComponent());
 		C->SetMobility(EComponentMobility::Movable);
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -208,8 +209,14 @@ void AProceduralGrass::ApplyHerbSeason(const FPlantSpecies& S, float Day)
 		return;
 	}
 	const FLinearColor Frost(0.12f, 0.07f, 0.03f);
-	// low evergreen mats (lingonberry, mountain avens) are under the snow in winter; taller herbs are dead and gone by then
-	const bool bUnderSnow = S.Herb.Height < 0.5f && ULyudWinterSubsystem::SnowOnGround(GetWorld(), PlantModel::SnowCover(Day)) > 0.3f;
+	// low evergreen mats (lingonberry, mountain avens) go under the snow in winter (taller herbs are dead and gone by then):
+	// flattened into it as it comes (M_FloorPlant's Sink, 15..45% cover) and only then hidden, not switched off at 30%
+	const float Sink = S.Herb.Height < 0.5f ? PlantModel::SmoothStep(0.15f, 0.45f, ULyudWinterSubsystem::SnowOnGround(GetWorld(), PlantModel::SnowCover(Day))) : 0.f;
+	const bool bUnderSnow = Sink > 0.98f;
+	for (UMaterialInstanceDynamic* M : HerbMaterials)
+	{
+		if (M) M->SetScalarParameterValue(TEXT("Sink"), Sink);
+	}
 	bHerbAlive = false;
 	for (int32 V = 0; V < HerbSeedCount; V++)
 	{
@@ -334,6 +341,9 @@ void AProceduralGrass::ApplySeason(float Day)
 	// new growth in spring, then the snow flattens it
 	const float Grow = Day < 200.f ? SmoothStep(G.GreenUpStart, G.GreenUpFull + 25.f, Day) : 1.f - SmoothStep(310.f, 345.f, Day);
 	Material->SetScalarParameterValue(TEXT("Dryness"), 1.f - Green);
+	// late July to early September the sward tires: hay-coloured patches on the dry-prone ground (M_PlantGrass, with the
+	// weather's drought on top), green again by the autumn rains, before the autumn's own yellowing
+	Material->SetScalarParameterValue(TEXT("Summer"), 0.3f * SmoothStep(192.f, 215.f, Day) * (1.f - SmoothStep(238.f, 262.f, Day)));
 	Material->SetScalarParameterValue(TEXT("Snow"), Snow);
 	Material->SetScalarParameterValue(TEXT("HeightScale"), FMath::Lerp(G.WinterHeight, 1.f, Grow));
 	ShownDay = Day;
@@ -525,7 +535,8 @@ void AProceduralGrass::Scatter()
 				Index++;
 				continue;
 			}
-			const float Dry = Hash01(U, (uint32)Cx, (uint32)Cy, 7);
+			// the ground's dry patches, and a little of the tuft's own
+			const float Dry = FMath::Clamp(0.7f * PlantModel::GrassDryPatch(X, Y) + 0.3f * Hash01(U, (uint32)Cx, (uint32)Cy, 7), 0.f, 1.f);
 			Near.Add(FTransform(FRotator(0.f, Yaw, 0.f), FVector(X, Y, Z), FVector(Wide, Wide, Tall)));
 			NearDry.Add(Dry);
 			if (Index++ % FMath::Max(FarEvery, 2) == 0)

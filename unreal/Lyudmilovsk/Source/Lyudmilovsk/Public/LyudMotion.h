@@ -30,6 +30,12 @@ namespace LyudMotion
 	 *  Only writes the component's settings (no render state): call it when a body is made and when the scale changes. */
 	LYUDMILOVSK_API void ApplyAnimRate(USkeletalMeshComponent* Mesh, bool bAlways);
 
+	/** lyud.Camera.Motion (game thread), the Settings page's "Camera motion": 1 full, 0.5 reduced, 0 off. Every bob, dip,
+	 *  sway and shake laid over the player's view is scaled by it (the hero's steps, landings and rungs, the skates' sway,
+	 *  the dinghy's heel, the motor ship's roll, the cabin's shake); eases of the view onto a thing (a telescope, an
+	 *  instrument, a dish) are not motion and keep their pace. docs/audits/hero_camera_feel_1222.md. */
+	LYUDMILOVSK_API float CameraMotion();
+
 	/** One step of a critically damped spring from Cur toward Target (Game Programming Gems 4, 1.10): never overshoots,
 	 *  lags a target moving at a steady speed by speed x SmoothTime. Vel is the spring's own state. */
 	template <typename T>

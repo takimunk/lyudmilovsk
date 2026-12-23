@@ -27,6 +27,7 @@
 #include "LyudText.h"
 #include "Misc/PackageName.h"
 #include "Plants/GameCalendar.h"
+#include "World/LyudPrefetch.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
 #if __has_include("Dev/LyudDev.h")
@@ -102,10 +103,18 @@ namespace LyudKitchenImpl
 		return TEXT("/Game/Restaurant/Meshes/SM_RT_StockPot");
 	}
 
+	/** CookVesselPath's package as an object path (/Game/X/SM_X.SM_X), for ULyudPrefetch and FindObject. */
+	FString CookVesselObject(const TCHAR* Package)
+	{
+		const FString Path(Package);
+		return Path + TEXT(".") + FPackageName::GetShortName(Path);
+	}
+
 	/**
 	 * The fire's sound, played as a one-shot every SoundEvery seconds. The recipes name the sounds wanted (pan_sizzle,
 	 * steam_hiss), which have no imported take (pan_sizzle has no pool; steam_hiss stands in as the Winter banya's ladle,
-	 * not imported either), and the only frying sounds (rest_sizzle, wfair_sizzle) are loops, never for PlayEffect. Until
+	 * imported since 2026-12-22 but a splash on the stones, too much every few seconds: it is the boil-over's, TickPot),
+	 * and the only frying sounds (rest_sizzle, wfair_sizzle) are loops, never for PlayEffect. Until
 	 * real one-shots are imported these play instead: a drag's soft crackle of burning paper for the fat in the pan (2.5 s,
 	 * not a loop), a slow stream of bubbles for the simmering pot (2 s, not a loop; muffled, as through the lid).
 	 */
@@ -120,6 +129,55 @@ namespace LyudKitchenImpl
 	/** A tended step: how long the hand stays at the vessel (s), how far the arm reaches from the eyes (cm). */
 	constexpr float StirSeconds = 0.9f;
 	constexpr float ArmCm = 62.f;
+
+	/** The waiting step's line: its call ("The froth is up!   Y: skim it"), and once it has called twice "Quick!" before it. */
+	FText PotLine(const LyudKitchen::FRecipe& R, const LyudKitchen::FPot& Pot)
+	{
+		if (Pot.OpenStep < 0 || Pot.OpenStep >= static_cast<int>(R.Steps.size()))
+		{
+			return FText::GetEmpty();
+		}
+		const FText Step = LyudText::Get(TEXT("ui.cook.step.") + LyudStr::Str(R.Steps[(size_t)Pot.OpenStep].What));
+		return Pot.bUrged ? LyudText::Get(TEXT("ui.cook.urge"), { FStringFormatArg(Step.ToString()) }) : Step;
+	}
+
+	/** The lid's (the pan's) rattle at a second call or the smoke: how long (s), how far it turns (degrees) and hops (cm). */
+	constexpr float RattleSeconds = 0.8f;
+	constexpr float RattleDeg = 3.f;
+	constexpr float RattleHop = 0.6f;
+
+	/** ULyudKitchen::TaughtBits: the first stove's hint was said; the first slip's. */
+	constexpr int32 TaughtStove = 1;
+	constexpr int32 TaughtSlip = 2;
+
+	/** Off the fire: the vessel lifted from the ring toward the cook (s, cm up, cm toward him); the taste comes this long after. */
+	constexpr float LiftSeconds = 0.75f;
+	constexpr float LiftUp = 20.f;
+	constexpr float LiftToward = 16.f;
+	constexpr float TasteAfter = 1.3f;
+	/** Then (the dish told, served out) it is set back on the ring (s), and taken away once he is this far from it (cm). */
+	constexpr float LowerSeconds = 0.45f;
+	constexpr float ColdGoneCm = 600.f;
+
+	/** The cook's fist at Target (world), as far as the arm reaches from the eyes: thumb up, the palm toward his middle, the
+	 *  fingers forward and down (a spoon's or a handle's grip). */
+	FHeroHoldPose CookHandAt(const AHeroCharacter& Hero, const APlayerController& PC, const FVector& Target, float Curl)
+	{
+		const FTransform Frame(FRotator(0.f, PC.GetControlRotation().Yaw, 0.f), Hero.EyeLocation());
+		FVector Local = Frame.InverseTransformPosition(Target);
+		if (Local.Size() > ArmCm)
+		{
+			Local = Local.GetSafeNormal() * ArmCm;
+		}
+		FHeroHoldPose H;
+		H.Pos = Local;
+		H.FingerDir = FVector(0.8f, 0.f, -0.6f);
+		H.PalmNormal = FVector(0.f, -1.f, 0.f);
+		H.Curl = Curl;
+		H.PitchFollow = 0.f;
+		H.BlendTime = 0.2f;
+		return H;
+	}
 
 	FText RecipeName(const LyudKitchen::FRecipe& R)
 	{
@@ -172,7 +230,8 @@ void ULyudKitchen::OnWorldBeginPlay(UWorld& InWorld)
 				*Pot = LyudKitchen::FPot();
 			}
 			HideVessel();
-			CookedBits = Dishes = Burnt = VegTaken = VegRoubles = 0;
+			TasteIn = -1.f;
+			CookedBits = Dishes = Burnt = VegTaken = VegRoubles = TaughtBits = 0;
 			VegDay = -1;
 			PotBackItems.Reset();
 			PotBackSpecies.Reset();
@@ -199,6 +258,7 @@ void ULyudKitchen::OnWorldBeginPlay(UWorld& InWorld)
 				*Pot = LyudKitchen::FPot();
 			}
 			HideVessel();
+			TasteIn = -1.f;
 			SetPrompt(FText::GetEmpty());
 		});
 		AfterLoadHandle = Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame*)
@@ -418,7 +478,15 @@ void ULyudKitchen::Tick(float DeltaTime)
 				[Things = ULyudCityThings::Get(this)](const std::string& Stamp) { return Things && Things->HasStamp(LyudStr::Str(Stamp)); }))
 		{
 			bHinted = true;
+			TaughtBits |= TaughtStove;
 			Toast(LyudText::Get(Spots[NearSpot].Heat ? TEXT("ui.cook.hint") : TEXT("ui.cook.hint_plate")));
+		}
+		else if (NearSpot >= 0 && !bHinted && !(TaughtBits & TaughtStove) && Dishes == 0 && !Pot->Busy() && SpotOpen(Spots[NearSpot]))
+		{
+			// the first stove ever, with nothing to cook yet in the pockets: once, what Y does here and what it wants
+			bHinted = true;
+			TaughtBits |= TaughtStove;
+			Toast(LyudText::Get(TEXT("ui.cook.hint_first")));
 		}
 	}
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
@@ -553,12 +621,23 @@ void ULyudKitchen::OpenPage(int32 Spot, uint8 Heat)
 	{
 		Page = SNew(SLyudCityPage);
 		Viewport->AddViewportWidgetContent(Page.ToSharedRef(), 61);
+		// the recipes' page turned up (not on a rebuild after a language switch): its paper heard, as the restaurant's card
+		if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+		{
+			const APawn* Reader = UGameplayStatics::GetPlayerPawn(this, 0);
+			Scape->PlayEffect(TEXT("rest_menu"), Reader ? Reader->GetActorLocation() + FVector(0.f, 0.f, 120.f) : (Spots.IsValidIndex(Spot) ? Spots[Spot].At : FVector::ZeroVector), 0.45f);
+		}
 	}
 	Page->SetScreen(false);
 	Page->SetPage(LyudText::Get(Heat ? TEXT("ui.cook.title") : TEXT("ui.cook.title_plate")), FText::FromString(Body.TrimEnd()), LyudText::Get(TEXT("ui.cook.keys")));
 	PageSpot = Spot;
 	PageHeat = Heat;
 	PageFrame = GFrameCounter;
+	// the pan, the pot and the bowl load in the background while he reads the page: ShowVessel finds them in memory
+	// instead of stopping the game thread for a package read when he picks a dish
+	ULyudPrefetch::Ready(this, CookVesselObject(CookVesselPath("pan_sizzle")));
+	ULyudPrefetch::Ready(this, CookVesselObject(CookVesselPath("steam_hiss")));
+	ULyudPrefetch::Ready(this, CookVesselObject(CookVesselPath(std::string())));
 	SetPrompt(FText::GetEmpty());
 	APlayerController* PC = UGameplayStatics::GetPlayerController(World, 0);
 	if (PC && !MoveBlockedBy.IsValid())
@@ -735,9 +814,16 @@ bool ULyudKitchen::Start(int32 Recipe, uint8 Heat, int32, const FVector& At)
 			}
 		}
 	}
+	EndLift();     // the last dish's lift, if it is still coming off: told now, before the new vessel goes on
 	LyudKitchen::Begin(*Pot, Recipe, static_cast<LyudKitchen::EHeat>(Heat));
 	PotAt = At;
 	ShowVessel(At);
+	// the things go in: the hand to the vessel and the view to it as it is set on the ring, a stir to start it (the pockets
+	// emptied into a pot nobody touched); a vessel still loading gets it when it is shown (TickVessel)
+	{
+		APlayerController* CookPC = UGameplayStatics::GetPlayerController(this, 0);
+		StartStir(CookPC ? Cast<AHeroCharacter>(CookPC->GetPawn()) : nullptr, CookPC);
+	}
 	SoundIn = 0.f;
 	bAwayWarned = false;
 	const FString Name = RecipeName(R).ToString();
@@ -777,10 +863,16 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 	switch (Event)
 	{
 	case LyudKitchen::EPotEvent::StepOpened:
-		Line = LyudText::Get(TEXT("ui.cook.step.") + LyudStr::Str(R.Steps[(size_t)Pot->OpenStep].What));
+		Line = PotLine(R, *Pot);
 		break;
 	case LyudKitchen::EPotEvent::StepMissed:
 		Toast(LyudText::Get(TEXT("ui.cook.missed")));
+		if (!(TaughtBits & TaughtSlip))
+		{
+			// the first slip ever: how long a call waits, said once
+			TaughtBits |= TaughtSlip;
+			Toast(LyudText::Get(TEXT("ui.cook.hint_slip")));
+		}
 		SetPrompt(LyudText::Get(TEXT("ui.cook.cooking"), { FStringFormatArg(DishName()) }));
 		break;
 	case LyudKitchen::EPotEvent::Ready:
@@ -792,20 +884,45 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 	case LyudKitchen::EPotEvent::Burnt:
 		Line = LyudText::Get(TEXT("ui.cook.burnt"));
 		break;
+	case LyudKitchen::EPotEvent::StepUrged:
+		// the step's second call, two seconds before it slips: louder, and the lid rattles
+		Line = PotLine(R, *Pot);
+		RattleT = 0.f;
+		break;
+	case LyudKitchen::EPotEvent::Scorching:
+		Line = LyudText::Get(TEXT("ui.cook.scorching"));
+		RattleT = 0.f;
+		break;
 	default:
 		break;
 	}
+	const bool bUrgent = Event == LyudKitchen::EPotEvent::StepUrged || Event == LyudKitchen::EPotEvent::Scorching;
 	if (!Line.IsEmpty())
 	{
 		// the pot calls: on the prompt line, and aloud once when he has walked off
 		SetPrompt(Line);
 		bAwayWarned = false;
-		// (steam_hiss has no imported take: a cigarette's hiss on the wet ring, the pot boiling over, the fat spitting)
+		// the pot boiling over: steam_hiss (its pool has no take of its own; Content/City/sound_alias.json gives it the banya
+		// ladle's hiss on the stones, a 2.6 s one-shot imported with Winter on the Mac); the fat spitting in the pan: a
+		// cigarette's hiss on the wet ring; a cold dish's bowl only knocks: the spoon against it
+		// (a second call, and the smoke, a little louder than the first)
 		if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
 		{
-			// (a cold dish's bowl only knocks: the spoon against it)
-			Sound->PlayEffect(R.Sound.empty() ? TEXT("rest_clink") : TEXT("cig_putout"), Vessel.IsValid() ? VesselAt : PotAt, R.Sound.empty() ? 0.5f : 0.9f);
+			const bool bSteam = R.Sound == "steam_hiss";
+			const float Up = bUrgent ? 1.3f : 1.f;
+			Sound->PlayEffect(R.Sound.empty() ? TEXT("rest_clink") : (bSteam ? TEXT("steam_hiss") : TEXT("cig_putout")), Vessel.IsValid() ? VesselAt : PotAt,
+				FMath::Min(1.f, (R.Sound.empty() ? 0.5f : (bSteam ? 0.55f : 0.9f)) * Up));
 		}
+	}
+	// burnt with him gone off: nothing is left to save, and a pot that stays on (Busy) keeps every other stove from him ("first
+	// I take off what is on the fire") until he walks all the way back to this one. It is taken off by itself, told so.
+	if (Pot->State == LyudKitchen::EPot::Burnt && Dist > AwayCm && !Page)
+	{
+		// (the vessel goes first: nobody is there to lift it, and the line is told at once)
+		const FText Gone = LyudText::Get(TEXT("ui.cook.burnt_away"), { FStringFormatArg(DishName()) });
+		HideVessel();
+		TakeOffNow(&Gone);
+		return;
 	}
 	if (Dist > AwayCm && !bAwayWarned && (Pot->OpenStep >= 0 || LyudKitchen::CanTakeOff(*Pot)))
 	{
@@ -816,7 +933,7 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 	// out of the hero (Tick without a hero), comes back right instead of staying stale until the pot's next event. Its words
 	// are looked up (and the dish's name formatted into them) only when the state, the step, the dish or the language change,
 	// not every frame the pot is on
-	const int32 Key = (static_cast<int32>(Pot->State) * 256 + Pot->OpenStep + 1) * 256 + Pot->Recipe;
+	const int32 Key = ((static_cast<int32>(Pot->State) * 256 + Pot->OpenStep + 1) * 256 + Pot->Recipe) * 4 + (Pot->bUrged ? 1 : 0) + (Pot->bScorching ? 2 : 0);
 	// (a language switch rewrites the line only while it is ours or the slot is free: another prompt up meanwhile keeps it)
 	const ULyudInventoryUI* PotUI = ULyudInventoryUI::Get(this);
 	const UObject* PotLineOwner = PotUI ? PotUI->GetPromptOwner() : nullptr;
@@ -835,14 +952,14 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 	{
 	case LyudKitchen::EPot::Cooking:
 		Want = Pot->OpenStep >= 0 && Pot->OpenStep < static_cast<int>(R.Steps.size())
-			? LyudText::Get(TEXT("ui.cook.step.") + LyudStr::Str(R.Steps[(size_t)Pot->OpenStep].What))
+			? PotLine(R, *Pot)
 			: LyudText::Get(TEXT("ui.cook.cooking"), { FStringFormatArg(DishName()) });
 		break;
 	case LyudKitchen::EPot::Ready:
 		Want = LyudText::Get(TEXT("ui.cook.ready"));
 		break;
 	case LyudKitchen::EPot::Over:
-		Want = LyudText::Get(TEXT("ui.cook.over"));
+		Want = LyudText::Get(Pot->bScorching ? TEXT("ui.cook.scorching") : TEXT("ui.cook.over"));
 		break;
 	case LyudKitchen::EPot::Burnt:
 		Want = LyudText::Get(TEXT("ui.cook.burnt"));
@@ -860,6 +977,15 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 void ULyudKitchen::StartStir(AHeroCharacter* Hero, APlayerController* PC)
 {
 	StirT = 0.f;
+	if (RattleT >= 0.f)
+	{
+		// the rattle stops where the stir begins: back on the ring
+		RattleT = -1.f;
+		if (AStaticMeshActor* Was = Vessel.Get())
+		{
+			Was->SetActorLocation(VesselAt);
+		}
+	}
 	// the hand only when it is free (not a bottle, a meal, the diary, a ladder or the water) and he stands within arm's
 	// length of the vessel; the view eases down to it from close by
 	const AStaticMeshActor* A = Vessel.Get();
@@ -878,7 +1004,111 @@ void ULyudKitchen::StartStir(AHeroCharacter* Hero, APlayerController* PC)
 void ULyudKitchen::TickVessel(float DeltaTime, AHeroCharacter* Hero, APlayerController* PC)
 {
 	StirLook.Tick(DeltaTime);
+	// the taste, a moment after the dish came off
+	if (TasteIn >= 0.f)
+	{
+		TasteIn -= DeltaTime;
+		if (TasteIn < 0.f)
+		{
+			Toast(TasteText);
+			TasteText = FText::GetEmpty();
+		}
+	}
 	AStaticMeshActor* A = Vessel.Get();
+	if (LiftT >= 0.f)
+	{
+		// off the fire: up from the ring and toward him, the hand on it, then the plate's knock and the result
+		LiftT += DeltaTime;
+		const float K = (float)LyudMath::Ease(FMath::Clamp(LiftT / LiftSeconds, 0.f, 1.f));
+		const FVector P = FMath::Lerp(LiftFrom, LiftTo, K);
+		if (A)
+		{
+			A->SetActorLocation(P);
+		}
+		if (UHeroReachComponent* Reach = bStirHand && Hero ? UHeroReachComponent::Get(Hero) : nullptr)
+		{
+			if (Hero->IsHandTaken() || !PC)
+			{
+				Reach->ClearOverrideHold(this);
+				bStirHand = false;
+			}
+			else
+			{
+				Reach->SetOverrideHold(CookHandAt(*Hero, *PC, P + FVector(0.f, 0.f, 9.f), 1.f), this, EHeroHoldPriority::Offer);
+			}
+		}
+		if (!A || LiftT >= LiftSeconds)
+		{
+			EndLift();
+		}
+		return;
+	}
+	if (LowerT >= 0.f)
+	{
+		// served out: back down onto the ring from where the lift left it, the hand still on it, then let go
+		LowerT += DeltaTime;
+		const float K = (float)LyudMath::Ease(FMath::Clamp(LowerT / LowerSeconds, 0.f, 1.f));
+		const FVector P = FMath::Lerp(LiftTo, VesselAt, K);
+		if (A)
+		{
+			A->SetActorLocation(P);
+		}
+		if (UHeroReachComponent* Reach = bStirHand && Hero ? UHeroReachComponent::Get(Hero) : nullptr)
+		{
+			if (!Hero->IsHandTaken() && PC && A && LowerT < LowerSeconds)
+			{
+				Reach->SetOverrideHold(CookHandAt(*Hero, *PC, P + FVector(0.f, 0.f, 9.f), 1.f), this, EHeroHoldPriority::Offer);
+			}
+			else
+			{
+				Reach->ClearOverrideHold(this);
+				bStirHand = false;
+			}
+		}
+		if (!A || LowerT >= LowerSeconds)
+		{
+			LowerT = -1.f;
+			if (A)
+			{
+				A->SetActorLocationAndRotation(VesselAt, FRotator(0.f, VesselYaw, 0.f));
+				bVesselCold = true;
+				// set back on the ring
+				if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+				{
+					Scape->PlayEffect(TEXT("rest_plate"), VesselAt, 0.35f);
+				}
+			}
+		}
+		return;
+	}
+	if (bVesselCold)
+	{
+		// the empty pan or pot stays on the ring where he put it, and is gone once he has walked off (not under his eyes)
+		if (!A || !Hero || FVector::Dist2D(Hero->GetActorLocation(), VesselAt) > ColdGoneCm)
+		{
+			HideVessel();
+		}
+		return;
+	}
+	if (!A && bVesselWaiting)
+	{
+		// the mesh was still loading when the dish began: put it on once it is in (one FindObject a frame meanwhile)
+		if (Pot && Pot->Busy())
+		{
+			const FVector WaitAt = VesselWaitAt;
+			ShowVessel(WaitAt);
+			A = Vessel.Get();
+			if (A && Pot->T < 3.f)
+			{
+				// just begun: the things go in now that there is something to put them in (Start's stir had no vessel)
+				StartStir(Hero, PC);
+			}
+		}
+		else
+		{
+			bVesselWaiting = false;
+		}
+	}
 	if (!A)
 	{
 		if (bStirHand)
@@ -900,6 +1130,19 @@ void ULyudKitchen::TickVessel(float DeltaTime, AHeroCharacter* Hero, APlayerCont
 		if (VesselT >= VesselSettle)
 		{
 			VesselT = -1.f;
+		}
+	}
+	// a second call or the smoke: the lid (the pan) rattles on the ring, dying away; a stir takes over from it
+	if (RattleT >= 0.f && VesselT < 0.f && StirT < 0.f)
+	{
+		RattleT += DeltaTime;
+		const float Fade = FMath::Clamp(1.f - RattleT / RattleSeconds, 0.f, 1.f);
+		A->SetActorLocationAndRotation(VesselAt + FVector(0.f, 0.f, RattleHop * FMath::Abs(FMath::Sin(RattleT * 31.f)) * Fade),
+			FRotator(0.f, VesselYaw + RattleDeg * FMath::Sin(RattleT * 23.f) * Fade, 0.f));
+		if (RattleT >= RattleSeconds)
+		{
+			RattleT = -1.f;
+			A->SetActorLocationAndRotation(VesselAt, FRotator(0.f, VesselYaw, 0.f));
 		}
 	}
 	if (StirT < 0.f)
@@ -933,24 +1176,71 @@ void ULyudKitchen::TickVessel(float DeltaTime, AHeroCharacter* Hero, APlayerCont
 		return;
 	}
 	// the fist over the vessel's middle, toward him, going round in a small circle (the spoon in the pot, the spatula in
-	// the pan), as far as the arm reaches; thumb up, the palm toward his middle, the fingers forward and down
-	const FTransform Frame(FRotator(0.f, PC->GetControlRotation().Yaw, 0.f), Hero->EyeLocation());
+	// the pan), as far as the arm reaches
 	const FVector Toward = (Hero->GetActorLocation() - VesselAt).GetSafeNormal2D();
 	const float Round = StirT * 2.f * PI * 1.6f;
 	const FVector Target = VesselAt + FVector(0.f, 0.f, 11.f) + Toward * 6.f + FVector(FMath::Cos(Round), FMath::Sin(Round), 0.f) * 3.5f;
-	FVector Local = Frame.InverseTransformPosition(Target);
-	if (Local.Size() > ArmCm)
+	Reach->SetOverrideHold(CookHandAt(*Hero, *PC, Target, 0.8f), this, EHeroHoldPriority::Offer);
+}
+
+bool ULyudKitchen::StartLift(AHeroCharacter* Hero, APlayerController* PC)
+{
+	const AStaticMeshActor* A = Vessel.Get();
+	if (!A || !Hero)
 	{
-		Local = Local.GetSafeNormal() * ArmCm;
+		return false;
 	}
-	FHeroHoldPose H;
-	H.Pos = Local;
-	H.FingerDir = FVector(0.8f, 0.f, -0.6f);
-	H.PalmNormal = FVector(0.f, -1.f, 0.f);
-	H.Curl = 0.8f;
-	H.PitchFollow = 0.f;
-	H.BlendTime = 0.2f;
-	Reach->SetOverrideHold(H, this, EHeroHoldPriority::Offer);
+	// whatever the ring was doing (settling, a stir, a rattle) stops: the vessel comes up from where it stands
+	VesselT = -1.f;
+	StirT = -1.f;
+	RattleT = -1.f;
+	LiftT = 0.f;
+	LiftFrom = VesselAt;
+	LiftTo = VesselAt + FVector(0.f, 0.f, LiftUp) + (Hero->GetActorLocation() - VesselAt).GetSafeNormal2D() * LiftToward;
+	const FVector Eye = Hero->EyeLocation();
+	const UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero);
+	bStirHand = Reach && !Hero->IsHandTaken() && !(Reach->HasOverrideHold() && !Reach->OverrideIsFrom(this)) && FVector::Dist2D(Eye, VesselAt) < 140.f;
+	if (PC && FVector::Dist2D(Eye, VesselAt) < 250.f)
+	{
+		const FRotator To = (LiftTo - Eye).Rotation();
+		StirLook.Start(PC, FRotator(FMath::Clamp((float)To.Pitch, -60.f, 5.f), (float)To.Yaw, 0.f), 0.35f);
+	}
+	return true;
+}
+
+void ULyudKitchen::EndLift()
+{
+	if (LiftT < 0.f)
+	{
+		return;
+	}
+	LiftT = -1.f;
+	const FVector At = Vessel.IsValid() ? Vessel->GetActorLocation() : PotAt;
+	if (Vessel.IsValid())
+	{
+		// up and served out: it goes back down onto the ring (TickVessel), the hand on it till it is there; it vanished in the
+		// air in front of him here
+		LowerT = 0.f;
+	}
+	else if (bStirHand)
+	{
+		if (UHeroReachComponent* Reach = UHeroReachComponent::Get(Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0))))
+		{
+			Reach->ClearOverrideHold(this);
+		}
+		bStirHand = false;
+	}
+	// served onto the plate (or the burnt one hissing), and the result told: the dish's beat
+	if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Scape->PlayEffect(bLiftOk ? TEXT("rest_plate") : TEXT("cig_putout"), At, bLiftOk ? 0.6f : 0.9f);
+	}
+	if (!LiftResult.IsEmpty())
+	{
+		Toast(LiftResult);
+	}
+	LiftResult = FText::GetEmpty();
+	TasteIn = TasteText.IsEmpty() ? -1.f : TasteAfter;
 }
 
 void ULyudKitchen::ShowVessel(const FVector& At)
@@ -961,15 +1251,29 @@ void ULyudKitchen::ShowVessel(const FVector& At)
 	{
 		return;
 	}
-	const FString Path = CookVesselPath(LyudKitchen::Recipes()[(size_t)Pot->Recipe].Sound);
-	if (!FPackageName::DoesPackageExist(Path))
-	{
-		return;
-	}
-	UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *(Path + TEXT(".") + FPackageName::GetShortName(Path)));
+	const TCHAR* Path = CookVesselPath(LyudKitchen::Recipes()[(size_t)Pot->Recipe].Sound);
+	const FString ObjectPath = CookVesselObject(Path);
+	// prefetched when the page opened (OpenPage); still on its way (a dish begun the moment the page came up, or from
+	// the dev panel), it is shown by TickVessel once it is in, not loaded here on the spot
+	UStaticMesh* Mesh = FindObject<UStaticMesh>(nullptr, *ObjectPath);
 	if (!Mesh)
 	{
-		return;
+		if (!ULyudPrefetch::Ready(this, ObjectPath))
+		{
+			bVesselWaiting = true;
+			VesselWaitAt = At;
+			return;
+		}
+		// Ready with nothing in memory: the package doesn't exist, or lyud.Prefetch 0 (the old load on the spot, A/B)
+		if (!FPackageName::DoesPackageExist(Path))
+		{
+			return;
+		}
+		Mesh = LoadObject<UStaticMesh>(nullptr, *ObjectPath);
+		if (!Mesh)
+		{
+			return;
+		}
 	}
 	// the stove's top under its point: a flat face from a little over the point down to a little under it (not the floor
 	// under a stove whose point is its middle, not a hood over it); none found, nothing is shown
@@ -1024,30 +1328,54 @@ void ULyudKitchen::HideVessel()
 	Vessel.Reset();
 	VesselT = -1.f;
 	StirT = -1.f;
+	RattleT = -1.f;
+	LiftT = -1.f;
+	LowerT = -1.f;
+	bVesselCold = false;
+	bVesselWaiting = false;
+	if (bStirHand)
+	{
+		// (taken away mid-stir or mid-lift: a load, a new game, the next dish's vessel)
+		if (UHeroReachComponent* Reach = UHeroReachComponent::Get(Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0))))
+		{
+			Reach->ClearOverrideHold(this);
+		}
+		bStirHand = false;
+	}
 }
 
-void ULyudKitchen::TakeOffNow()
+void ULyudKitchen::TakeOffNow(const FText* ResultInstead)
 {
 	const int32 Recipe = Pot->Recipe;
 	const LyudKitchen::FRecipe& R = LyudKitchen::Recipes()[(size_t)Recipe];
 	const FString Name = RecipeName(R).ToString();
 	const LyudKitchen::FResult Out = LyudKitchen::TakeOff(*Pot);
-	HideVessel();
 	PotBackItems.Reset();
 	PotBackSpecies.Reset();
 	PotBackGrams.Reset();
 	SetPrompt(FText::GetEmpty());
-	// off the fire: the dish set down on the plate, or what is left of a burnt one hissing as it is taken off
-	if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+	// off the fire: the vessel lifted toward him first (StartLift), then the plate's knock (or a burnt one's hiss) and the
+	// result line; the dish is in the pocket at once (a save during the lift keeps it)
+	APlayerController* LiftPC = UGameplayStatics::GetPlayerController(this, 0);
+	bLiftOk = Out.bOk;
+	LiftResult = ResultInstead ? *ResultInstead : (Out.bOk
+		? LyudText::Get(FString::Printf(TEXT("ui.cook.result.%d"), FMath::Clamp(Out.Quality, 1, 3)), { FStringFormatArg(Name), FStringFormatArg(Out.Count) })
+		: LyudText::Get(TEXT("ui.cook.result.0")));
+	// and, a moment later, the taste (by how it came out; the lines turn with the dishes cooked)
+	static const int32 Tastes[4] = { 0, 2, 2, 3 };
+	const int32 Q = Out.bOk ? FMath::Clamp(Out.Quality, 1, 3) : 0;
+	TasteText = Q > 0 ? LyudText::Get(FString::Printf(TEXT("ui.cook.taste.%d.%d"), Q, Dishes % Tastes[Q] + 1)) : FText::GetEmpty();
+	TasteIn = -1.f;
+	if (!StartLift(Cast<AHeroCharacter>(LiftPC ? LiftPC->GetPawn() : nullptr), LiftPC))
 	{
-		Scape->PlayEffect(Out.bOk ? TEXT("rest_plate") : TEXT("cig_putout"), PotAt, Out.bOk ? 0.6f : 0.9f);
+		LiftT = 0.f;     // no vessel on the ring: told at once
+		EndLift();
 	}
 	ULyudCityThings* Things = ULyudCityThings::Get(this);
 	ULyudQuests* Quests = ULyudQuests::Get(this);
 	UE_LOG(LogLyudKitchen, Display, TEXT("KITCHEN off the fire: %s quality %d x%d"), *LyudStr::Str(R.Id), Out.Quality, Out.Count);
 	if (!Out.bOk)
 	{
-		Toast(LyudText::Get(TEXT("ui.cook.result.0")));
 		if (Burnt++ == 0 && Quests)
 		{
 			Quests->AddNote(TEXT("cook.diary.burnt"));
@@ -1062,7 +1390,6 @@ void ULyudKitchen::TakeOffNow()
 	{
 		Inv->Add(FName(*LyudStr::Str(Out.Dish)), Out.Count);
 	}
-	Toast(LyudText::Get(FString::Printf(TEXT("ui.cook.result.%d"), FMath::Clamp(Out.Quality, 1, 3)), { FStringFormatArg(Name), FStringFormatArg(Out.Count) }));
 	const int32 AllBits = (1 << static_cast<int32>(LyudKitchen::Recipes().size())) - 1;
 	const bool bWasAll = (CookedBits & AllBits) == AllBits;
 	if (Dishes++ == 0 && Quests)
@@ -1088,7 +1415,9 @@ void ULyudKitchen::TakeOffNow()
 		{
 			Garden->OwnJam(LyudKitchen::JamQuality(PotBerries, Out.Quality));
 		}
-		Toast(LyudText::Get(TEXT("ui.cook.jam_jar")));
+		// (said after the taste would be: the jar's own line instead)
+		TasteText = LyudText::Get(TEXT("ui.cook.jam_jar"));
+		TasteIn = LiftT >= 0.f ? -1.f : TasteAfter;
 	}
 	// a dish after the first is "more" too, told first: the quest's stage "three" counts those, its stage "first" the plain
 	// "dish" (one event for both stages would let the first dish skip a stage)
@@ -1098,6 +1427,8 @@ void ULyudKitchen::TakeOffNow()
 	}
 	ULyudQuests::Notify(this, TEXT("cook"), TEXT("dish"));
 	ULyudQuests::Notify(this, TEXT("cook"), LyudStr::Str(R.Id));
+	// the diary's line of a day he cooked, by the dish's own name (tools/daylog/content.py, topic "cook")
+	ULyudQuests::Notify(this, TEXT("cooked"), LyudStr::Str(Out.Dish));
 	// a recipe the town taught him (quest "kitchen_recipes": cook what people showed him)
 	if (!R.Learn.empty())
 	{

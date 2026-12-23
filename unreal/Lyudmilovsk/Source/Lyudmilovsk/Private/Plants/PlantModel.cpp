@@ -643,3 +643,80 @@ void FPlantSkeleton::Evaluate(float Age, const FPlantSeason& Season, FInstances&
 		}
 	}
 }
+
+float PlantModel::FarSpreadDays(const FPlantSpecies& S)
+{
+	// a wood's trees of one kind turn over two to three weeks (sun, soil, the tree's age), more than one tree's seed gives
+	return FMath::Max(7.f, 1.5f * S.PhenologyJitter);
+}
+
+PlantModel::FFarColours PlantModel::FarColours(const FPlantSpecies& S, uint32 Seed, float Day, float BakeDay)
+{
+	FFarColours Out;
+	const FPlantSeason Now = Season(S, Seed, Day);
+	const float Spread = FarSpreadDays(S);
+	const FPlantSeason Behind = Season(S, Seed, Day - Spread), Ahead = Season(S, Seed, Day + Spread);
+	auto Crown = [](const FPlantSeason& Sn) -> FLinearColor
+	{
+		// the leaves still on the tree, by bucket (the first to turn are the first to fall)
+		float On = 0.f;
+		FLinearColor C = FLinearColor::Black;
+		for (int32 K = 0; K < FPlantSeason::NumBuckets; K++)
+		{
+			const float W = 1.f - Sn.Fallen[K];
+			On += W;
+			C += Sn.Colour[K] * W;
+		}
+		return On > 1e-3f ? C / On : Sn.Colour[FPlantSeason::NumBuckets - 1];
+	};
+	auto Left = [](const FPlantSeason& Sn) -> float
+	{
+		float On = 0.f;
+		for (int32 K = 0; K < FPlantSeason::NumBuckets; K++) On += 1.f - Sn.Fallen[K];
+		return On / FPlantSeason::NumBuckets;
+	};
+	Out.Crown = Crown(Now);
+	Out.Early = Crown(Behind);
+	Out.Late = Crown(Ahead);
+	Out.Twig = S.Bark.TwigColour;
+	Out.Snow = Now.Snow;
+	// in bloom, the crown and twigs seen from afar take on the colour of the flowers (the real ones are on the nearest LODs only)
+	if (S.Blossom.Form != EPlantBlossomForm::None && Now.Bloom > 0.f)
+	{
+		const float Mix = S.Blossom.FarTint * Now.Bloom;
+		const float CrownMix = Mix * 0.8f * Now.BloomOpen;
+		Out.Crown = FMath::Lerp(Out.Crown, Now.BloomLook, CrownMix);
+		Out.Early = FMath::Lerp(Out.Early, Now.BloomLook, CrownMix);
+		Out.Late = FMath::Lerp(Out.Late, Now.BloomLook, CrownMix);
+		Out.Twig = FMath::Lerp(Out.Twig, Now.BloomLook, FMath::Min(1.f, Mix * 1.6f));
+		Out.BloomTint = Now.BloomTint;
+		Out.bBloom = true;
+	}
+	// hue variety between trees: a little in summer (yellower and bluer greens), more as they turn (lemon to orange)
+	const float Turn = S.bEvergreen ? 0.f : SmoothStep(S.ColourStartDay, S.ColourFullDay, Day);
+	Out.Variety = 0.22f + 0.4f * Turn;
+	// the cards were baked with the leaves of BakeDay: as the fall goes on, as many of them let go again, so a far wood
+	// thins day by day and not in a step at the next rebake (nothing comes back before then: the spring waits for it)
+	if (!S.bEvergreen)
+	{
+		const float BakedLeft = Left(Season(S, Seed, BakeDay));
+		Out.Thin = BakedLeft > 0.02f ? FMath::Clamp(1.f - Left(Now) / BakedLeft, 0.f, 1.f) : 0.f;
+	}
+	return Out;
+}
+
+float PlantModel::GrassDryPatch(float X, float Y)
+{
+	auto Layer = [](float Px, float Py, float CellCm, uint32 Key) -> float
+	{
+		const float Gx = Px / CellCm, Gy = Py / CellCm;
+		const int32 Ix = FMath::FloorToInt(Gx), Iy = FMath::FloorToInt(Gy);
+		const float Fx = SmoothStep(0.f, 1.f, Gx - Ix), Fy = SmoothStep(0.f, 1.f, Gy - Iy);
+		const float H00 = Hash01(Key, (uint32)Ix, (uint32)Iy), H10 = Hash01(Key, (uint32)(Ix + 1), (uint32)Iy);
+		const float H01 = Hash01(Key, (uint32)Ix, (uint32)(Iy + 1)), H11 = Hash01(Key, (uint32)(Ix + 1), (uint32)(Iy + 1));
+		return FMath::Lerp(FMath::Lerp(H00, H10, Fx), FMath::Lerp(H01, H11, Fx), Fy);
+	};
+	const float N = 0.65f * Layer(X, Y, 900.f, 0xD12Eu) + 0.35f * Layer(X, Y, 300.f, 0xD12Fu);
+	// stretched from the noise's bunched middle toward 0..1
+	return FMath::Clamp((N - 0.5f) * 1.9f + 0.5f, 0.f, 1.f);
+}

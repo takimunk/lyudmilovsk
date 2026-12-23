@@ -411,10 +411,17 @@ the day, the uses), so citysim decides every rule. Three types:
   hero's end hits it back (a press in the first 40% of a flight is ignored; early or late loses the point). After each hit
   the window narrows (`shrink`) and the ball quickens (`pace`). Against a regular: first to `need` points; he returns with
   `0.55 + 0.4·skill − 0.05·hits` (0.25..0.96). Alone: `need` hits in a row wins, half of it a draw.
-* `duel` (chess, checkers, dominoes): `rounds` turns; keys 1/2/3 pick one of three `moves`, each beating the next
-  (`1 > 2 > 3 > 1`, the winner scores its `power`). The opponent leans to a move by his style (`bold` the first, `careful`
+* `duel` (chess, checkers, dominoes): `rounds` turns; keys 1/2/3 pick one of three `moves`, each beating the one before
+  it (`MoveBeats`: `1 > 3 > 2 > 1`, the winner scores its `power`). The opponent leans to a move by his style (`bold` the first, `careful`
   the second, `tricky` the third, `steady` none) and gives a tell (`tell`, `{0}` his name) that is honest with probability
-  `0.9 − 0.5·skill` (a tricky one 0.15 less; 0.35..0.85): reading it wins most games, guessing about a third.
+  `0.9 − 0.5·skill` (a tricky one 0.15 less; 0.35..0.85): reading it wins most games, guessing about a third. After a turn
+  the hero won, the regular expects the same move again and plays its counter with probability `0.4 + 0.4·skill`
+  (`DuelAdaptBase`, `DuelAdaptSkill`; the tell still betrays it), so pressing the same key every turn wins no more than
+  guessing (44 % of games on the town's tables, reading the tells 72 %). The panel says the opponent is thinking through the
+  pause after a turn and shows the tell when it ends; it spells out the cycle (`city.game.cycle`) on the first two games of an
+  act and whenever two turns in a row are lost, says `city.game.decider` when it is level before the last turn, and a
+  regular beaten before (their `collect` stamp) greets him with `city.game.rematch.1..3`. A lost or drawn duel ends on its
+  `hit` sound, softer; a win on its `end` sound.
 
 | game field | meaning |
 |---|---|
@@ -631,8 +638,33 @@ line says how it feels by the weather and the hour (`city.window.<open|shut>.<ra
 (`ULyudSoundscapeSubsystem::SetOpenAir`): its indoor/outdoor mix leans toward the outside by up to 0.35 (the wind, the
 sea, the rain and the birds come in less muffled, the room tone goes quieter), never far enough to change the music's mood.
 The windows shut behind him when he walks into another plot or starts over (`FModel::ShutWindows`, like the switches'
-lamps); not saved. The windows are not drawn open (no moving sash yet). Developer mode: `interiors.window_nearest`.
+lamps); not saved. Where the window has a sash (below) it is drawn open too. Developer mode: `interiors.window_nearest`.
 Checked in citysim ("small things that answer a touch").
+
+### Doors, drawers and sashes that move
+
+A wardrobe's two leaves, a kitchen cupboard's door, an inner window's casement or vent (and the round house's hex sashes),
+a capsule bed's drawer move when the hero uses them. Blender (`blender/city/moving_parts.py`, called from `_homekit.py`'s
+`wardrobe_thing`, `cupboard_thing`, `window_latch`, `twin_cylinder_house.py`, `capsule_tower.py`) cuts each moving piece out
+of the building's detail mesh, leaves an inside behind it (the wardrobe's coats on their rail and a shelf, the cupboard's jars
+and a pan, the drawer's blanket, the sky behind the casement; the hidden collision core is cut back to the back and sides)
+and exports the piece once per shape as `blender/export/city/parts/<type>.glb` (`<type>` = kind + hash of the geometry, pivot
+at the hinge or the slide's start). The building json lists them (`"parts"`, `"part_types"`) and `tools/city/interiors.py`
+puts them on their things in `interiors.json`: `"parts": [{"type", "ue" (cm, world), "yaw", "swing"|"tilt" (degrees) |
+"slide" (cm), "grip" (cm, world)}]`. `unreal/scripts/import_city.py import` brings them in as `/Game/City/Parts/SM_CityPart_<type>`
+with the buildings (always together: a building's detail without its leaves needs the parts, and the other way round).
+
+In the game `ULyudCityParts` (`Private/City/LyudCityParts.cpp`) makes a plot's parts only while the hero is within 25 m (gone
+past 35 m): plain movable static mesh components, no navigation, out of Lumen and the distance fields, the interior draw
+distance; a leaf, door or drawer blocks the pawn only, a sash nothing. Every tenth of a second it asks the thing
+(`ULyudCityThings::IsThingOpen`): a window is open while it is open this visit (`FModel::ToggleWindow`, shut behind him as he
+leaves), a wardrobe, cupboard or drawer while its page is up. Then the part eases there in about half a second (0.5 s a leaf,
+0.55 s a sash, 0.42 s a drawer, shorter from half way; opening waits 0.12 s for the hand, which `TouchThing` sends to the
+part's grip). It ticks only while one moves. A leaf, door or drawer knocks softly shut (`sail_bump_wood`); the opening
+sounds are the acts' own (the wardrobe's creak, the cupboard's doors, the window's latch). Nothing is saved; the
+townsfolk don't run acts, so they move nothing. Console `lyud.City.Parts.Report`, `lyud.City.Parts.Open 1|0|-1`; developer
+mode `interiors.parts_open`. Citysim "doors, drawers and sashes that move". The motor ship's cabins have no parts yet (their
+own builder).
 
 ### Things to open and pick up
 
@@ -940,6 +972,21 @@ from the trails, the routed tracks and the beach (a 2 m flood over `world_map.he
 four houses were named nowhere (P-SERPENTINE, P-T2H1, P-T3H1, P-UNITE): the town notice board's own lines
 `city.look.lost.6..9` (`strings/boards.json`, `tools/paper/paper.py` BOARDS) now point to each.
 
+### After a quest
+
+A finished quest leaves a trace at its place: the `"after"` section of a content file, `{"<quest id>": [{"act": "<act id>"
+| "topic": "<staff topic id>", "k": "<line key>", "once": true?}]}`, puts each line at the end of that act's (or staff
+topic's) lines with the condition `"quest": "<quest id>.done"` (`interiors.py` `apply_after`): the aquarium shows two fish
+once the Head Doctor has a friend, the notice board a thank-you, the cashier's answer remembers who brought the news. The act
+must show its lines (no game, procedure, reading view or screen) and should be the quest place's own (an act on things in
+other buildings would show the line there too); the line takes its turn in the act's rotation like any other (`"once"`: shown
+once per thing, else for good). `"hide": [<line keys of that act>]` makes the lines the quest proved untrue (the clock
+that stood still, the empty saucer) wait for `"quest": "!<quest id>.done"`, and `"show": [<line keys>]` makes the lines of a running story that the
+quest settles (the sandal back with its owner, the second fish in the tank) wait for `"quest": "<quest id>.done"` instead of
+their day of the calendar (their `after`/`before` are dropped): the town answers what the hero did, not the date. An entry
+may be `show`/`hide` only, without a line of its own. The quests' traces are in `x_quest_after.json` (words in `strings/x_quest_after.json`);
+`--check` fails on an unknown act, topic, quest or string.
+
 ### Staff talk
 
 At a counter whose act (or thing) has `topics` and whose staff is on shift, E opens a chooser on the page instead of the
@@ -999,6 +1046,7 @@ loaded once when the file is adopted (`LoadObject`, a handful).
 ```
 "tones":   {"<id>": {"loop": "<sound id>", "volume": 0..1, "shots": ["<sound id>"], "every": [min, max] s (12..30, 2..600),
                      "shot_volume": 0..1, "closed": "<tone id>", "weather": {"<weather word>": "<tone id>"},
+                     "night": "<tone id>", "night_hours": [from, to] (23, 7),
                      "windows": 0..1, "floor": "wood" | "tile" | "lino" | "carpet", "about": "..."}}
 "tone_by": {"<plot id>" | "unit:<variant>" | "<building type>" | "<plot kind>": "<tone id>"}     (first match in that order)
 "sound_alias": {"<id an act uses>": "<soundscape id>"}                                           (page_turn -> diary_page ...)
@@ -1008,7 +1056,9 @@ loaded once when the file is adopted (`LoadObject`, a handful).
 while one plays, and wins by itself once its own asset is imported (the stand-ins and what is still silent:
 docs/sound_backlog.md, `tools/city/silent_sounds_audit.py`).
 
-`weather` and `windows` (docs/indoor_weather.md): while open and a weather word holds, that tone plays instead (a full cafe
+`night` (docs/audits/sound_places_1222.md): between `night_hours` (23..7 by default) that tone plays instead, before
+the weather's (a block of flats: the neighbour's radio off, only a fridge, `flat_night`). `weather` and `windows`
+(docs/indoor_weather.md): while open and a weather word holds, that tone plays instead (a full cafe
 in the rain, the keeper's radio in the lighthouse); `windows` is how much of the rain on the glass is heard inside
 (`ULyudSoundscapeSubsystem::SetNearWindows`, set with each tone, 0 outside). `floor` is what the hero's steps sound on in
 the room and how it rings (`SetIndoorFloor`: boards, tiles or stone, linoleum, carpet; docs/sound.md "Indoors"); a room

@@ -15,6 +15,9 @@ doorways through the shared walls. A free-form concrete canopy on four slim colu
 Walls are boxes (closed, no open ends); the floors are CT_Floor slabs; furniture goes to B.detail, counters and tables
 into the shell. Windows: public cards only (kind public), no flats. Lamps: 14 pendants hang from the vaults.
 Second pass: sound desk, spotlight bar, backstage, gallery lights, guest book, pennants, mirror ball.
+r4 pass (_leap): the main hall as the town's grand evening room (parquet, dado, frieze at the springing line, sconces,
+sputniks, proscenium drapes and pelmet, footlights, the town's arms and banners), foyer and dance room dressed to match;
+lamps: six sputniks over the stalls, the stage pair, footlights, the bar's dome (moved from the dance room).
 Spots: 60 "seat" in the hall, "work" on stage / bar / kitchen, "stand", "table" + "seat" in the dance room, "counter".
 Entrances: "main" (street, double leaves), "staff" (service).
 Open hours: 9..23 (HOURS in unreal/scripts/import_city.py; the caretaker starts at 9).
@@ -30,6 +33,7 @@ from _surrounds import add_surrounds
 from furn_int2 import Furn
 import interior_kit as kit
 import dress_kit as dk
+import _culturekit as ck
 
 INFO = {
     "name_ru": "Дом собраний «Своды»", "name_en": "Shell Chapel Hall",
@@ -339,7 +343,7 @@ def hall_b(B, F):
                 B.spot("seat_%d" % n, "seat", (x, y, 0.0), 180.0)
                 xs.append(x)
             T("row_%d_%s" % (r + 1, "w" if side < 0 else "e"), "seat", (sum(xs) / 5, y, 0.45), 180.0, height=0.45)
-    F.rug(xc - 0.7, xc + 0.7, 4.2, 17.4, mat="CT_PlasterRed")
+    F.rug(xc - 0.7, xc + 0.7, 4.2, 13.25, mat="CT_PlasterRed")     # r4: stops where the parquet starts
     # ---- stage
     zs = 1.0
     sx0, sx1, sy0, sy1 = v["cl"], v["cr"], 18.6, v["yb"] - 0.3
@@ -362,10 +366,7 @@ def hall_b(B, F):
     box(d, "CT_Frame", xc - 4.26, xc + 4.26, yb - 0.02, yb, zs + 0.4 + 8 * cs, zs + 0.46 + 8 * cs)
     for xx in (xc - 4.26, xc + 4.2):
         box(d, "CT_Frame", xx, xx + 0.06, yb - 0.02, yb, zs + 0.34, zs + 0.46 + 8 * cs)
-    for sgn in (-1, 1):                                    # curtains
-        for i in range(4):
-            xx = xc + sgn * (4.9 + 0.22 * i) if sgn > 0 else xc - (4.9 + 0.22 * i) - 0.2
-            box(d, "CT_PlasterRed" if i % 2 else "CT_SteelRed", xx, xx + 0.2, yb - 0.3 + 0.2, yb - 0.02, zs, 5.2)
+    # (r4: the box curtains here became the soft back drapes of _leap)
     # grand piano (the pianist sits at its -x side, seen from the side by the audience), a stool, music
     gp = kit.grand_piano(B, xc + 3.0, 21.5, zs, 270.0)
     sx_, sy_, sz_ = gp["seats"][0][:3] if gp.get("seats") else (xc + 1.6, 21.5, zs)
@@ -398,7 +399,7 @@ def hall_b(B, F):
         k = 1 if xx < xc else 2
         B.spot("lobby_bench_%d" % k, "bench", (xx, 4.2, 0.0), 180.0)
         T("lobby_bench_%d" % k, "seat", (xx, 4.2, 0.45), 180.0, height=0.45)
-    kit.plant(B, v["cl"] + 0.6, 3.7, kind="palm", pot="CT_TileWhite", h=1.8)
+    kit.plant(B, v["cl"] + 0.65, 4.05, kind="palm", pot="CT_TileWhite", h=1.4)
     kit.plant(B, v["cr"] - 0.6, 4.1, kind="ficus", pot="CT_TileWhite", h=1.8)
     B.spot("lobby_stand_1", "stand", (xc - 1.6, 5.4, 0.0), 0.0)
     B.spot("lobby_stand_2", "stand", (xc + 1.6, 5.6, 0.0), 0.0)
@@ -410,19 +411,24 @@ def hall_b(B, F):
     kit.plant(B, v["cl"] + 0.5, 17.4, kind="fern", pot="CT_PlasterRed", h=1.5)
     # side walls: tile panels and posters between the doorways, a clock
     for yy, nm in ((10.2, "tile_3"), (12.9, "tile_6")):
-        kit.mosaic_panel(B, v["cl"], yy, yaw=90.0, name=nm, w=1.0, h=1.0, zc=1.9)
-    kit.poster(B, v["cl"], 11.55, yaw=90.0, name="poster_cons_2", w=0.7, zc=1.8)
+        kit.mosaic_panel(B, v["cl"], yy, yaw=90.0, name=nm, w=0.85, h=0.85, zc=1.47)      # r4: under the frieze
+    kit.poster(B, v["cl"], 11.55, yaw=90.0, name="poster_cons_2", w=0.6, zc=1.45)
     for yy, nm in ((13.0, "tile_1"), (15.0, "tile_8")):
-        kit.mosaic_panel(B, v["cr"], yy, yaw=270.0, name=nm, w=1.0, h=1.0, zc=1.9)
-    kit.poster(B, v["cr"], 14.0, yaw=270.0, name="poster_cons_3", w=0.7, zc=1.8)
+        kit.mosaic_panel(B, v["cr"], yy, yaw=270.0, name=nm, w=0.85, h=0.85, zc=1.47)
+    kit.poster(B, v["cr"], 14.0, yaw=270.0, name="poster_cons_3", w=0.6, zc=1.45)
     kit.wall_clock(B, v["cr"], 7.0, yaw=270.0, zc=2.6, r=0.25)
     kit.fire_extinguisher(B, v["cr"], 8.4, yaw=270.0)
     kit.mosaic_panel(B, v["cl"], 6.0, yaw=90.0, name="tile_5", w=0.9, h=0.9, zc=1.8) if False else None
     F.border(v["cl"], v["cr"], 3.1 + 0.3, v["yb"] - 0.3, w=0.35, mat="CT_ConcreteDark")
     # lamps hanging from the vault
-    for y in (8.0, 12.0, 16.0, 21.0):
+    # r4: three pairs of brass sputniks low over the stalls (pools, darker edges), the stage pair brighter and warmer
+    for y in (8.0, 12.0, 16.0):
         for s in (-1, 1):
-            hang(F, v, xc + s * 2.7, y, 2.4, lumens=1500, radius=9.0)
+            xx = xc + s * 2.7
+            ck.sputnik(B, xx, y, sof_z(v, xx), drop=sof_z(v, xx) - 4.7, arms=14, r=0.7, light=True, lumens=700,
+                       colour="#FFCF98", radius=6.0, seed=int(y) + s)
+    for s in (-1, 1):
+        hang(F, v, xc + s * 2.7, 21.0, 2.4, lumens=2000, radius=8.5)
 
 
 def hall_a(B, F):
@@ -482,8 +488,9 @@ def hall_a(B, F):
     kit.plant(B, -16.0, 17.6, kind="fern", pot="CT_PlasterYellow", h=1.3)
     B.spot("foyer_stand_1", "stand", (-13.2, 12.6, 0.0), 90.0)
     B.spot("foyer_stand_2", "stand", (-12.2, 9.4, 0.0), 0.0)
-    for xx in (-14.2, -12.4):
-        hang(F, v, xx, 12.0, 1.4, lumens=700, radius=6.5)
+    for xx in (-14.2, -12.4):      # r4: brass-rimmed saucers in place of the bare globes (the same two lamps)
+        ck.pendant_saucer(B, xx, 12.0, sof_z(v, xx) + 0.05, drop=1.45, style="saucer", mat="CT_SteelWhite", light=True,
+                          lumens=700, colour=WARM, radius=6.5)
     F.border(v["cl"], v["cr"], v["ym"] + 0.25, v["yb"] - 0.3, w=0.3, mat="CT_ConcreteDark")
 
 
@@ -537,8 +544,8 @@ def hall_c(B, F):
     kit.stool(B, 8.3, yn - 0.95, yaw=0.0, h=0.5)
     T("dance_piano_stool", "seat", (8.3, yn - 0.95, 0.5), 180.0, height=0.5)
     T("dance_piano", "play", (8.3, yn - 0.4, 1.0), 0.0, what="piano")
-    kit.plant(B, 10.0, 18.6, kind="palm", pot="CT_PlasterRed", h=1.8)
-    kit.plant(B, 2.85, 18.7, kind="ficus", pot="CT_TileWhite", h=1.8)
+    kit.plant(B, 9.8, 18.3, kind="palm", pot="CT_PlasterRed", h=1.6)
+    kit.plant(B, 2.95, 18.5, kind="ficus", pot="CT_TileWhite", h=1.8)
     # dance mirrors on the west wall between the doorways; banner and pictures on the east wall
     kit.mirror(B, cl, 13.2, yaw=90.0, zc=1.5, w=1.0, h=1.5)
     kit.mirror(B, cl, 14.8, yaw=90.0, zc=1.5, w=1.0, h=1.5)
@@ -547,8 +554,8 @@ def hall_c(B, F):
     kit.poster(B, cr, 16.5, yaw=270.0, name="poster_cons_4", w=0.7, zc=1.8)
     kit.wall_clock(B, cr, 13.0, yaw=270.0, zc=2.6, r=0.22)
     kit.rug(B, 7.6, 12.6, w=0.01, d=0.01, name="rug") if False else None
-    for y in (7.5, 12.5, 17.0):
-        hang(F, v, 6.0, y, 1.8, lumens=1000, radius=7.5)
+    for y in (12.5, 17.0):          # r4: the third pendant (y 7.5) now hangs over the bar (_leap)
+        hang(F, v, 6.0, y, 1.8, lumens=850, radius=7.0)
     F.border(v["cl"], v["cr"], v["ym"] + 0.25, v["yb"] - 0.3, w=0.3, mat="CT_ConcreteDark")
 
 
@@ -784,7 +791,7 @@ def deepen(B, F):
     # ---- the lobby: the weekly programme of the evenings, a pennant over the doors
     kit.notice_stand(B, xc + 2.1, 4.95, yaw=0.0, w=1.2, h=0.85, front="notice_0", back="poster_cons_4", seed=2)
     T("programme_wall", "board", (xc + 2.1, 4.95, 1.4), 0.0, topic="programme")
-    kit.banner(B, cr, 3.6, yaw=270.0, name="poster_sun_2", w=0.75, zc=2.4)
+    kit.banner(B, cr, 3.75, yaw=270.0, name="poster_sun_2", w=0.6, zc=2.05)   # under the vault's foot
     kit.notice_board(B, cr, 6.45, yaw=270.0, w=0.55, zc=1.45, seed=12)
     T("rehearsal_board", "board", (cr - 0.2, 6.45, 1.45), 270.0, topic="rehearsal")
     # ---- the foyer: exhibition lights and plaques, a case, a statue, the guest book
@@ -820,14 +827,14 @@ def deepen(B, F):
     kit.menu_board(B, C["cr"], 5.9, yaw=270.0, name="menu", w=0.7, zc=1.7, seed=7)
     T("bar_chalk", "board", (C["cr"] - 0.2, 5.9, 1.7), 270.0, topic="bar_chalk")
     bs = kit._P(B, C["cr"], 8.1, 0.0, 270.0, "back_shelf")
-    bs.kind = "prop"
+    bs.kind = "wall"          # boards on brackets on the wall (was "prop": the audit took it for floating)
     for zt_ in (1.75, 2.1):
-        bs.box("CT_WoodLight", -1.3, 1.3, -0.2, 0.0, zt_ - 0.025, zt_, f="xXyYZz")
+        bs.box("CT_WoodLight", -1.3, 1.3, -0.12, 0.0, zt_ - 0.025, zt_, f="xXyYZz")
         for bx in (-1.2, 0.0, 1.2):
-            bs.box("CT_Steel", bx - 0.015, bx + 0.015, -0.18, 0.0, zt_ - 0.14, zt_ - 0.025, f="xXyZ")
+            bs.box("CT_Steel", bx - 0.015, bx + 0.015, -0.1, 0.0, zt_ - 0.14, zt_ - 0.025, f="xXyZ")
     bs.done()
     for zt_, sd in ((1.75, 8), (2.1, 9)):
-        kit.bottles(B, C["cr"] - 0.12, 7.4 + 0.4 * (sd - 8), zt_, 0.0, n=3, seed=sd)
+        kit.bottles(B, C["cr"] - 0.065, 7.4 + 0.4 * (sd - 8), zt_, 0.0, n=3, seed=sd)
     # ---- the kitchen: pots on a rail, a samovar and a radio on the staff table
     D = VAULTS[3]
     yn = D["yb"] - 0.3
@@ -1048,6 +1055,8 @@ def build(B):
     hall_d(B, F)
     deepen(B, F)
     deepen2(B, F)
+    _polish(B)
+    _leap(B)
     _dress(B)
     if os.environ.get("KITCHECK"):
         print("KITCHECK", kit.check(B))
@@ -1055,6 +1064,115 @@ def build(B):
     B.height = max(v["Hr"] for v in VAULTS) + ZW
     add_surrounds(B, bounds=(-16.9, 16.9, 0.35, 3.0), entrances=["main"], kinds=("street",), seed=3, max_lamps=3, hedges=False)
     B.note("4 parabolic vaults; hall B with stage, C dance room + bar, A foyer, D kitchen")
+
+
+def _polish(B):
+    """Looks-only pass (interiors 12/22): the kitchen gets its tiles and its working clutter (a blue tile dado with a
+    white rail, a rubber runner along the run, the pot rail by the cooker, a spice shelf, the tear-off calendar, a tea
+    towel over the oven rail, a jar of spoons, a pail and a broom by the staff door) and a lamp over the staff table;
+    an umbrella bin by the main doors. No things or spots: the kitchen's things and spots all stay where they were."""
+    d = B.detail
+    D = VAULTS[3]
+    cl, cr = D["cl"], D["cr"]
+    yi = D["yb"] - 0.3                         # inner face of the kitchen's back wall
+    ys = 8.3                                   # by the street-end infill
+    tile = dict(mat="CT_Tile", rail="CT_TileWhite", pitch=50.0, skirting="CT_ConcreteDark")
+    ck.floor_rect(d, "CT_Rubber", 11.55, 15.0, 14.95, 15.38, 0.006)         # the cooks' rubber runner along the run
+    ck.wainscot(d, (cl, yi), (cl, ys), 0.0, h=1.5, gaps=((yi - 12.5, yi - 10.0),), **tile)        # west, door to C
+    ck.wainscot(d, (cr, yi), (cl, yi), 0.0, h=1.5, **tile)                                       # back, behind the run
+    ck.wainscot(d, (cr, ys), (cr, yi), 0.0, h=0.85, gaps=((12.0 - ys, 13.3 - ys),), **tile)      # east: under the sills
+    ck.pot_rail(B, cl, 14.65, yaw=90.0, zc=1.9, w=1.3, n=5, seed=4)
+    kit.wall_shelf(B, cl, 9.0, yaw=90.0, w=1.0, zt=1.8, props=True, seed=4)
+    ck.wall_calendar(B, 15.6, yi, yaw=0.0, zc=1.9, head="CT_PlasterBlue")
+    ck.tea_towel(B, 14.05, 15.38, 0.685, 0.0)
+    ck.utensil_jar(B, 13.62, 15.72, 0.9, 0.0)
+    ck.bucket(B, 16.3, 13.75, 0.0, 30.0)
+    ck.broom(B, 16.33, 14.05, 0.0, 270.0)
+    ck.pendant_saucer(B, 15.6, 10.2, sof_z(D, 15.6), drop=1.0, style="dome", mat="CT_PlasterGreen", light=True,
+                      lumens=520, colour="#FFD2A0", radius=5.0)
+    ck.umbrella_bin(B, -5.5, 3.62, 0.0, 0.0, n=3, seed=2)
+
+
+def _leap(B):
+    """r4 'grand evening room' pass (looks only: no thing or spot moves, every new floor piece keeps 0.22 m off the
+    stored townsfolk ways). Main hall: a board floor under the stalls and a herringbone dance parquet with a brass-lined
+    border before the stage, oak dado panelling and a mosaic frieze at the springing line on both side walls, brass
+    tulip sconces, a proscenium of soft red drapes under a swagged pelmet, a footlight strip on the stage lip (its own
+    warm lamp), soft back drapes framing the tile backdrop, the town's arms between two long banners over the stage.
+    Foyer: panelled dado, a rug under the sofa group, a round rug in the coffee corner, the bills column. Dance room: the
+    bar made a warm island (a panelled back bar, a board floor in front, three red domes over the counter, the room's
+    first pendant moved there), cloths and flowers on the tables, a border round the tiled floor, dado and a frieze."""
+    d = B.detail
+    A, Bv, C = VAULTS[0], VAULTS[1], VAULTS[2]
+    xc, cl, cr = Bv["xc"], Bv["cl"], Bv["cr"]
+    zs = 1.0
+    oak = dict(mat="CT_Wood", rail="CT_WoodLight", skirting="CT_ConcreteDark")
+    # ---------------------------------------------------------------- main hall: floors
+    ck.terrazzo_field(d, (cl + 0.35, cr - 0.35, 3.75, 7.25), 0.002, cell="tile_7", tile=1.1)          # the lobby
+    ck.floor_rect(d, "CT_Brass", cl + 0.35, cr - 0.35, 7.22, 7.28, 0.008)
+    ck.plank_floor(d, (cl + 0.35, cr - 0.35, 7.25, 13.1), 0.006, w=0.18, seed=11)
+    ck.parquet_herringbone(d, (cl + 0.35, cr - 0.35, 13.1, 18.58), 0.006, bl=0.48, bw=0.096, bb=0.16,
+                           mats=("CT_Wood", "CT_Wood", "CT_WoodLight"), border="CT_Wood", seed=4)
+    ck.flat_frame(d, "CT_Brass", (cl + 0.49, cr - 0.49, 13.24, 18.44), 0.009, 0.025)
+    ck.floor_rect(d, "CT_ConcreteDark", cl + 0.35, cr - 0.35, 13.07, 13.13, 0.008)
+    # ---------------------------------------------------------------- main hall: walls (dado, frieze at the springing line, sconces)
+    ck.wainscot(d, (cl, 18.55), (cl, 3.75), 0.0, h=0.95, pitch=0.85, gaps=((3.0, 5.1), (9.5, 11.6)), **oak)
+    ck.wainscot(d, (cr, 3.75), (cr, 18.55), 0.0, h=0.95, pitch=0.85, gaps=((4.35, 4.95), (5.2, 8.3), (12.2, 14.3)), **oak)
+    ck.frieze(d, (cl, 18.55), (cl, 7.3), 1.98, 2.38, seed=3, gaps=((3.0, 5.1), (9.5, 11.3)))
+    ck.frieze(d, (cr, 7.3), (cr, 18.55), 1.98, 2.38, seed=8, gaps=((1.65, 4.75), (8.65, 10.75)))
+    for yy in (9.35, 16.3, 18.25):
+        ck.sconce(B, cl, yy, 0.0, 90.0, zc=1.55, kind="tulip")
+    for yy in (7.7, 12.3, 15.7):
+        ck.sconce(B, cr, yy, 0.0, 270.0, zc=1.55, kind="tulip")
+    # ---------------------------------------------------------------- main hall: the stage dressed
+    ck.pelmet(B, xc, 18.70, 0.0, 0.0, w=9.8, zt=5.0, h=0.55, swags=7, dip=0.4, mat="CT_SteelRed")
+    ck.soft_curtains(B, xc, 18.72, zs, 0.0, w=8.8, h=3.4, open_=0.77, mat="CT_SteelRed", tie=0.42, pleat=0.16, depth=1.4)
+    ck.footlights(B, xc, 18.66, zs, 0.0, w=6.4, n=11)
+    B.lamp((xc, 18.95, zs + 0.3), lumens=650, colour="#FFC88C", radius=5.0, fixture=False)          # new lamp 1 of 2
+    yr = Bv["yb"] - 0.3 - 0.02
+    ck.soft_curtains(B, xc, yr, zs, 0.0, w=9.56, h=3.85, open_=0.795, mat="CT_SteelRed", tie=0.5, pleat=0.17, depth=1.3)
+    ck.crest(B, xc, yr, 0.0, 0.0, zc=8.0, r=0.85, s=1.75)
+    for sg in (-1, 1):
+        ck.wall_banner(B, xc + sg * 2.9, yr, 0.0, 0.0, ztop=9.6, w=1.0, h=3.2, mat="CT_SteelRed")
+    for k, yy in enumerate((10.0, 14.2)):       # festival banners hung from the vault down the hall's sides
+        for sg in (-1, 1):
+            bx = xc + sg * 4.75
+            ck.wall_banner(B, bx, yy, 0.0, 90.0 if sg < 0 else 270.0, ztop=5.6, w=0.85, h=2.2,
+                           mat="CT_SteelRed", cords=sof_z(Bv, bx) + 0.05)
+    # ---------------------------------------------------------------- foyer
+    ck.wainscot(d, (A["cl"], A["yb"] - 0.3), (A["cl"], A["ym"] + 0.25), 0.0, h=0.85, pitch=0.8, **oak)
+    ck.wainscot(d, (A["cr"], A["ym"] + 0.25), (A["cr"], A["yb"] - 0.3), 0.0, h=0.85, pitch=0.8,
+                gaps=((1.2, 3.3), (7.7, 9.8)), **oak)
+    ck.wainscot(d, (A["cr"], A["yb"] - 0.3), (A["cl"], A["yb"] - 0.3), 0.0, h=0.85, pitch=0.8, **oak)
+    ck.terrazzo_field(d, (A["cl"] + 0.3, A["cr"] - 0.3, A["ym"] + 0.55, A["yb"] - 0.6), 0.002, cell="tile_7", tile=1.05)
+    kit.rug(B, -13.3, 7.35, w=1.9, d=2.9, yaw=90.0, name="rug_4")
+    kit.rug(B, -14.45, 15.35, w=2.1, name="rug_round_1", round=True)
+    ck.poster_column(B, *_COLUMN, cells=("cinema_0", "cinema_2", "cinema_4", "poster_birds_1"))
+    # ---------------------------------------------------------------- dance room: the bar as a warm island
+    ck.wainscot(d, (C["cr"], 6.4), (C["cr"], 9.95), 0.0, h=2.3, pitch=0.6, **oak)
+    ck.plank_floor(d, (C["cl"] + 0.3, C["cr"] - 0.3, C["ym"] + 0.55, 10.95), 0.003, w=0.16, seed=5)
+    ck.floor_rect(d, "CT_Brass", C["cl"] + 0.3, C["cr"] - 0.3, 10.92, 10.98, 0.005)
+    for yy in (5.6, 8.4):
+        ck.sconce(B, C["cl"], yy, 0.0, 90.0, zc=1.6, kind="globe")
+    for yy in (6.5, 8.1, 9.7):
+        sz = sof_z(C, 8.7)
+        ck.pendant_saucer(B, 8.7, yy, sz, drop=sz - 2.25, style="dome", mat="CT_PlasterRed", light=(yy == 8.1),
+                          lumens=950, colour="#FFC27A", radius=5.5)
+    kit.rug(B, 4.0, 7.1, w=2.2, d=3.5, name="rug_2")
+    for y in (6.2, 8.0, 13.6, 15.4):
+        ck.tablecloth(B, 4.2, y, 0.75, r=0.455, drop=0.14, hem="CT_PlasterRed" if y < 10 else "CT_PlasterBlue")
+        kit.vase(B, 4.38, y + 0.12, 0.754, 0.0, seed=int(y * 10))
+    ck.flat_frame(d, "CT_ConcreteDark", (4.45, 10.15, 11.45, 18.05), 0.010, 0.15)
+    ck.flat_frame(d, "CT_Brass", (4.5, 10.1, 11.5, 18.0), 0.012, 0.025)
+    yn = C["yb"] - 0.3
+    ck.wainscot(d, (C["cl"], yn), (C["cl"], C["ym"] + 0.25), 0.0, h=1.0, pitch=0.85,
+                gaps=((1.05, 3.15), (3.5, 6.7), (7.05, 10.15)), **oak)
+    ck.wainscot(d, (C["cr"], C["ym"] + 0.25), (C["cr"], yn), 0.0, h=1.0, pitch=0.85, gaps=((1.4, 7.6),), **oak)
+    ck.wainscot(d, (C["cr"], yn), (C["cl"], yn), 0.0, h=1.0, pitch=0.85, gaps=((1.4, 3.2), (6.1, 7.1)), **oak)
+    ck.frieze(d, (C["cr"], yn), (C["cl"], yn), 1.98, 2.38, seed=6, field="CT_PlasterPink")
+
+
+_COLUMN = (-11.0, 16.3)
 
 
 def _dress(B):

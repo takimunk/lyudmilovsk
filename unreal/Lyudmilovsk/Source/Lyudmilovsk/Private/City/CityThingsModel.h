@@ -556,6 +556,10 @@ namespace LyudCity
 		/** The room in a weather ("weather": {"rain": tone id}, docs/indoor_weather.md): while open and that word holds, the
 		 *  first such tone plays instead (a full cafe in the rain, the keeper's radio in the storm). */
 		std::vector<std::pair<uint8_t, int>> ByWeather;
+		/** The room at night ("night": tone id, "night_hours": [from, to], 23..7 by default): that tone plays instead between
+		 *  those hours (a block of flats' radios off, only a fridge humming; docs/audits/sound_places_1222.md). -1: none. */
+		int Night = -1;
+		float NightFrom = 23.f, NightTo = 7.f;
 		/** How much of the rain on its windows is heard inside, 0..1 (the soundscape's glass voice, SetNearWindows). */
 		float Windows = 0.f;
 		/** What the hero's steps sound on in the room ("floor": wood, tile, lino, carpet): 1..4, 0 not said (the
@@ -1047,6 +1051,23 @@ namespace LyudCity
 		int To = -1;
 	};
 
+	/** A part of a thing that moves when it opens (a wardrobe's leaf, a cupboard's door, a window's sash, a drawer:
+	 *  blender/city/moving_parts.py, docs/city_interiors.md "Doors, drawers and sashes that move"): its mesh type
+	 *  (/Game/City/Parts/SM_CityPart_<Type>), the pivot (cm), the mesh's yaw (degrees), how far it goes when the thing is open
+	 *  (Motion Swing: degrees about its Z; Tilt: degrees about its X; Slide: cm along its +Y) and where the hand takes it
+	 *  (cm; bGrip false: none given). */
+	struct FPart
+	{
+		enum EMotion : uint8_t { Swing, Tilt, Slide };
+		std::string Type;
+		FVec At;
+		float Yaw = 0.f;
+		EMotion Motion = Swing;
+		float Amount = 0.f;
+		FVec Grip;
+		bool bGrip = false;
+	};
+
 	struct FThing
 	{
 		std::string Id;
@@ -1084,6 +1105,8 @@ namespace LyudCity
 		FVec SeatAt;
 		float SeatYaw = 0.f;
 		float SeatHeightM = 0.45f;
+		/** What moves when it opens (most things: nothing). */
+		std::vector<FPart> Parts;
 
 		std::string Prop(const std::string& Key, const std::string& Default = std::string()) const
 		{
@@ -1685,6 +1708,7 @@ namespace LyudCity
 				{
 					LiftPending.push_back(std::make_pair((int)Things.size(), &T["floors"]));
 				}
+				ReadParts(T["parts"], Th.Parts);
 				ThingIndex[Th.Id] = (int)Things.size();
 				Things.push_back(std::move(Th));
 			}
@@ -1711,6 +1735,74 @@ namespace LyudCity
 				PlotThings[Things[(size_t)I].Plot].push_back(I);
 			}
 			return true;
+		}
+
+		/** At most this many moving parts a thing (a wardrobe has two leaves). */
+		static constexpr size_t MaxParts = 6;
+		/** A thing's "parts" (tools/city/interiors.py part_record): a part without a type, a motion or a sane amount is left out. */
+		static void ReadParts(const LyudJson::FValue& In, std::vector<FPart>& Out)
+		{
+			for (const LyudJson::FValue& P : In.Items)
+			{
+				FPart Part;
+				Part.Type = P["type"].S();
+				const LyudJson::FValue& Ue = P["ue"];
+				if (Part.Type.empty() || Ue.Type != LyudJson::FValue::Array || Ue.Size() < 3 || Out.size() >= MaxParts)
+				{
+					continue;
+				}
+				Part.At.X = Ue[0].Num;
+				Part.At.Y = Ue[1].Num;
+				Part.At.Z = Ue[2].Num;
+				Part.Yaw = P["yaw"].F(0.f);
+				if (P["swing"].Type == LyudJson::FValue::Number)
+				{
+					Part.Motion = FPart::Swing;
+					Part.Amount = P["swing"].F(0.f);
+				}
+				else if (P["tilt"].Type == LyudJson::FValue::Number)
+				{
+					Part.Motion = FPart::Tilt;
+					Part.Amount = P["tilt"].F(0.f);
+				}
+				else if (P["slide"].Type == LyudJson::FValue::Number)
+				{
+					Part.Motion = FPart::Slide;
+					Part.Amount = P["slide"].F(0.f);
+				}
+				const float Limit = Part.Motion == FPart::Slide ? 120.f : 180.f;
+				if (std::fabs(Part.Amount) < 0.01f || std::fabs(Part.Amount) > Limit)
+				{
+					continue;
+				}
+				const LyudJson::FValue& G = P["grip"];
+				if (G.Type == LyudJson::FValue::Array && G.Size() >= 3)
+				{
+					Part.bGrip = true;
+					Part.Grip.X = G[0].Num;
+					Part.Grip.Y = G[1].Num;
+					Part.Grip.Z = G[2].Num;
+				}
+				Out.push_back(std::move(Part));
+			}
+		}
+
+		/** Where the hand takes Thing: its first part's grip; false when it has none. */
+		bool PartGrip(int Thing, FVec& Out) const
+		{
+			if (Thing < 0 || Thing >= (int)Things.size())
+			{
+				return false;
+			}
+			for (const FPart& P : Things[(size_t)Thing].Parts)
+			{
+				if (P.bGrip)
+				{
+					Out = P.Grip;
+					return true;
+				}
+			}
+			return false;
 		}
 
 		int FindThing(const std::string& Id) const
@@ -2459,6 +2551,10 @@ namespace LyudCity
 			{
 				return T->Closed;
 			}
+			if (T->Night >= 0 && InHours(When.Hour, T->NightFrom, T->NightTo))
+			{
+				return T->Night;
+			}
 			for (const auto& W : T->ByWeather)
 			{
 				if (When.Weather & W.first)
@@ -3158,6 +3254,9 @@ namespace LyudCity
 		static constexpr double AimPause = 0.9;
 		static constexpr double RallyPause = 1.0;
 		static constexpr double DuelPause = 1.4;
+		/** A regular who lost a duel's turn plays the move that beats a repeat of the hero's this often: base + skill x this. */
+		static constexpr double DuelAdaptBase = 0.4;
+		static constexpr double DuelAdaptSkill = 0.4;
 		static constexpr double EndPause = 1.3;
 		/** An aim throw not made in this long (s) is a miss. */
 		static constexpr double AimRoundLimit = 8.0;
@@ -4701,6 +4800,12 @@ namespace LyudCity
 					Roll -= Lean[Move];
 					++Move;
 				}
+				// the hero's last move won the turn: a regular may expect it again and play the one that beats it (the better
+				// they are, the likelier); their look still betrays the move they settle on as often as ever
+				if (R && G.Round > 0 && G.HeroMove >= 0 && G.Beat == EGameBeat::TurnWon && G.Rng.Unit() < DuelAdaptBase + DuelAdaptSkill * (double)R->Skill)
+				{
+					Move = (G.HeroMove + 1) % 3;
+				}
 				G.OppMove = Move;
 				const bool bHonest = G.Rng.Unit() < (R ? R->Honesty : 0.6);
 				G.Tell = bHonest ? Move : (Move + 1 + G.Rng.Below(2)) % 3;
@@ -5091,6 +5196,7 @@ namespace LyudCity
 		void ReadTones(const LyudJson::FValue& Defs, const LyudJson::FValue& ByPlot)
 		{
 			std::vector<std::string> ClosedIds;
+			std::vector<std::string> NightIds;
 			std::vector<std::vector<std::pair<uint8_t, std::string>>> WeatherIds;
 			for (const auto& Field : Defs.Fields)
 			{
@@ -5112,6 +5218,8 @@ namespace LyudCity
 				T.EveryMax = std::min(600.f, std::max(T.EveryMin, Every[1].F(T.EveryMin)));
 				T.ShotVolume = std::min(1.f, std::max(0.f, V["shot_volume"].F(0.5f)));
 				T.Windows = std::min(1.f, std::max(0.f, V["windows"].F(0.f)));
+				T.NightFrom = std::min(24.f, std::max(0.f, V["night_hours"][0].F(23.f)));
+				T.NightTo = std::min(24.f, std::max(0.f, V["night_hours"][1].F(7.f)));
 				{
 					const std::string ToneFloor = V["floor"].S();
 					T.Floor = ToneFloor == "wood" ? 1 : ToneFloor == "tile" ? 2 : ToneFloor == "lino" ? 3 : ToneFloor == "carpet" ? 4 : 0;
@@ -5120,6 +5228,7 @@ namespace LyudCity
 				{
 					ToneIndex[T.Id] = (int)Tones.size();
 					ClosedIds.push_back(V["closed"].S());
+					NightIds.push_back(V["night"].S());
 					std::vector<std::pair<uint8_t, std::string>> ByWord;
 					for (const auto& Wx : V["weather"].Fields)
 					{
@@ -5137,6 +5246,8 @@ namespace LyudCity
 			{
 				const int C = ClosedIds[I].empty() ? -1 : FindTone(ClosedIds[I]);
 				Tones[I].Closed = C == (int)I ? -1 : C;
+				const int Nt = NightIds[I].empty() ? -1 : FindTone(NightIds[I]);
+				Tones[I].Night = Nt == (int)I ? -1 : Nt;
 				for (const auto& Wx : WeatherIds[I])
 				{
 					const int Alt = FindTone(Wx.second);

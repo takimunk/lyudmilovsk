@@ -154,6 +154,19 @@ void ASeedHandful::Spill()
 	SetActorTickEnabled(true);
 }
 
+void ASeedHandful::Toss(const FVector& Velocity)
+{
+	if (bFalling)
+	{
+		return;
+	}
+	bFalling = true;
+	FallTime = 0.f;
+	FallVelocity = Velocity;
+	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+	SetActorTickEnabled(true);
+}
+
 void ASeedHandful::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);

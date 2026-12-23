@@ -51,8 +51,8 @@ namespace
 		TEXT("Town windows: 0 = auto (the life simulation or the seeded evening), 1 = every window lit, 2 = all dark."), ECVF_Default);
 
 	TAutoConsoleVariable<int32> CVarCityLampBudget(TEXT("lyud.City.LampBudget"), 24,
-		TEXT("Town room lamps: at most this many point lights (no shadows), given to the lit lamps nearest the camera. 0 = none."),
-		ECVF_Default);
+		TEXT("Town room lamps: at most this many point lights (no shadows), given to the lit lamps nearest the camera. 0 = none (graphics levels: Shadows)."),
+		ECVF_Scalability);
 
 	/** Lamps farther than this from the camera get no light (the pool fades them out over the last LampFade cm). */
 	constexpr float LampReach = 4500.f;
@@ -556,13 +556,17 @@ void ULyudWindowLights::Tick(float DeltaTime)
 		FlushPending();
 	}
 	Accum += DeltaTime;
+	bool bAllNow = false;
 	if (Accum >= 1.f)
 	{
 		Accum = 0.f;
 		UpdateAll(false);
+		bAllNow = true;
 	}
+	// the lamps' half-second pass never in the frame of the windows' pass (both began on the first tick and kept in step,
+	// so every second one frame paid for both): it waits a frame
 	LampAccum += DeltaTime;
-	if (LampAccum >= 0.5f)
+	if (LampAccum >= 0.5f && !bAllNow)
 	{
 		LampAccum = 0.f;
 		UpdateLamps();

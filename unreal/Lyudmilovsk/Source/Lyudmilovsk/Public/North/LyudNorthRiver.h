@@ -37,6 +37,13 @@ public:
 	/** How much of the fast water's foam and roughness this sheet shows, 0..1 (set before Setup). 1 for the river; a
 	 *  brook a few metres wide is "fast" by the river's rule along its whole length and would be all foam. */
 	float FoamScale = 1.f;
+	/** No flow loop of its own (a delta's branch: the river's sheet beside it plays). Set before Setup. */
+	bool bSilent = false;
+	/** The flow loop's reach (its full-level core and its fall-off) x this, set before it first sounds: a brook a couple
+	 *  of metres wide is heard ~35 m off (0.5), the river ~70 m. */
+	float HearScale = 1.f;
+	/** A brook's slow reaches go quiet under ice in a hard frost (its riffles keep a muffled voice); the river never. */
+	bool bFreezes = false;
 
 	/** The centre line, world cm (X, Y, water surface Z) and W = the sheet's half width in cm; downstream order. Builds
 	 *  the sheet (once: a second call does nothing). */

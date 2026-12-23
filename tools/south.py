@@ -1054,10 +1054,50 @@ def build():
     }
 
 
+WALK_MANIFEST = os.path.join(HERE, "..", "blender", "export", "south", "manifest_walk.json")
+
+
+def stair_walk(path=WALK_MANIFEST):
+    """The cliff stair's walk path in map metres: [(x, y, z)] from the top deck's arch down to the foot on the sand (the mesh's
+    manifest row, blender/south/props_walk.py; its Blender (x, y, z) is map (top x - y, top y - x, top z + z): the stair is
+    put with yaw 0, its front (-Y) to the sea, +X). None when the mesh has not been built in this checkout."""
+    try:
+        with open(path) as f:
+            rows = json.load(f)
+    except (OSError, ValueError):
+        return None
+    row = next((r for r in (rows if isinstance(rows, list) else rows.get("meshes", [])) if r.get("kind") == "cliff_stair"), None)
+    if not row or not row.get("walk_path"):
+        return None
+    (tx, ty), _ = stair_line()
+    z0 = W.height(tx, ty)
+    return [(tx - by, ty - bx, z0 + bz) for bx, by, bz in row["walk_path"]]
+
+
+def stair_head_tp():
+    """Where the developer teleport `cliff_stair` puts the hero: on the top landing at the head of the first flight, on the
+    flight's axis, looking down it (the place's own point is 3 m behind the arch on the brow, the flights 7 m on, down the
+    face: the hero arrived on the cliff top with no step in sight). z: world cm of the landing's boards."""
+    wp = stair_walk()
+    if not wp:
+        return {}
+    (ax, ay, az), (bx, by, _), (fx, fy, _) = wp[3], wp[4], wp[5]   # the strip's end, the first flight's top edge, its foot
+    # the look goes down the flight, from its top edge to its foot
+    yaw = math.degrees(math.atan2(fy - by, fx - bx))
+    return {"x": round(ax, 2), "y": round(ay, 2), "z": round(az * 100.0, 1), "yaw": round(yaw, 1)}
+
+
+# developer teleports that land somewhere other than the place's own point (the place ring stays where it is on the map)
+DEV_TP_AT = {"cliff_stair": stair_head_tp}
+
+
 def write():
     data = build()
     tps = [{"id": p["id"], "group": "south", "name": "dev.tp." + p["id"], "x": p["x"], "y": p["y"], "yaw": p["yaw"]}
            for p in data["places"]]
+    for tp in tps:
+        if tp["id"] in DEV_TP_AT:
+            tp.update(DEV_TP_AT[tp["id"]]())
     for path, obj in ((OUT, data), (OUT_TELEPORTS, {"teleports": tps})):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w") as f:

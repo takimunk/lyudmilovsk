@@ -1774,6 +1774,20 @@
    "diary": "journal.heard.nao_cliff_from_below"
   },
   {
+   "id": "nao_beach_keep_it",
+   "person": "nao",
+   "quest": "explore",
+   "stages": [
+    "done"
+   ],
+   "within_m": 6,
+   "lines": [
+    "nao.beach_keep_it.1"
+   ],
+   "note": "Nao keeps the club's door and forecourt 10-21 every day; explore is done once the hero has seen the beach under the cliff (and the lower station, the Academgorodok, the promenade). She had asked him to look from below (nao_cliff_from_below); said on his next pass by the door.",
+   "diary": "journal.heard.nao_beach_keep_it"
+  },
+  {
    "id": "owner_whole_town_below",
    "person": "owner",
    "quest": "explore",
@@ -2710,6 +2724,412 @@
    ],
    "note": "Sonya at the iMac beside Tyoma's station in the club, after he gave the hero his toy car for the kite got down from the poplar",
    "diary": "journal.heard.sonya_kite_saved"
+  },
+  {
+   "id": "owner_sun_day_back_of_head",
+   "person": "owner",
+   "quest": "fest_sun_day",
+   "stages": [
+    "done"
+   ],
+   "within_m": 4,
+   "lines": [
+    "owner.sun_day_back_of_head.1"
+   ],
+   "note": "the owner never leaves his booth 12-02; said when the hero next comes into the club after Big Sun Day (his 'the sun I feel on the back of my head' of owner_supper).",
+   "diary": "journal.heard.owner_sun_day_back_of_head"
+  },
+  {
+   "id": "nina_city_day_flag",
+   "person": "korneeva_nina",
+   "quest": "fest_city_day",
+   "stages": [
+    "done"
+   ],
+   "within_m": 5,
+   "lines": [
+    "korneeva_nina.city_day_flag.1"
+   ],
+   "note": "Nina on bench 0 of the Academgorodok's square 14:00-16:30; any later day after Town Day.",
+   "diary": "journal.heard.nina_city_day_flag"
+  },
+  {
+   "id": "lange_sail_opening_nets",
+   "person": "lange_pyotr",
+   "quest": "fest_sail_opening",
+   "stages": [
+    "done"
+   ],
+   "within_m": 6,
+   "lines": [
+    "lange_pyotr.sail_opening_nets.1"
+   ],
+   "note": "Lange mends nets on the promenade bench by the pier 12:30-17 (S-BENCH-P12), the boats go past him all season.",
+   "diary": "journal.heard.lange_sail_opening_nets"
+  },
+  {
+   "id": "lange_sail_closing_ours",
+   "person": "lange_pyotr",
+   "quest": "fest_sail_closing",
+   "stages": [
+    "done"
+   ],
+   "within_m": 6,
+   "lines": [
+    "lange_pyotr.sail_closing_ours.1"
+   ],
+   "note": "Lange on his net bench 12:30-17 after the closing (the first Sunday of November: the game's second week).",
+   "diary": "journal.heard.lange_sail_closing_ours"
+  },
+  {
+   "id": "tyoma_perseids_window",
+   "person": "kid_boy",
+   "quest": "fest_perseids",
+   "stages": [
+    "done"
+   ],
+   "within_m": 5,
+   "lines": [
+    "kid_boy.perseids_window.1"
+   ],
+   "note": "Tyoma is home by nine (tq_saturn); in the club after school, the day after the Perseids.",
+   "diary": "journal.heard.tyoma_perseids_window"
+  },
+  {
+   "id": "galina_science_day_bell",
+   "person": "zotova_galina",
+   "quest": "nh_science_day",
+   "stages": [
+    "done"
+   ],
+   "within_m": 6,
+   "lines": [
+    "zotova_galina.science_day_bell.1"
+   ],
+   "note": "Galina on the yard bench 17:30-19; heard on a later evening, the quiz's bell is the quest's own step.",
+   "diary": "journal.heard.galina_science_day_bell"
+  },
+  {
+   "id": "owner_wax_road",
+   "person": "owner",
+   "quest": "nh_old_new_year",
+   "stages": [
+    "done"
+   ],
+   "within_m": 4,
+   "lines": [
+    "owner.wax_road.1"
+   ],
+   "note": "the owner in his booth; the wax foretold the hero a journey (the quest's done line).",
+   "diary": "journal.heard.owner_wax_road"
+  },
+  {
+   "id": "timur_neptune_sand",
+   "person": "guy_b",
+   "quest": "nh_neptune_day",
+   "stages": [
+    "done"
+   ],
+   "within_m": 5,
+   "lines": [
+    "guy_b.neptune_sand.1"
+   ],
+   "note": "Timur in the club after his shift (from 15 on weekdays, all day at weekends); any day after Neptune Day.",
+   "diary": "journal.heard.timur_neptune_sand"
+  },
+  {
+   "id": "sonya_maru_lies_well",
+   "person": "kid_girl",
+   "quest": "maru_walk",
+   "stages": [
+    "done"
+   ],
+   "within_m": 5,
+   "lines": [
+    "kid_girl.maru_lies_well.1"
+   ],
+   "note": "Sonya in the club after school till nine; Maru lies by its door. Said on a later visit, after the walk.",
+   "diary": "journal.heard.sonya_maru_lies_well"
+  },
+  {
+   "id": "nao_yellow_arrow_wish",
+   "person": "nao",
+   "quest": "yellow_arrow",
+   "stages": [
+    "done"
+   ],
+   "within_m": 5,
+   "lines": [
+    "nao.yellow_arrow_wish.1"
+   ],
+   "note": "Nao at the club door 10-21; the ride is at seven in the morning, so she hears of it the same day at the earliest.",
+   "diary": "journal.heard.nao_yellow_arrow_wish"
+  },
+  {
+   "id": "sorokin_devils_stone",
+   "person": "sorokin_oleg",
+   "quest": "aya_coast",
+   "stages": [
+    "done"
+   ],
+   "within_m": 6,
+   "lines": [
+    "sorokin_oleg.devils_stone.1"
+   ],
+   "note": "Sorokin on bench 4 of the Academgorodok's square 8-12:30 and 14:30-18:30; Aya sketches on bench 2 from 16:30.",
+   "diary": "journal.heard.sorokin_devils_stone"
+  },
+  {
+   "id": "dasha_falcon_hearsay",
+   "person": "kimura_dasha",
+   "quest": "sorokin_falcon",
+   "stages": [
+    "done"
+   ],
+   "within_m": 6,
+   "lines": [
+    "kimura_dasha.falcon_hearsay.1"
+   ],
+   "note": "Dasha on the yard bench 17-18:30, beside Sorokin's bench; any later day.",
+   "diary": "journal.heard.dasha_falcon_hearsay"
+  },
+  {
+   "id": "ivan_mouth_admitted",
+   "person": "korneev_ivan",
+   "quest": "lange_mouth",
+   "stages": [
+    "done"
+   ],
+   "within_m": 6,
+   "lines": [
+    "korneev_ivan.mouth_admitted.1"
+   ],
+   "note": "Ivan on bench 3 of the yard 15-17:30; Lange is his friend (people.json).",
+   "diary": "journal.heard.ivan_mouth_admitted"
+  },
+  {
+   "id": "vera_yamada_shadows",
+   "person": "girl_a",
+   "quest": "tq_square",
+   "stages": [
+    "done"
+   ],
+   "within_m": 5,
+   "lines": [
+    "girl_a.yamada_shadows.1"
+   ],
+   "note": "Vera at the Spectrum in the club from three on weekdays; Yamada at station nine 10-19.",
+   "diary": "journal.heard.vera_yamada_shadows"
+  },
+  {
+   "id": "owner_nao_mailbox",
+   "person": "owner",
+   "quest": "tq_card",
+   "stages": [
+    "done"
+   ],
+   "within_m": 4,
+   "lines": [
+    "owner.nao_mailbox.1"
+   ],
+   "note": "the owner in his booth 12-02; said on the hero's next visit after Nao is told.",
+   "diary": "journal.heard.owner_nao_mailbox"
+  },
+  {
+   "id": "ivan_word_of_the_day",
+   "person": "korneev_ivan",
+   "quest": "tq_log",
+   "stages": [
+    "done"
+   ],
+   "within_m": 6,
+   "lines": [
+    "korneev_ivan.word_of_the_day.1"
+   ],
+   "note": "Ivan on bench 3 of the yard 15-17:30; the barometer was mended by him (tq_log ask).",
+   "diary": "journal.heard.ivan_word_of_the_day"
+  },
+  {
+   "id": "nao_puppy_like_cake",
+   "person": "nao",
+   "quest": "tq2_whiteear",
+   "stages": [
+    "done"
+   ],
+   "within_m": 5,
+   "lines": [
+    "nao.puppy_like_cake.1"
+   ],
+   "note": "Nao at the club door 10-21, beside Maru's spot.",
+   "diary": "journal.heard.nao_puppy_like_cake"
+  },
+  {
+   "id": "yamada_cough_column",
+   "person": "clerk",
+   "quest": "tq2_jam",
+   "stages": [
+    "done"
+   ],
+   "within_m": 5,
+   "lines": [
+    "clerk.cough_column.1"
+   ],
+   "note": "Yamada at station nine of the club on weekdays 10-19.",
+   "diary": "journal.heard.yamada_cough_column"
+  },
+  {
+   "id": "olya_plant_voice",
+   "person": "girl_b",
+   "quest": "tq2_plant",
+   "stages": [
+    "done"
+   ],
+   "within_m": 5,
+   "lines": [
+    "girl_b.plant_voice.1"
+   ],
+   "note": "Olya in the club in the evenings (the library 10-15 Wed-Sat).",
+   "diary": "journal.heard.olya_plant_voice"
+  },
+  {
+   "id": "aslan_two_sentences",
+   "person": "khuazhev_aslan",
+   "quest": "tq2_ukha",
+   "stages": [
+    "done"
+   ],
+   "within_m": 6,
+   "lines": [
+    "khuazhev_aslan.two_sentences.1"
+   ],
+   "note": "Aslan at the cheese tent by the club door 10-20, not on Mondays.",
+   "diary": "journal.heard.aslan_two_sentences"
+  },
+  {
+   "id": "stas_monday_card",
+   "person": "guy_a",
+   "quest": "tq2_fortune",
+   "stages": [
+    "done"
+   ],
+   "within_m": 5,
+   "lines": [
+    "guy_a.monday_card.1"
+   ],
+   "note": "Stas in the club after 14:00, two stations from Nika.",
+   "diary": "journal.heard.stas_monday_card"
+  },
+  {
+   "id": "vika_heard_to_the_end",
+   "person": "li_vika",
+   "quest": "tq2_science",
+   "stages": [
+    "done"
+   ],
+   "within_m": 6,
+   "lines": [
+    "li_vika.heard_to_the_end.1"
+   ],
+   "note": "Vika on the yard bench 18-19:30, after the hero has told Zotov and looked.",
+   "diary": "journal.heard.vika_heard_to_the_end"
+  },
+  {
+   "id": "tq3_whistle_nour_after",
+   "person": "t_hoffmann_nour",
+   "quest": "tq3_whistle",
+   "stages": [
+    "done"
+   ],
+   "within_m": 6,
+   "lines": [
+    "t_hoffmann_nour.tq3_whistle_back.1"
+   ],
+   "note": "Nour on her milk round 6-7:30 Mon-Sat and on the benches by the square in the afternoons (as tq3_whistle_nour).",
+   "diary": "journal.heard.tq3_whistle_nour_after"
+  },
+  {
+   "id": "tq3_milk_tyler_after",
+   "person": "t_kovalenko_tyler",
+   "quest": "tq3_milk",
+   "stages": [
+    "done"
+   ],
+   "within_m": 6,
+   "lines": [
+    "t_kovalenko_tyler.tq3_milk_le_waits.1"
+   ],
+   "note": "Tyler sweeps the promenade 5:20-7:30 and rakes the yards 8:10-11 (as tq3_milk_tyler).",
+   "diary": "journal.heard.tq3_milk_tyler_after"
+  },
+  {
+   "id": "tq3_pension_maarja_after",
+   "person": "t_berntsen_maarja",
+   "quest": "tq3_pension",
+   "stages": [
+    "done"
+   ],
+   "within_m": 6,
+   "lines": [
+    "t_berntsen_maarja.tq3_pension_can.1"
+   ],
+   "note": "Maarja at the promenade's south end 8:10-10 and on the square's bench SQ04 in the afternoons (as tq3_pension_maarja).",
+   "diary": "journal.heard.tq3_pension_maarja_after"
+  },
+  {
+   "id": "tq3_flag_le_after",
+   "person": "t_le_duc",
+   "quest": "tq3_flag",
+   "stages": [
+    "done"
+   ],
+   "within_m": 7,
+   "lines": [
+    "t_le_duc.tq3_flag_kept.1"
+   ],
+   "note": "Lê fishes on the beach below the promenade 5:30-6:50 every day (as tq3_flag_le).",
+   "diary": "journal.heard.tq3_flag_le_after"
+  },
+  {
+   "id": "tq3_clock_alejandro_after",
+   "person": "t_gelashvili_alejandro",
+   "quest": "tq3_clock",
+   "stages": [
+    "done"
+   ],
+   "within_m": 6,
+   "lines": [
+    "t_gelashvili_alejandro.tq3_clock_schedule.1"
+   ],
+   "note": "Alejandro walks his dog in the park morning and evening, like Ingvild (as tq3_clock_alejandro).",
+   "diary": "journal.heard.tq3_clock_alejandro_after"
+  },
+  {
+   "id": "tq3_referee_aino_after",
+   "person": "t_macleod_aino",
+   "quest": "tq3_referee",
+   "stages": [
+    "done"
+   ],
+   "within_m": 6,
+   "lines": [
+    "t_macleod_aino.tq3_referee_talking.1"
+   ],
+   "note": "Aino by the house T2H1 benches in the mornings (as tq3_referee_aino).",
+   "diary": "journal.heard.tq3_referee_aino_after"
+  },
+  {
+   "id": "tq3_number_lyudmila_after",
+   "person": "t_hernandez_lyudmila",
+   "quest": "tq3_number",
+   "stages": [
+    "done"
+   ],
+   "within_m": 6,
+   "lines": [
+    "t_hernandez_lyudmila.tq3_number_chords.1"
+   ],
+   "note": "Lyudmila on her round 8:20-12:10 Mon-Sat, at the playground or yard 5 with Caio about 14-16 (as tq3_number_lyudmila).",
+   "diary": "journal.heard.tq3_number_lyudmila_after"
   },
   {
    "id": "ship_taras_bell_leave",

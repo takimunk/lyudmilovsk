@@ -32,9 +32,9 @@ namespace
 		}
 	};
 
-	UStaticMesh* PlantMeshesBuildMesh(UObject* Outer, UStaticMesh* Mesh, FName Name, const FPlantMeshesMeshData& D)
+	/** The mesh description of D (pure data: any thread). */
+	void PlantMeshesDescribe(const FPlantMeshesMeshData& D, FName Name, FMeshDescription& MD)
 	{
-		FMeshDescription MD;
 		FStaticMeshAttributes Attr(MD);
 		Attr.Register();
 		TVertexAttributesRef<FVector3f> VPos = Attr.GetVertexPositions();
@@ -74,6 +74,11 @@ namespace
 		{
 			MD.CreateTriangle(PG, { Inst[T.X], Inst[T.Y], Inst[T.Z] });
 		}
+	}
+
+	/** The static mesh built from MD (game thread). */
+	UStaticMesh* PlantMeshesFromDescription(UObject* Outer, UStaticMesh* Mesh, FName Name, FMeshDescription& MD)
+	{
 		// in play a re-shape builds a new mesh rather than over the one drawn: rebuilding a mesh with render resources makes
 		// the engine look through every static mesh component, flush the render thread and wait for the GPU (a poplar
 		// growing in the time-lapse stalled ~0.1-3 s every half second); the old one is collected once nothing draws it
@@ -102,6 +107,13 @@ namespace
 			Body->CollisionTraceFlag = CTF_UseSimpleAsComplex;
 		}
 		return Mesh;
+	}
+
+	UStaticMesh* PlantMeshesBuildMesh(UObject* Outer, UStaticMesh* Mesh, FName Name, const FPlantMeshesMeshData& D)
+	{
+		FMeshDescription MD;
+		PlantMeshesDescribe(D, Name, MD);
+		return PlantMeshesFromDescription(Outer, Mesh, Name, MD);
 	}
 
 	FVector3f PlantMeshesAnyPerp(const FVector3f& D)
@@ -537,14 +549,20 @@ namespace
 	}
 }
 
-static UStaticMesh* BuildWoodImpl(UObject* Outer, UStaticMesh* Mesh, const TArray<FPlantSkeleton::FTube>& Tubes, const FPlantBark& Bark, float Age, uint32 Seed, UTexture2D** OutScarMask, FPlantMeshesMeshData* OutData)
+/** The wood mark mask's size, texels a side. */
+static constexpr int32 PlantMeshesWoodMaskSize = 1024;
+
+/**
+ * The wood's vertices into D and, when bWantMarks and the bark has scars, its mark mask's pixels into OutPx. Pure data, no
+ * UObject: safe on any thread (a lone tree's re-shape runs it on a worker). Returns whether there is a mask.
+ */
+static bool PlantMeshesWoodData(const TArray<FPlantSkeleton::FTube>& Tubes, const FPlantBark& Bark, float Age, uint32 Seed, bool bWantMarks, FPlantMeshesMeshData& D, TArray<FColor>& OutPx)
 {
-	FPlantMeshesMeshData D;
 	const float DarkBase = FMath::Min(Bark.DarkBaseRate * Age, Bark.DarkBaseMax);
 
 	// --- the mark mask's atlas: one patch per trunk and limb, sized by its bark area, shelf-packed
-	constexpr int32 MaskSize = 1024;
-	const bool bMarks = Bark.Scars > 0.f && OutScarMask;
+	constexpr int32 MaskSize = PlantMeshesWoodMaskSize;
+	const bool bMarks = Bark.Scars > 0.f && bWantMarks;
 	TArray<FAtlasRect> Rects;
 	Rects.SetNum(Tubes.Num());
 	TArray<float> Lengths;
@@ -708,7 +726,7 @@ static UStaticMesh* BuildWoodImpl(UObject* Outer, UStaticMesh* Mesh, const TArra
 	}
 	if (bMarks)
 	{
-		TArray<FColor> Px;
+		TArray<FColor>& Px = OutPx;
 		Px.SetNumUninitialized(MaskSize * MaskSize);
 		for (int32 I = 0; I < Mask.Num(); I++) Px[I] = FColor(Mask[I], Mask[I], Mask[I], 255);
 		// PLANT_MASK_DUMP=<dir>: write each mark mask as a PGM there (for checking it without a renderer)
@@ -721,13 +739,29 @@ static UStaticMesh* BuildWoodImpl(UObject* Outer, UStaticMesh* Mesh, const TArra
 			File.Append(Mask);
 			FFileHelper::SaveArrayToFile(File, *FString::Printf(TEXT("%s/mask_%u.pgm"), *Dump, Seed));
 		}
-		// a plant rebuilding its wood (every growth step of a time-lapse, a forest swap) refills the mask it already has
-		// instead of making a new 1024² texture (and CPU copy) each time for the GC to find
-		UTexture2D* Existing = *OutScarMask;
-		if (!Existing || !Existing->SRGB || !RefillTexture(Existing, MaskSize, MaskSize, Px))
-		{
-			*OutScarMask = MakeTexture(Outer, MaskSize, MaskSize, MoveTemp(Px), true, false);
-		}
+	}
+	return bMarks;
+}
+
+/** The wood's mark mask from its pixels (game thread). */
+static void PlantMeshesWoodMask(UObject* Outer, TArray<FColor>&& Px, UTexture2D** OutScarMask)
+{
+	// a plant rebuilding its wood (every growth step of a time-lapse, a forest swap) refills the mask it already has
+	// instead of making a new 1024² texture (and CPU copy) each time for the GC to find
+	UTexture2D* Existing = *OutScarMask;
+	if (!Existing || !Existing->SRGB || !RefillTexture(Existing, PlantMeshesWoodMaskSize, PlantMeshesWoodMaskSize, Px))
+	{
+		*OutScarMask = MakeTexture(Outer, PlantMeshesWoodMaskSize, PlantMeshesWoodMaskSize, MoveTemp(Px), true, false);
+	}
+}
+
+static UStaticMesh* BuildWoodImpl(UObject* Outer, UStaticMesh* Mesh, const TArray<FPlantSkeleton::FTube>& Tubes, const FPlantBark& Bark, float Age, uint32 Seed, UTexture2D** OutScarMask, FPlantMeshesMeshData* OutData)
+{
+	FPlantMeshesMeshData D;
+	TArray<FColor> Px;
+	if (PlantMeshesWoodData(Tubes, Bark, Age, Seed, OutScarMask != nullptr, D, Px))
+	{
+		PlantMeshesWoodMask(Outer, MoveTemp(Px), OutScarMask);
 	}
 	if (OutData)
 	{
@@ -735,6 +769,31 @@ static UStaticMesh* BuildWoodImpl(UObject* Outer, UStaticMesh* Mesh, const TArra
 		return nullptr;
 	}
 	return PlantMeshesBuildMesh(Outer, Mesh, TEXT("SM_PlantWood"), D);
+}
+
+struct PlantMeshes::FWoodPrep
+{
+	FMeshDescription Description;
+	TArray<FColor> MaskPixels;
+	bool bMarks = false;
+};
+
+TSharedPtr<PlantMeshes::FWoodPrep, ESPMode::ThreadSafe> PlantMeshes::PrepareWood(const TArray<FPlantSkeleton::FTube>& Tubes, const FPlantBark& Bark, float Age, uint32 Seed, bool bMarks)
+{
+	TSharedPtr<FWoodPrep, ESPMode::ThreadSafe> Prep = MakeShared<FWoodPrep, ESPMode::ThreadSafe>();
+	FPlantMeshesMeshData D;
+	Prep->bMarks = PlantMeshesWoodData(Tubes, Bark, Age, Seed, bMarks, D, Prep->MaskPixels);
+	PlantMeshesDescribe(D, TEXT("SM_PlantWood"), Prep->Description);
+	return Prep;
+}
+
+UStaticMesh* PlantMeshes::FinishWood(UObject* Outer, UStaticMesh* Mesh, FWoodPrep& Prep, UTexture2D** OutScarMask)
+{
+	if (Prep.bMarks && OutScarMask)
+	{
+		PlantMeshesWoodMask(Outer, MoveTemp(Prep.MaskPixels), OutScarMask);
+	}
+	return PlantMeshesFromDescription(Outer, Mesh, TEXT("SM_PlantWood"), Prep.Description);
 }
 
 UStaticMesh* PlantMeshes::BuildWood(UObject* Outer, UStaticMesh* Mesh, const TArray<FPlantSkeleton::FTube>& Tubes, const FPlantBark& Bark, float Age, uint32 Seed, UTexture2D** OutScarMask)
@@ -1290,7 +1349,7 @@ UStaticMesh* PlantMeshes::BuildGrassTuft(UObject* Outer, const FGrassSpecies& G)
 {
 	FPlantMeshesMeshData D;
 	// a short blade needs fewer rows: a carpet of them is many thousands of tufts
-	const int32 Rows = G.Height < 0.3f ? 3 : 5;
+	const int32 Rows = G.BladeRows > 0 ? FMath::Clamp(G.BladeRows, 3, 5) : (G.Height < 0.3f ? 3 : 5);
 	const int32 Count = FMath::Clamp(G.Blades, 3, 40);
 	for (int32 B = 0; B < Count; B++)
 	{
@@ -1298,9 +1357,11 @@ UStaticMesh* PlantMeshes::BuildGrassTuft(UObject* Outer, const FGrassSpecies& G)
 		const float Around = B * PlantMeshesGoldenAngle;
 		const float R0 = G.TuftRadius * FMath::Sqrt((B + 0.5f) / Count) * (0.6f + 0.4f * Hash01(5, B, 1));
 		const float Heading = Around + (Hash01(5, B, 2) - 0.5f) * 1.4f;
-		const float Len = G.Height * (0.55f + 0.45f * Hash01(5, B, 3));
-		const float Lean0 = FMath::DegreesToRadians(G.Lean * (0.4f + 0.9f * Hash01(5, B, 4)));
-		const float Arch = FMath::DegreesToRadians(G.Arch * (0.4f + 0.8f * Hash01(5, B, 5)));
+		// last year's dead leaves (DeadShare): shorter, lying further out, straw in every season (vertex colour B)
+		const bool bDead = Hash01(5, B, 9) < G.DeadShare;
+		const float Len = G.Height * (0.55f + 0.45f * Hash01(5, B, 3)) * (bDead ? 0.8f : 1.f);
+		const float Lean0 = FMath::DegreesToRadians(G.Lean * (0.4f + 0.9f * Hash01(5, B, 4)) * (bDead ? 1.9f : 1.f));
+		const float Arch = FMath::DegreesToRadians(G.Arch * (0.4f + 0.8f * Hash01(5, B, 5)) * (bDead ? 1.6f : 1.f));
 		const float Width = G.BladeWidth * (0.8f + 0.4f * Hash01(5, B, 6));
 		const float Twist = (Hash01(5, B, 7) - 0.5f) * 1.6f;
 		const float Shade = Hash01(5, B, 8);
@@ -1323,7 +1384,7 @@ UStaticMesh* PlantMeshes::BuildGrassTuft(UObject* Outer, const FGrassSpecies& G)
 			if (FVector3f::DotProduct(Face, Out) < 0.f) Face = -Face;
 			// shaded as a soft, upward-looking surface rather than a hard flat strip
 			const FVector3f Nrm = (Face + FVector3f::UpVector * 0.8f).GetSafeNormal();
-			const FVector4f Col(T, Shade, 0.f, 1.f);
+			const FVector4f Col(T, Shade, bDead ? 1.f : 0.f, 1.f);
 			if (K == Rows - 1)
 			{
 				D.Add(P * 100.f, Nrm, Side, FVector2f(0.5f, 1.f - T), Col);

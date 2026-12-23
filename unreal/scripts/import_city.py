@@ -5,6 +5,8 @@
           mesh, no collision, no shadow, M_City_Window); the materials /Game/City/Materials/MI_CT_<slot> from
           blender/city/citymats.py on the Academgorodok's masters and textures, plus M_City_Window (the window from
           outside) and M_City_WindowIn (the same window from its room: make_city_materials.window_in).
+          Then blender/export/city/parts/<type>.glb (every part type a json's "part_types" names) -> /Game/City/Parts/
+          SM_CityPart_<type>: the moving leaves, doors, sashes and drawers (ULyudCityParts), always all of them.
   place:  place(face_y) puts an ALyudCityBuilding on every plot of unreal/Lyudmilovsk/Content/City/city_plan.json
           whose "building" type has been built (origin = the plot's "front", yaw = the plot's yaw: the way the front
           faces), fills its window table from blender/export/city/<type>.json, and fits a door in every street
@@ -30,6 +32,7 @@ sys.path.insert(0, os.path.join(REPO, "tools"))
 import world_map as W  # noqa: E402
 
 EXPORT = os.path.join(REPO, "blender", "export", "city")
+PARTS = os.path.join(EXPORT, "parts")
 PLAN = os.path.join(REPO, "unreal", "Lyudmilovsk", "Content", "City", "city_plan.json")
 DEST = "/Game/City"
 MATS = DEST + "/Materials"
@@ -38,6 +41,11 @@ TAG = "City"
 FOLDER = "Outside/City/Buildings"
 # ALyudCityBuilding::LampKinds: 0 open hours, 1 dusk to dawn (stair, lobby, ...), 2 the night lamp of a closed room
 LAMP_KINDS = {"public": 0, "closed": 2}
+# slots that glow more by night (make_city_materials.night_glow): slot -> (DayEmissive, NightGain). The opal glass of
+# the OUTDOOR lamps (CT_OpalOut: the street-door lamps' bowls, the harbour lanterns): a pale glow by day (0.6),
+# 3 x 1.6 = 4.8 at night (the lane lamps' lenses are 8); the neon letters: a faint tube by day, 6 x 1.5 = 9 at night.
+# Indoor fixtures (CT_Opal: B.lamp, interior_kit) keep their plain glow of 3 all day: a lit room's lamp is as bright at noon.
+NIGHT_GLOW_SLOTS = {"CT_OpalOut": (0.6, 1.6), "CT_Neon": (1.0, 1.5)}
 
 # public rooms' open hours by building type (the rest: 8..21)
 HOURS = {"shell_market": (7, 19), "department_store": (9, 20), "saucer_pavilion": (8, 22), "workers_club": (10, 23),
@@ -173,8 +181,21 @@ def _window_master(path):
     curtain_glow = node(m, unreal.MaterialExpressionLinearInterpolate, -1100, -50)
     c12 = node(m, unreal.MaterialExpressionConstant, -1250, 40, r=1.35)
     link(one, "", curtain_glow, "A"); link(c12, "", curtain_glow, "B"); link(curs, "", curtain_glow, "Alpha")
+    # the room's tone (city_night_hlsl.BUILDING_TONE): some lit windows are a TV's flickering blue or a kitchen's
+    # strip light, by the texel's warmth draw (G), the rest keep the warm..cool lamp
+    import city_night_hlsl as NH
+    tone = node(m, unreal.MaterialExpressionCustom, -1300, -380, code=NH.BUILDING_TONE,
+                output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT3, description="RoomTone")
+    ins = []
+    for name in ("Lc", "G", "Seed", "T"):
+        ci = unreal.CustomInput()
+        ci.set_editor_property("input_name", name)
+        ins.append(ci)
+    tone.set_editor_property("inputs", ins)
+    link(lc, "", tone, "Lc"); link(warm, "", tone, "G"); link(uv1, "", tone, "Seed")
+    link(node(m, unreal.MaterialExpressionTime, -1450, -460), "", tone, "T")
     e1 = node(m, unreal.MaterialExpressionMultiply, -1000, -300)
-    link(lc, "", e1, "A"); link(lvl, "", e1, "B")
+    link(tone, "", e1, "A"); link(lvl, "", e1, "B")
     e2 = node(m, unreal.MaterialExpressionMultiply, -850, -250)
     link(e1, "", e2, "A"); link(vgrad, "", e2, "B")
     e3 = node(m, unreal.MaterialExpressionMultiply, -700, -200)
@@ -211,6 +232,14 @@ def make_materials():
     m_flat = eal.load_asset(ACADEM_MATS + "/M_Academ_Flat")
     if m_tex is None or m_flat is None:
         raise RuntimeError("the Academgorodok's masters are missing: run import_academgorodok.sh import first")
+    # the town's own weathering master (make_city_materials.city_surface): same parameters as M_Academ_Master plus
+    # Weather; the town's textured slots hang under it (docs/city_buildings.md "Weathering")
+    import make_city_materials as MCM
+    try:
+        m_tex = MCM.city_surface(MATS)
+    except Exception as e:      # noqa: BLE001  (an old engine without ActorPositionWS: keep the Academgorodok's master)
+        log("M_City_Surface not built (%s): the town keeps M_Academ_Master" % e)
+    night_master = MCM.night_glow(MATS)
     out = {}
     for slot, (hx, rough, texname, tile, what) in CM.MATERIALS.items():
         path = "%s/MI_%s" % (MATS, slot)
@@ -235,35 +264,78 @@ def make_materials():
             AM._set(mi, "s", "RoughnessScale", rough / max(info.get(texname, {}).get("roughness", rough), 0.05))
             AM._set(mi, "s", "AOStrength", 0.5)
             AM._set(mi, "s", "GrimeAmount", 0.35 if slot.startswith("CT_Concrete") else 0.15)
+            if m_tex.get_name() == "M_City_Surface":
+                AM._set(mi, "v", "Weather", unreal.LinearColor(*MCM.surface_weather(slot)))
+        elif slot in NIGHT_GLOW_SLOTS:
+            # the opal bowls of the street-door lamps and the neon: lamps by night, glass by day
+            # (make_city_materials.night_glow: the sun's height in the material, nothing set per frame)
+            day, gain = NIGHT_GLOW_SLOTS[slot]
+            mi = AM.instance(path, night_master)
+            AM._set(mi, "v", "Color", unreal.LinearColor(c[0], c[1], c[2], 1))
+            AM._set(mi, "s", "Roughness", rough)
+            AM._set(mi, "s", "Metallic", 0.0)
+            AM._set(mi, "s", "Emissive", {"CT_Neon": 6.0, "CT_OpalOut": 3.0}[slot])
+            AM._set(mi, "s", "DayEmissive", day)
+            AM._set(mi, "s", "NightGain", gain)
         else:
             mi = AM.instance(path, m_flat)
             AM._set(mi, "v", "Color", unreal.LinearColor(c[0], c[1], c[2], 1))
             AM._set(mi, "s", "Roughness", rough)
             AM._set(mi, "s", "Metallic", getattr(CM, "METALLIC", {}).get(slot, 0.3 if "Steel" in slot else 0.0))
-            AM._set(mi, "s", "Emissive", {"CT_Neon": 6.0, "CT_Opal": 3.0}.get(slot, 0.0))
+            AM._set(mi, "s", "Emissive", {"CT_Neon": 6.0, "CT_Opal": 3.0, "CT_OpalOut": 3.0}.get(slot, 0.0))
         mel.update_material_instance(mi)
         eal.save_loaded_asset(mi, False)
         out[slot] = mi
     out["CT_Window"] = _window_master(MATS + "/M_City_Window")
-    import make_city_materials as MCM
     out["CT_WindowIn"] = MCM.window_in(MATS)
     log("%d materials under %s" % (len(out), MATS))
     return out
 
 
 # ------------------------------------------------------------------------------------------------ import
+
+def interchange_glb(glb, dest):
+    """One glb into dest that has finished when this returns, any number per process (CITY_MULTI=1): AssetTools'
+    import_asset_tasks with an automated AssetImportTask (synchronous). The old InterchangeManager.import_asset +
+    wait_until_all_tasks_done(True) brings in only a process's first glb: True cancels what is still queued (people-1222,
+    interchange_import.py). The pipelines are the project's defaults, as before."""
+    if os.environ.get("CITY_MULTI") == "1":
+        task = unreal.AssetImportTask()
+        for k, v in (("filename", glb), ("destination_path", dest), ("automated", True), ("replace_existing", True),
+                     ("save", False)):
+            task.set_editor_property(k, v)
+        unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+        return
+    params = unreal.ImportAssetParameters()
+    params.is_automated = True
+    mgr = unreal.InterchangeManager.get_interchange_manager_scripted()
+    mgr.import_asset(dest, unreal.InterchangeManager.create_source_data(glb), params)
+    mgr.wait_until_all_tasks_done(True)
+
+
+def dump_types(types):
+    """CITYDUMP lines per mesh of these types (compare an import made one way with the other): sections, materials,
+    collision, Nanite, triangles."""
+    for t in types:
+        for path in sorted(eal.list_assets("%s/Buildings/%s" % (DEST, t), False)):
+            sm = eal.load_asset(path)
+            if not isinstance(sm, unreal.StaticMesh):
+                continue
+            mats = [m.material_interface.get_name() if m.material_interface else "-" for m in sm.get_editor_property("static_materials")]
+            body = sm.get_editor_property("body_setup")
+            col = str(body.get_editor_property("collision_trace_flag")) if body else "none"
+            nan = sm.get_editor_property("nanite_settings")
+            log("CITYDUMP %s %s sections=%d tris=%d mats=%s col=%s nanite=%s fb=%.2f bounds=%s" % (
+                t, sm.get_name(), sm.get_num_sections(0), sm.get_num_triangles(0), ",".join(mats), col, nan.enabled,
+                nan.fallback_percent_triangles, sm.get_bounds().box_extent))
+
 def import_type(type_id, mats):
     glb = os.path.join(EXPORT, type_id + ".glb")
     dest = "%s/Buildings/%s" % (DEST, type_id)
     if eal.does_directory_exist(dest):
         eal.delete_directory(dest)
     tmp = dest + "/_import"
-    src = unreal.InterchangeManager.create_source_data(glb)
-    params = unreal.ImportAssetParameters()
-    params.is_automated = True
-    mgr = unreal.InterchangeManager.get_interchange_manager_scripted()
-    mgr.import_asset(tmp, src, params)
-    mgr.wait_until_all_tasks_done(True)
+    interchange_glb(glb, tmp)
     n = 0
     for path in eal.list_assets(tmp, True):
         sm = eal.load_asset(path)
@@ -300,10 +372,63 @@ def import_type(type_id, mats):
     log("imported %s: %d meshes" % (type_id, n))
 
 
+def part_types():
+    """The moving parts the committed jsons name ("part_types": blender/city/moving_parts.py) whose glb is built."""
+    out = set()
+    for f in os.listdir(EXPORT) if os.path.isdir(EXPORT) else []:
+        if f.endswith(".json"):
+            with open(os.path.join(EXPORT, f)) as fh:
+                out.update(json.load(fh).get("part_types") or [])
+    return sorted(t for t in out if os.path.exists(os.path.join(PARTS, t + ".glb")))
+
+
+def import_parts(mats, only=None):
+    """blender/export/city/parts/<type>.glb -> /Game/City/Parts/SM_CityPart_<type>: the wardrobes' leaves, the cupboards'
+    doors, the sashes, the drawers (ULyudCityParts moves them; docs/city_interiors.md "Doors, drawers and sashes that
+    move"). Small classic meshes (no Nanite: a handful of movable components near the hero), exact collision (a leaf
+    blocks the pawn). A type is its geometry's hash, so a rebuilt part is a new asset; stale ones are left (unused)."""
+    dest = DEST + "/Parts"
+    n = 0
+    for t in part_types():
+        if only is not None and t not in only:
+            continue
+        tmp = "%s/_import_%s" % (dest, t)
+        target = "%s/SM_CityPart_%s" % (dest, t)
+        if eal.does_asset_exist(target):
+            eal.delete_asset(target)
+        interchange_glb(os.path.join(PARTS, t + ".glb"), tmp)
+        for path in eal.list_assets(tmp, True):
+            sm = eal.load_asset(path)
+            if not isinstance(sm, unreal.StaticMesh):
+                continue
+            for i, sl in enumerate(sm.get_editor_property("static_materials")):
+                key = str(sl.material_slot_name)
+                mi = mats.get(key) or next((mats[k] for k in sorted(mats, key=len, reverse=True) if key.startswith(k)), None)
+                if mi is not None:
+                    sm.set_material(i, mi)
+                else:
+                    log("no material for slot %s on part %s" % (key, t))
+            body = sm.get_editor_property("body_setup")
+            if body:
+                body.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+            settings = sm.get_editor_property("nanite_settings")
+            settings.enabled = False
+            sm.set_editor_property("nanite_settings", settings)
+            eal.save_loaded_asset(sm)
+            eal.rename_asset(sm.get_path_name(), target)
+            n += 1
+            break
+        eal.delete_directory(tmp)
+    eal.save_directory(dest)
+    log("imported %d moving parts under %s" % (n, dest))
+
+
 def import_all(types=None):
     mats = make_materials()
     for t in (types or built_types()):
         import_type(t, mats)
+    # the parts with them: a building's detail has its leaves cut out, so the two go in together
+    import_parts(mats)
     eal.save_directory(DEST)
 
 
@@ -545,7 +670,22 @@ def place_street_machines(face_y, eas, cls):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    if "import" in args:
+    if "materials" in args:
+        # only the materials (STEPS=materials import_city.sh): the MI_CT_* the imported meshes already use are rebuilt in
+        # place on M_City_Surface, and the world's terrace concrete (/Game/Scene01/World) is pointed at MI_CW_*
+        import make_city_materials as MCM
+        make_materials()
+        MCM.world_surfaces(MATS)
+        log("materials done")
+    if "dump" in args:
+        dump_types([a for a in args if a != "dump"][0].split(","))
+    if "import" in args and os.environ.get("CITY_NO_PARTS") == "1":
+        rest = [a for a in args if a not in ("import", "place")]
+        mats = make_materials()
+        for t in rest[0].split(","):
+            import_type(t, mats)
+        eal.save_directory(DEST)
+    elif "import" in args:
         rest = [a for a in args if a not in ("import", "place")]
         import_all(rest[0].split(",") if rest else None)
     if "place" in args:

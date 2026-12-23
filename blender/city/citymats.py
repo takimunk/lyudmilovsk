@@ -2,7 +2,10 @@
 unreal/scripts/import_city.py (game materials) both read this table, so both engines agree.
 
 slot: (base colour sRGB hex, roughness, texture set in textures/academ or textures/city or None, tile metres, what it is)
-Texture sets are <set>_D/_N/_R.jpg. UV 0 of every mesh is in metres.
+Texture sets are <set>_D/_N/_R.jpg. UV 0 of every mesh is in metres. In the game the textured slots hang under
+M_City_Surface (unreal/scripts/make_city_materials.py): world-space weathering on top of the texture, and on the blue
+glazed tile a grout grid (SURFACE_WEATHER there). CT_TileWhite and CT_Cobogo stay flat: sinks, baths and the ship's
+canvas use them. The Blender preview shows the texture and tint only.
 """
 MATERIALS = {
     # raw concrete
@@ -17,10 +20,10 @@ MATERIALS = {
     "CT_PlasterGreen":  ("#6E9473", 0.85, "plaster_white", 2.0, "faded green plaster (loggia panels)"),
     "CT_PlasterRed":    ("#A8483A", 0.8, "plaster_white", 2.0, "constructivist red (accents, signs, stair towers)"),
     "CT_Brick":         ("#9C5040", 0.85, "brick_red", 1.0, "red brick"),
-    "CT_Tile":          ("#3E6D8E", 0.3, None, 1.0, "blue glazed tile mosaic (azulejo murals, pilotis cladding)"),
+    "CT_Tile":          ("#3E6D8E", 0.3, "plaster_white", 1.0, "blue glazed tile mosaic (azulejo murals, pilotis cladding)"),
     "CT_TileWhite":     ("#E9EDEE", 0.3, None, 1.0, "white glazed tile"),
     "CT_Cobogo":        ("#D8D2C4", 0.85, None, 1.0, "cement breeze-block screen (cobogó): perforated, opaque core"),
-    "CT_Louvre":        ("#CFC9BD", 0.8, None, 1.0, "concrete brise-soleil fins"),
+    "CT_Louvre":        ("#CFC9BD", 0.8, "concrete", 1.0, "concrete brise-soleil fins"),
     "CT_Steel":         ("#2E3133", 0.55, None, 1.0, "dark painted steel: railings, frames, canopies"),
     "CT_SteelRed":      ("#A3322A", 0.5, None, 1.0, "red painted steel"),
     "CT_SteelWhite":    ("#E6E6E2", 0.5, None, 1.0, "white painted steel (Shukhov lattice, capsule frames)"),
@@ -35,11 +38,13 @@ MATERIALS = {
     "CT_Copper":        ("#5E8C7A", 0.6, None, 1.0, "green copper"),
     "CT_Stone":         ("#D9D6CE", 0.8, "stone_cast", 1.0, "white cast stone"),
     "CT_Grass":         ("#4F6B33", 1.0, None, 1.0, "roof garden turf"),
+    "CT_Shrub":         ("#34502A", 0.92, None, 1.0, "clipped box and privet: the street's hedges and the vases' shrubs"),
     "CT_Interior":      ("#C9C0B0", 0.9, "plaster_white", 2.0, "inside walls of enterable halls"),
     "CT_Floor":         ("#8B8279", 0.7, "concrete", 1.0, "terrazzo-ish inside floors"),
     "CT_ShipNavy":      ("#111D3A", 0.45, None, 1.0, "deep navy hull paint (motor ship Polden; flags)"),
     "CT_ShipCream":     ("#EAD9AE", 0.5, None, 1.0, "warm cream paint: the ship's funnel, masts, ventilators, trim"),
-    "CT_Opal":          ("#FFF4E0", 0.3, None, 1.0, "opal glass of lamp fixtures (glows)"),
+    "CT_Opal":          ("#FFF4E0", 0.3, None, 1.0, "opal glass of lamp fixtures (glows): indoor fixtures, the same all day"),
+    "CT_OpalOut":       ("#FFF4E0", 0.3, None, 1.0, "opal glass of OUTDOOR lamps (street-door bowls, harbour lanterns): dim by day, lit by night"),
     "CT_WoodLight":     ("#B48A5E", 0.6, "timber_stained", 1.0, "light varnished wood: school desks, café tables, counters"),
     "CT_Neon":          ("#FF6A3D", 0.4, None, 1.0, "neon letters / lamp glow (emissive at night)"),
     # interiors (blender/city/interior_kit.py): flat furniture finishes and the picture atlas

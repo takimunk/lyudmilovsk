@@ -23,6 +23,8 @@
 #include "HAL/PlatformApplicationMisc.h"
 #include "HeroCharacter.h"
 #include "AtonLab.h"
+#include "AtonComputer.h"
+#include "HeroSeat.h"
 #include "Bikes/HeroBike.h"
 #include "Europa/LyudEuropa.h"
 #include "Birds/BirdPawn.h"
@@ -265,7 +267,10 @@ namespace LyudDev
 				{
 					const TSharedPtr<FJsonObject> O = V->AsObject();
 					FVector Front, Middle;
-					if (O && PlanPoint(O, TEXT("front"), Front) && PlanPoint(O, TEXT("map"), Middle))
+					// a ship-kind plot (the cruise's motor ship, the Far Light's rock) has no street: a few metres out from its
+					// front is the open sea, where the cruise fishes him out as a man overboard (interiors' city.p_ship and
+					// city.p_farlight stand aboard instead)
+					if (O && O->GetStringField(TEXT("kind")) != TEXT("ship") && PlanPoint(O, TEXT("front"), Front) && PlanPoint(O, TEXT("map"), Middle))
 					{
 						// a few metres out from the front, looking at the building
 						const FVector2D In = FVector2D(Middle - Front).GetSafeNormal();
@@ -570,6 +575,22 @@ namespace LyudDev
 				{
 					LabTerminal->StopUsing();
 				}
+			}
+		}
+		// at the club's computer too: the OS keeps the keys and the mouse, and the chair's cutscene (paused on its last frame)
+		// keeps the view on the screen and the hero hidden; he gets up first, or he lands seeing the club's screen
+		for (TActorIterator<AAtonComputer> ComputerIt(World); ComputerIt; ++ComputerIt)
+		{
+			if (ComputerIt->bUseSeat && ComputerIt->IsActive())
+			{
+				ComputerIt->Deactivate();
+			}
+		}
+		for (TActorIterator<AHeroSeat> SeatIt(World); SeatIt; ++SeatIt)
+		{
+			if (SeatIt->IsSitting())
+			{
+				SeatIt->StandUp();
 			}
 		}
 		// At.Z is where the feet go (the capsule's middle is half its height above)

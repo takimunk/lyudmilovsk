@@ -1252,6 +1252,18 @@ void ULyudSailing::EndLesson(bool bDone)
 	Say(*FString::Printf(TEXT("sail.lesson.%s.%s"), *Id, bDone ? TEXT("done") : TEXT("fail")));
 	if (bDone)
 	{
+		// the lesson's end is heard: the coach's short whistle from the launch out on the water, a coach's few claps ashore
+		if (LaunchBoat && S.bLaunchOut)
+		{
+			LaunchBoat->Sound(0);
+		}
+		else if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+		{
+			if (const APawn* Pawn = UGameplayStatics::GetPlayerPawn(this, 0))
+			{
+				Scape->PlayEffect(TEXT("sail_prize_claps"), Pawn->GetActorLocation() + FVector(150.f, 0.f, 60.f), 0.35f);
+			}
+		}
 		Emit(SchoolCompleteLesson(S.P, S.Journal, Lesson));
 	}
 }

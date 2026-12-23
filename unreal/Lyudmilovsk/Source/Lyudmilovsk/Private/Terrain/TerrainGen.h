@@ -38,6 +38,9 @@ namespace LyudTerrain
 		std::vector<uint8_t> Lava;               // 255 = on the blocky lava flow
 		std::vector<uint8_t> Sulfur;             // 255 = ground altered by the fumaroles' steam
 		std::vector<uint8_t> Gravel;             // the river's gravel plain: ~140 = dry bars, 255 = the channels' beds
+		// the North's river (tools/north_river.py, terrain.py BAR_RANGE); empty in inputs written before them
+		std::vector<uint8_t> Bar;                // 0 = off the plain, else 1 + 254 x (m over the water sheet + 0.6) / 2.4
+		std::vector<uint8_t> BarSand;            // 255 = sand over the cobbles (the bars' tails, the delta)
 		std::vector<std::vector<std::pair<float, float>>> Tracks;   // dirt tracks, map metres
 	};
 

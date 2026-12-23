@@ -14,7 +14,9 @@ seen from the hall, toward the corridor), y into the room, z 0 = the hall's floo
 What stands there: a bed in the far left corner (the hero sleeps until an hour he chooses), a bedside table with a
 lamp, a desk with a chair and a record player, a pin board over the desk, open shelves and a wall shelf, a radiator, a
 rug, a map of the coast, a clock, a small table with a hot plate (cooking: docs/kitchen.md), an empty flower pot in
-the corner and Maru's basket by the door.
+the corner and Maru's basket by the door. The leap pass (2026-12-22, _herokit): wallpaper over the blue dado, a cove,
+herringbone, a quilt, drapes at the sea window, an abazhur, the shelves carried up the wall; the desk lamp is the evening's
+main light.
 
 Places for the hero's own things (things with `place`; ULyudHeroRoom puts what he owns on them, docs/hero_room.md):
     pin_1..6    cards on the pin board (postcards, prints)
@@ -27,6 +29,7 @@ import math
 
 from citykit import box
 import interior_kit as kit
+import _herokit as hk
 
 INFO = {
     "name_ru": "Комната героя", "name_en": "The hero's room",
@@ -151,7 +154,16 @@ def build(B):
     bx, by = X0 + 0.52, Y1 - 1.06
     R.place(kit.bed, bx, by, 0.0, size="single", blanket="CT_PlasterGreen")
     B.thing("bed", "bed", (bx, by, 0.5), 0.0, height=0.5, rest="home")
-    R.place(kit.bedside_table, bx + 0.78, Y1 - 0.24, 0.0, light=True)
+    R.place(kit.bedside_table, bx + 0.78, Y1 - 0.24, 0.0, light=False)     # its lamp is decor: the desk lamp lights
+    hk.alarm_clock(B, bx + 0.9, Y1 - 0.33, 0.55, -15.0)
+    hk.water_glass(B, bx + 0.64, Y1 - 0.36, 0.55)
+    # his own bed made up: a patchwork quilt over the blanket, pillows propped on the headboard, the striped knitted
+    # throw over its foot, a book left open on the quilt, slippers kicked off
+    hk.quilt(B, bx - 0.5, bx + 0.515, by - 1.0, by + 0.17, 0.503, cell="rug_5", drop=0.25)
+    hk.pillows(B, bx + 0.02, Y1 - 0.06, 0.48, 0.0)
+    hk.throw(B, bx - 0.46, bx + 0.55, by - 0.86, by - 0.44, 0.535, drop=0.25, cell="fabric_1")
+    hk.open_book(B, bx - 0.12, by + 0.02, 0.526, 25.0, cell="mag_5")
+    hk.slippers(B, bx + 0.72, by - 0.7, 0.006, 100.0)
 
     # ---- the desk under the pin board, its chair, the record player
     dx, dy = -0.48, Y1 - 0.36
@@ -162,11 +174,25 @@ def build(B):
     B.thing("record_player", "machine", (dx + 0.38, dy + 0.06, 0.85), 0.0, what="record_player")
     kit.books_stack(B, dx - 0.5, dy + 0.12, 0.75, 20.0, n=3, seed=5)
     kit.table_lamp(B, dx - 0.52, dy - 0.12, 0.75, 0.0, shade="CT_PlasterGreen")
+    # the evening's main light: the green desk lamp's pool on the desk (was the bedside lamp's 180 lm)
+    B.lamp((dx - 0.52, dy - 0.12, 0.75 + 0.33), lumens=400, colour="#FFC98F", kind="public", radius=4.5, fixture=False)
+    hk.desk_things(B, dx - 0.18, dy - 0.04, 0.75, 4.0)
+    hk.leaning_sleeve(B, dx + 0.48, Y1 - 0.02, 0.75, 0.0, cell="sleeve_1")
+    hk.mug(B, dx + 0.13, dy - 0.2, 0.75, 200.0)
+    hk.record_crate(B, dx + 0.4, dy - 0.04, 0.0, 0.0)
+    hk.jacket(B, dx - 0.15, dy - 0.83, 0.885, 0.0)
     for k, pos in enumerate(_pin_board(B, dx, 1.62, 1.35, 0.84)):
         B.thing("pin_%d" % (k + 1), "board", pos, 0.0, place="card")
+    # what is already pinned, in the gaps between his six cards (the places stay free): a ticket of the night train,
+    # a film still, a girl's photo, a child's drawing, a postcard of gulls
+    for (u, zc, cell, w, rot) in ((-0.22, 1.62, "dial_radio", 0.24, -4.0), (0.24, 1.625, "screen_film_0", 0.2, 5.0),
+                                  (0.585, 1.6, "painting_portrait", 0.09, -3.0), (-0.585, 1.62, "kids_1", 0.11, 3.0),
+                                  (-0.2, 1.98, "screen_film_1", 0.14, 2.0)):
+        hk.pinned(B, dx + u, Y1 - 0.034, zc, 0.0, cell=cell, w=w, rot=rot)
+    kit.poster(B, 0.56, Y1, 0.0, 0.0, name="chart_calendar", w=0.26, zc=1.62)
 
     # ---- between the bed and the desk: the radiator, the wall shelf for cups, the clock
-    kit.radiator(B, -1.72, Y1, 0.0, 0.0, w=0.9, h=0.55)
+    hk.lean_radiator(B, -1.70, Y1, 0.0, 0.0, w=0.68, h=0.55)
     kit.wall_shelf(B, -1.72, Y1, 0.0, 0.0, w=0.9, zt=1.42, props=False)
     for k, sx in enumerate((-0.24, 0.24)):
         B.thing("top_%d" % (k + 1), "shelf", (-1.72 + sx, Y1 - 0.11, 1.42), 0.0, place="shelf")
@@ -175,7 +201,20 @@ def build(B):
     # ---- the wall the door is in: open shelves, Maru's basket, the switch
     for k, pos in enumerate(_shelves(B, -2.55)):
         B.thing("shelf_%d" % (k + 1), "shelf", pos, 180.0, place="shelf")
+    # found things in the gaps between the shelves' places: pebbles, a bottle with a gull's feather, a whelk, a few
+    # books standing at the end, a scallop; a film poster over them
+    sx, sy = -2.55, Y0 + 0.16
+    hk.pebbles(B, sx, sy, 0.42, 180.0, n=2, seed=4)
+    hk.scallop(B, sx + 0.6, sy, 0.42, 200.0)
+    hk.feather_bottle(B, sx, sy, 0.84, 180.0)
+    hk.upright_books(B, sx - 0.58, sy, 0.84, 180.0)
+    hk.whelk(B, sx, sy, 1.26, 150.0)
+    # the shelves carried up the wall: his books, records, a ship's bell, the suitcase he came with
+    hk.upper_shelves(B, sx, Y0, 180.0, w=1.3, z0=1.26, tops=(1.7, 2.06))
     _basket(B, -1.25, Y0 + 0.36)
+    hk.toy_ball(B, -1.1, Y0 + 0.42, 0.12)
+    hk.water_bowl(B, -1.77, Y0 + 0.24)
+    hk.hook_rail(B, -1.06, Y0, 180.0, zc=1.66)
     B.thing("basket", "board", (-1.25, Y0 + 0.36, 0.2), 180.0, topic="basket")
     sp = kit._P(B, DOOR_HW + 0.19, Y0, 0.0, 180.0, "switch")
     sp.kind = "wall"
@@ -194,6 +233,10 @@ def build(B):
         n.rod("CT_Brass", (0.0, 0.0, 1.78), (0.0, -0.02, 1.785), 0.008, 4, caps=True)
         n.done()
     kit.poster(B, X1, 1.55, 0.0, 270.0, name="map_coast", w=0.8, zc=1.55)
+    hk.drapes(B, X1, 1.55, 270.0, 0.9, 1.98, 0.86, mat="CT_PlasterRed", over=0.2, tie=0.52, frame=(1.55, 0.8, 0.6))
+    hk.scallop(B, X1 - 0.07, 1.28, 1.2, 250.0, mat="CT_PlasterPink")
+    kit.poster(B, X0, 1.05, 0.0, 90.0, name="poster_sun_2", w=0.62, zc=1.56)
+    hk.guitar(B, X0, 1.12, 90.0)                       # his guitar, leaning in the corner by the bed's foot
     B.thing("coast_map", "board", (X1 - 0.02, 1.55, 1.55), 270.0, topic="home_map")
 
     # ---- the kitchen corner on the right wall, past the map: a small table, the hot plate (the cooking's own act
@@ -202,16 +245,29 @@ def build(B):
     kt = R.place(kit.table, kx, ky, 270.0, w=0.72, d=0.46, h=0.72, mat="CT_WoodLight")
     _hot_plate(B, kx + 0.02, ky - 0.14, kt["top"], 270.0)
     B.thing("hot_plate", "machine", (kx + 0.02, ky - 0.14, kt["top"] + 0.1), 270.0, what="hot_plate")
-    kit.cup(B, kx - 0.05, ky + 0.2, kt["top"], 0.0)
-    kit.plates(B, kx + 0.08, ky + 0.22, kt["top"], 0.0, n=2)
+    hk.mug(B, kx - 0.05, ky + 0.2, kt["top"], 60.0, mat="CT_PlasterRed")
+    hk.plate_stack(B, kx + 0.08, ky + 0.22, kt["top"], 0.0, n=2)
+    hk.veg_crate(B, kx - 0.02, ky + 0.12, 0.0, 270.0)
 
     # ---- the flower pot in the far right corner
     pz = _pot(B, X1 - 0.34, Y1 - 0.34)
     B.thing("pot", "craft", (X1 - 0.34, Y1 - 0.34, pz), 0.0, place="pot")
 
     # ---- the middle: a rug, the lamp over it
-    kit.rug(B, -1.15, 1.9, 0.0, 90.0, w=1.5, d=2.3, name="rug", seed=7)
-    kit.pendant(B, -1.3, 2.05, H, drop=0.5, kind="cone", light=True, lumens=850, colour="#FFD9A8", radius=6.5)
+    kit.rug(B, -1.15, 1.9, 0.0, 90.0, w=1.5, d=2.3, name="rug_0", seed=7)
+    hk.glider(B, -2.25, 1.5, H, drop=0.42, yaw=35.0)
+    # the walls painted blue to the rail, as in every room of the club
+    runs = [((X1, Y1), (X0, Y1)), ((X0, Y1), (X0, Y0)), ((X0, Y0), (-DOOR_HW - 0.08, Y0)),
+            ((DOOR_HW + 0.08, Y0), (X1, Y0)), ((X1, Y0), (X1, Y1))]
+    hk.dado(B, runs)
+    # above the rail: cream paper with red flowers to the picture rail; a plain cove and a painted ceiling
+    hk.wallpaper(B, runs, 1.05, 2.02, cell="fabric_3", tile=0.42)
+    hk.cornice(B, [((X1, Y1), (X0, Y1)), ((X0, Y1), (X0, Y0)), ((X0, Y0), (X1, Y0)), ((X1, Y0), (X1, Y1))], H,
+               rect=(X0, Y0, X1, Y1))
+    # a herringbone floor with a border, left out where the rug and the bed cover it
+    hk.herringbone(B, (X0, Y0, X1, Y1), hidden=((-2.3, 1.15, 0.0, 2.65), (bx - 0.33, by - 0.88, bx + 0.33, by + 0.88)))
+    # the second lamp: an orange silk abazhur over the rug, low and warm (was a cone pendant at 850 lm)
+    hk.abazhur(B, -1.3, 2.05, H, drop=0.62, lumens=300, colour="#FFB070", radius=5.0)
 
     B.entrance("door", (0.0, 0.0, 0.0), 0.0, width=2 * (DOOR_HW - CASE), height=DOOR_H - CASE, kind="street")
     B.spot("stand", "stand", (0.0, 1.4, 0.0), 180.0)

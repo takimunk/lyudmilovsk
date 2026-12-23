@@ -536,11 +536,13 @@ namespace CityKit
 				M.Quad(P(I, 0.f, -0.1f), P(I, 0.f, 0.36f), P(I + 1, 0.f, 0.36f), P(I + 1, 0.f, -0.1f), G);
 			}
 			M.Disc(FVector(0, 0, 0.03f), 0.f, Rx + 0.02f, N, Paint(48, 50, 36, 0.95f), Ry + 0.02f);
+			// the kerb's blocks end at its visible top (0.36 m, from -0.1 m): 0.45 m stood seated and walking people 9 cm
+			// above the granite
 			for (int32 I = 0; I < 24; I++)
 			{
 				const float A = 2.f * PI * I / 24;
-				M.Collide(FVector(FMath::Cos(A) * (Rx + 0.25f), FMath::Sin(A) * (Ry + 0.25f), 0.2f),
-					FVector(0.3f, FMath::Max(Rx, Ry) * PI / 24 + 0.2f, 0.25f), FMath::RadiansToDegrees(FMath::Atan2(FMath::Sin(A) * Rx, FMath::Cos(A) * Ry)));
+				M.Collide(FVector(FMath::Cos(A) * (Rx + 0.25f), FMath::Sin(A) * (Ry + 0.25f), 0.13f),
+					FVector(0.3f, FMath::Max(Rx, Ry) * PI / 24 + 0.2f, 0.23f), FMath::RadiansToDegrees(FMath::Atan2(FMath::Sin(A) * Rx, FMath::Cos(A) * Ry)));
 			}
 		}
 
@@ -555,6 +557,9 @@ namespace CityKit
 				// six even steps from the ground up to the boards (1.04 m), each a block standing on the ground
 				const float Top = 1.04f * (6 - I) / 7.f;
 				M.Box(FVector(4.5f + 0.17f + I * 0.32f, 0, Top * 0.5f), FVector(0.17f, 3.f, Top * 0.5f), Granite());
+				// each step collides as drawn (0.15 m risers, under the hero's 45 cm step): with the platform's box alone the
+				// stage was a 1 m wall in front of the steps (tools/check_stairs.py walks them)
+				M.Collide(FVector(4.5f + 0.17f + I * 0.32f, 0, Top * 0.5f), FVector(0.17f, 3.f, Top * 0.5f));
 			}
 			// the shell: a quarter of an ellipsoid, open to the front
 			const int32 NA = 24, NB = 10;
@@ -575,7 +580,7 @@ namespace CityKit
 			{
 				M.Quad(S(I, 0, 0.f), S(I + 1, 0, 0.f), S(I + 1, 0, 0.25f), S(I, 0, 0.25f), Con);
 			}
-			M.Collide(FVector(0, 0, 0.5f), FVector(4.5f, 7.f, 0.5f));
+			M.Collide(FVector(0, 0, 0.52f), FVector(4.5f, 7.f, 0.52f));       // up to the boards' top (1.04 m), not 4 cm under it
 			M.Collide(FVector(-4.4f, 0, 3.5f), FVector(0.3f, 7.f, 2.5f));
 		}
 

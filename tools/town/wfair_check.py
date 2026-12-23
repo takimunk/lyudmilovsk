@@ -515,12 +515,14 @@ def main():
     ticket = next(g["price"] for g in x["shops"]["wfair_tickets"]["goods"] if g["item"] == "fair_ticket")
     rings = src_acts["wf_rings"]["game"]
     en_num = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight"}
-    facts = [("paper.wfair.fri.3", "en", "A ride ticket is %d ₽" % ticket),
-             ("paper.wfair.fri.3", "ru", "%d ₽" % ticket),
-             ("paper.wfair.fri.1", "en", "%s rings, %s points" % (en_num.get(rings["rounds"]), en_num.get(rings["need"])))]
-    for k, lang, want in facts:
-        if want not in (paper[lang].get(k) or ""):
-            probs.append("%s (%s) does not say «%s»" % (k, lang, want))
+    # (the paper prints money in its own style, "4 руб." / "4 rub." / "4ルーブル" (f98107d7); the price is what is checked)
+    facts = [("paper.wfair.fri.3", "en", ("A ride ticket is %d rub." % ticket, "A ride ticket is %d ₽" % ticket)),
+             ("paper.wfair.fri.3", "ru", ("%d руб." % ticket, "%d ₽" % ticket)),
+             ("paper.wfair.fri.3", "ja", ("%dルーブル" % ticket,)),
+             ("paper.wfair.fri.1", "en", ("%s rings, %s points" % (en_num.get(rings["rounds"]), en_num.get(rings["need"])),))]
+    for k, lang, wants in facts:
+        if not any(w in (paper[lang].get(k) or "") for w in wants):
+            probs.append("%s (%s) does not say «%s»" % (k, lang, wants[0]))
     rep.check("paper: the ticket's price and the hoopla's rings as the shop and the game have them", probs)
 
     print("wfair_check: %s" % ("all ok" if not rep.failed else "%d failed" % rep.failed))

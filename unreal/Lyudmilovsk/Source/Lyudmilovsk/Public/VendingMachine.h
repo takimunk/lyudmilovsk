@@ -5,6 +5,7 @@
 #include "VendingMachine.generated.h"
 
 class ABottleItem;
+class AHeroCharacter;
 class ALyudGoodsItem;
 class UStaticMeshComponent;
 
@@ -69,9 +70,15 @@ public:
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 private:
-	enum class EState : uint8 { Idle, Dispensing, Taking };
+	/** OnTray: paid for and dropped while he walked off, it waits on the tray for his hand (TakeFromTray). */
+	enum class EState : uint8 { Idle, Dispensing, Taking, OnTray };
 
 	void Buy();
+	/** The hand takes Goods off the tray into the pocket (it is there since Buy): State Taking; false (the tray cleared, Idle)
+	 *  when the hand cannot. */
+	bool TakeFromTray(AHeroCharacter* Hero);
+	/** He stands at the machine's front within reach of the tray, his hand free for it. */
+	bool HeroAtTray(const AHeroCharacter* Hero) const;
 	void StockShelves();
 	void StockShelvesUniversal();
 	AActor* SpawnGoods(const FVendingSlot& Slot, const FVector& Start);
@@ -90,6 +97,10 @@ private:
 	/** Goods' turn as it was spawned on its side: a bottle rolls about its long axis from it on the way down. */
 	FQuat GoodsRot0 = FQuat::Identity;
 	UPROPERTY() TArray<TObjectPtr<AActor>> Stock;
+
+	/** The compressor and the lit front humming while the player is within a few metres (docs/audits/sound_places_1222.md):
+	 *  the club's and the station halls' machines stood silent. Started and let go by distance in Tick. */
+	UPROPERTY(Transient) TObjectPtr<class UAudioComponent> Hum;
 
 	EState State = EState::Idle;
 	int32 Flavor = 0;

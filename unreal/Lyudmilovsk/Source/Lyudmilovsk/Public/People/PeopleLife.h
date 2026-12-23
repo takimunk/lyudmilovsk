@@ -412,17 +412,47 @@ private:
 	bool DestroyParked(int32 Index);
 	/** Townsfolk allowed a body now (the nearest drawn ones), refreshed a few times a second. */
 	TBitArray<> TownAllowed;
-	TArray<TPair<float, int32>> TownNear;
+	/** One candidate of a pick (PickTownBodies): its rank (smaller first), its distance (cm), who, what it is (the TownPick* bits). */
+	struct FTownPick { float Score; float Dist; int32 Id; uint8 Flags; };
+	static constexpr uint8 TownPickHas = 1;         // drawn now
+	static constexpr uint8 TownPickInView = 2;      // in the camera's view (a drawn one: on screen lately too, not behind a wall)
+	static constexpr uint8 TownPickStare = 4;       // not drawn, near and in view at this pick and the last: appearing would be a pop in sight
+	static constexpr uint8 TownPickNear = 8;        // within lyud.People.PopNear
+	static constexpr uint8 TownPickDoor = 16;       // just out of a building, off a feature or back from away: appears as from a door
+	static constexpr uint8 TownPickChosen = 32;
+	TArray<FTownPick> TownNear;
+	/** Per person, at the last pick: in the camera's view (TownPickInView); given a body this pick to come in faded
+	 *  (lyud.People.FadeBodies); drawn but let go in sight, fading out before the body goes back to the pool. */
+	TBitArray<> TownSeen;
+	TBitArray<> TownFadeIn;
+	TBitArray<> TownLeaving;
+	/** Per person: picks left (of 0.25 s) in which they count as just out of a door (TownPickDoor). */
+	TArray<uint8> TownDoorGrace;
+	/** Pops allowed in sight (lyud.People.SwapsInView a second), and the real time they were last topped up at. */
+	float TownSwapTokens = 2.f;
+	double TownSwapClock = -1.0;
+	/** lyud.People.PopStats: what the picks did since Since (the world's real time), logged once a minute. */
+	struct FTownPopStats
+	{
+		int32 Picks = 0, Swaps = 0, PopIn = 0, PopOut = 0, Edge = 0, Deferred = 0, Faded = 0, Twins = 0, Over = 0, MaxDrawn = 0, MaxNear = 0;
+		double Since = -1.0;
+	};
+	FTownPopStats TownPops;
+	void LogTownPops(double RealNow, bool bForce);
 	float TownPickTimer = 0.f;
 	/** Bodies and what is on them cast shadows only near the camera (lyud.People.ShadowDistance; with TownPickTimer, in
 	 *  Present or, the life not running, in Tick; hidden bodies skipped; on a crossing only). */
 	void ShadeBodies(const FVector& Cam);
 	/** lyud.Anim.RateScale the bodies were last given (LyudMotion::ApplyAnimRate); a change reaches every body. */
 	float AppliedAnimRate = -1.f;
-	void PickTownBodies(const FVector& Cam, float Draw);
+	/** Who of the townsfolk out and about is drawn (TownAllowed): the nearest lyud.People.TownBodies, those drawn in the view
+	 *  keeping theirs (a few over the cap: lyud.People.TownBodiesSlack), a new one near in plain sight held back unless
+	 *  the budget of pops in sight allows it (docs/audits/people-spacing/body_fade.md). CamFwd: the view's direction,
+	 *  CamFov its horizontal field of view (deg). */
+	void PickTownBodies(const FVector& Cam, const FVector& CamFwd, float CamFov, float Draw);
 	void ReleaseBody(int32 Id);
 	/** Lights: every couple of seconds the flats that changed are told to the window lights (the buildings' and the walls'). */
-	float LightTimer = 0.f;
+	float LightTimer = 0.5f;
 	/** A clock jump asks for every flat to be told again; done once the townsfolk are placed. */
 	bool bLightsAll = false;
 	std::vector<int> LightChanged;
@@ -469,13 +499,15 @@ private:
 	int32 SunDay = -1;
 	/** The day the circles were last told the festivals' days (FWorld::SetFestivalDays; INT32_MIN not yet: no calendar). */
 	int32 CircleFestDay = INT32_MIN;
-	float SaveTimer = 0.f;
-	float DialogueTimer = 0.f;
+	/** The slow beats (ThingHold 1 s, Dialogue and Light 2 s, Sail 3 s, Save and Snow 5 s) start at their own phase: all at 0,
+	 *  they fell in the same frame every 10 s and all six every 30 s. Only the first fire of each is later (under a period). */
+	float SaveTimer = 1.25f;
+	float DialogueTimer = 0.9f;
 	/** The sailing school's rules (Content/City/sailing.json, loaded once; null: none) and the programmes they give the school's
 	 *  groups now (UpdateSailing, every few seconds and before a clock jump's resettle). */
 	TPimplPtr<LyudSail::FSchoolParams> SailParams;
 	bool bSailTried = false;
-	float SailTimer = 0.f;
+	float SailTimer = 1.75f;
 	void UpdateSailing();
 	/** The slots that hold a city thing (a slot's "thing": a sanatorium guest's chair), listed at Start, and whether this life
 	 *  holds it now: whoever sits there takes the chair from the hero (ULyudCityThings::ClaimThing), checked once a second. */
@@ -554,7 +586,7 @@ private:
 	void BindRailway();
 	/** The winter (ULyudWinterSubsystem): stretches of snowy path for the shovel activity, and how far they got. */
 	void BindWinter();
-	float SnowTimer = 0.f;
+	float SnowTimer = 3.1f;
 	void UpdateRailway();
 	/** A rider of the train: seated on a seat of the train they board while it is drawn, else hidden. */
 	void PresentTrainRider(int32 Id, const FVector& Cam, float Draw, float DeltaTime);
@@ -702,6 +734,15 @@ public:
 	bool IsShadowNear() const { return bShadowNear; }
 	/** Shown again: the shadow decided for where it is before it is drawn. */
 	virtual void SetActorHiddenInGame(bool bNewHidden) override;
+	/** lyud.People.FadeBodies: the body's materials' "BodyFade" (1 whole, 0 gone; a dithered opacity mask, never
+	 *  translucency). Only materials that have the parameter get a dynamic instance (UMeshComponent's parameter cache),
+	 *  so on materials without it this does nothing. BeginFade sets it now, StepFade moves it by Step (clamped), EndFade
+	 *  puts it back to whole. */
+	void BeginFade(float From);
+	void StepFade(float Step);
+	void EndFade();
+	float GetFade() const { return BodyFade; }
+	bool IsFading() const { return BodyFade < 1.f; }
 	/** The night watchman's torch beam: made the first time this body holds a torch (one or two in the town), no shadows. */
 	UPROPERTY(Transient) TObjectPtr<class USpotLightComponent> TorchLight;
 
@@ -720,6 +761,10 @@ private:
 	bool bPoseFresh = false;
 	/** Shown again after being hidden (SetActorHiddenInGame): the next Drive works the pose out at once (no stale frame). */
 	bool bPoseStale = false;
+	/** BeginFade/StepFade's value, and the last one given to the materials (set only on a 1/32 step or at the ends). */
+	float BodyFade = 1.f;
+	float BodyFadeSet = 1.f;
+	void ApplyFade();
 	/** The hands, fingers and head as the mesh's bone indices (the prop in the hands and the snow pusher every frame). */
 	FLyudBodyBones Bones;
 	bool bOnBike = false;

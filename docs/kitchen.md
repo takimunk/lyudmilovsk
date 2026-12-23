@@ -19,14 +19,31 @@ friend, takes his own jar of jam to the market's contest and sells fresh vegetab
 
 **Y** is the kitchen's key (E stays the thing's own: the canteen's counter still sells with E).
 
-- **At a stove**, Y opens the recipes' page: each line says what it takes and what the pockets lack. A digit puts the dish
-  on the fire: the ingredients leave the pockets ("fish" is the biggest fish of the catch).
+- **At a stove**, Y opens the recipes' page (its paper heard): each line says what it takes and what the pockets lack. A digit
+  puts the dish on the fire: the ingredients leave the pockets ("fish" is the biggest fish of the catch), the vessel is set on
+  the ring and the hand goes to it with a stir, the view eased down to it.
 - **On the fire** the pot asks for a hand once to three times (the prompt line and a hiss: skim the froth, stir, turn the
   fish, salt): Y within five seconds. When it is done, Y takes it off. He may walk about meanwhile, but a pot that
   calls while he is away gets a toast only.
 - **What comes of it:** not a slip: "splendid", and a portion more where the recipe has one; a slip or two: good or
   edible; left ten seconds after it is done: overdone (edible); fourteen more: burnt, nothing but a stamp and a diary line.
-- A stove's hint ("Y: to the stove") is a toast once an approach, and only when the pockets hold a whole recipe.
+- A stove's hint ("Y: to the stove") is a toast once an approach, and only when the pockets hold a whole recipe. The very
+  first stove (before any dish) says what Y does there even with empty pockets (`ui.cook.hint_first`), and the first slip
+  ever says how long a call waits (`ui.cook.hint_slip`); both once, saved in `TaughtBits`.
+- **The pot calls twice.** A step not tended calls again 2 s before it slips (`StepUrged`, `StepUrgeLeft`: "Quick!" before
+  the step's line, the hiss 1.3 x louder, the lid rattles on the ring); an overdone dish smokes 7 s before it burns
+  (`Scorching`, `ScorchLeft`: `ui.cook.scorching`, the same rattle). The windows (5 s, 10 s, 14 s) are what they were.
+  `tools/kitchensim` plays a cook who walks about (answers a call in 1-9 s, a second call in 0.5-2.5 s): steps slipped 53 %
+  without the second call, 21 % with it; dishes without a slip 48 % -> 79 %.
+- **Off the fire** the vessel is lifted toward him (0.75 s, the hand on it, the view eased to it), then the plate's knock
+  and the result line, and 1.3 s later a taste line by how it came out (`ui.cook.taste.<quality>.<n>`; the jam's jar line
+  instead). The dish is in the pocket from the press (a save during the lift keeps it). Then the empty vessel goes back down
+  onto the ring under the hand (0.45 s, a soft knock) and stands there until he is 6 m off.
+- **A pot left to burn** while he is more than 9 m away is taken off by itself, told (`ui.cook.burnt_away`): a burnt pot
+  stayed on the fire and kept every other stove from him until he went back to it.
+- **After:** the diary's topic `cook` writes the day's dish by name (event `cooked <dish item>`), and the first dish without
+  a slip (stamp `cook/fine`) is town talk (rumour kind `cook`, tools/rumours/rumours.py, remarks in
+  tools/barks/lines/15_rumours.txt).
 
 | Recipe | Takes | Gives | On the fire | Steps |
 |---|---|---|---|---|
@@ -129,7 +146,7 @@ without a slip; nothing on: cooks the first dish the pockets allow). Console: `l
 - The first Mac build of the engine side, a shot of the recipes' page at the commune canteen and of a pot on the fire.
 - The four icons: the 2×2 Higgsfield grid is generated and pinned (`localization/icon_grids_kitchen.json`); on the Mac run
   `python3 tools/garden/icons.py --plan localization/icon_grids_kitchen.json`, look at each cell, import, diary sketches.
-- A frying sound: `pan_sizzle` has no pool in the soundscape yet (frying is silent, the boil uses `steam_hiss`).
-- No pot or pan is shown on the stove and the hero's hands do not move: the cooking is the prompt line, the sounds and
-  the result. The pot is not saved (a load mid-cooking loses what was in it).
+- A frying sound: `pan_sizzle` has no pool in the soundscape yet (the pan plays `cig_drag`'s crackle, the pot
+  `swim_bubbles`, as stand-ins).
+- The pot itself is not saved (a load mid-cooking gives back what went into it, `PotBack*`).
 - No stove stands in the canteens' or the sanatorium's rooms: the counter is the way to the kitchen behind it.

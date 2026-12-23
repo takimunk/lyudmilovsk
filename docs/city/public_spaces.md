@@ -12,7 +12,7 @@ this part lays the paving, the benches, the lamps, the railings, the fountain, t
     python3 tools/public_spaces.py --png p.png  # a plan drawing (not committed)
 
 `tools/public_spaces.py` reads the plan (plots, spots, wall bays, links, terraces; `city_plan.py`'s
-`to_map`/`wall_s`/`seaward_yaw`) and writes one layout. Rerun it after the plan changes: nothing is hand-placed. Heights on the beach, the club stair and the rills come
+`to_map`/`wall_s`/`seaward_yaw`) and writes one layout. Rerun it after the plan changes: nothing is hand-placed. Heights on the beach and the rills come
 from the built ground (`Saved/World/terrain_out.bin`, gitignored: build the terrain or copy it in first); without it the
 script warns loudly and falls back to the macro shape, and `--strict` refuses to write.
 Frames: the plan's terrace frame `(s, y)` (metres inland from the high-water line, map Y) for laying out; the JSON is
@@ -27,11 +27,11 @@ saved in the level, so a scene rebuild doesn't need to know it.
 |---|---|---|
 | Promenade | T0 (-39.5), s 25 (seawall) .. W1 (s ~70), the whole town's length | pale concrete slabs with a granite band at s 44..47; maples in iron grates down the band every 20 m; tall globe lamps by the sea every 30 m and a second row by the town; the plan's 26 benches (S-BENCH-P*) backs to W1, more by the sea (S-BENCH-R*); bins; no railing on the seawall: its 0.45 m kerb (the lead's) is the parapet and a seat |
 | Beach | B, Y 600..1400 | striped umbrellas with two loungers each, two rows (June-August only); changing booths by every other flight of sea steps (all year) |
-| Pier | the lead's deck on the axis Y 905 | railings on its edge kerbs and round the head, lamps and benches down the deck, benches round the head (its middle is the lighthouse's) |
+| Pier | the lead's deck on the axis Y 905 | railings on its edge kerbs and round the head, the lamps' lights and benches down the deck, benches round the head (its middle is the lighthouse's); the lamp standards, fenders, ladders, bollards, boats and the fishermen's gear are the lighthouse building's: [harbour.md](harbour.md) |
 | Sun Square | P-SQUARE (T1, s 95..205, Y 840..970) | slab paving, a granite ring round the **Sun fountain** (an 18 m basin whose rim is a bench for 24, a two-tier centrepiece with a gilded sun); 12 benches facing it, 8 lamps round it, 4 round flowerbeds; maples and benches along both sides; the **stage** with a concrete shell on the east side, facing the sea |
 | Seaside park | P-PARK (T1, s 195..315, Y 1070..1370) | a gravel loop, a maple avenue down the middle, cross paths; the **pond** (an oval in a granite kerb, frozen mid-December to mid-March); the **playground** (sand pit, swings, slide, climbing dome, seesaw on a rubber floor); birch, rowan and apple groups; a privet hedge on the fair's side, spiraea, two flowerbeds; park lamps and benches along the paths |
 | Fair | P-FAIR (T1, s 105..175, Y 1135..1285), under the buildings thread's wave canopy | slab paving, two rows of striped stalls across a lane and a third row facing the promenade, a carousel, lamps, benches |
-| Club stair | L-CLUB-STAIR (20, 300) -> (10, 175) | granite steps following the spur's slope (landings where it is gentle), posts and handrails, low lamps |
+| Club stair | L-CLUB-STAIR (20, 300) -> (10, 175) | granite steps following the spur's slope, zigzag flights of 8 risers with landings up the steep face, posts and handrails, low lamps. Laid on `terrain.macro_z` (the corridor `world_map.CLUB_STAIR` is kept exact by keep_flat, so it is the built ground on every machine and build): every tread and landing stands at least 4 cm over the ground under all of it (built up on the slope, never buried), risers 16.5 cm, up to 26 where the slope bulges. `tools/check_stairs.py` walks it |
 
 Plants are the plant system's (no static plants): the trees go into one `AProceduralForest` (shared bakes, live plants
 only up close: Maple, Rowan, SilverBirch, WeepingBirch, BlackAlder, Apple), the flowers and shrubs are single
@@ -45,7 +45,11 @@ only up close: Maple, Rowan, SilverBirch, WeepingBirch, BlackAlder, Apple), the 
   flowerbed kerb, pond kerb, stage, stall, carousel, swings, slide, climbing dome, seesaw, sand pit, the fountain's
   stone). Colours are vertex colours, roughness in their alpha; one material for all: `/Game/City/M_CityProp`
   (`unreal/scripts/make_city_materials.py`: slab, sett, board, masonry, gravel and rubber patterns drawn from UV0
-  metres, lamp glass glowing from UV2.x x `Glow`, warm white or, by UV2.y, the glass's own colour).
+  metres, lamp glass glowing from UV2.x x `Glow`, warm white or, by UV2.y, the glass's own colour). The slabs have
+  a mostly warm tone of their own pour each, the odd new slab, aggregate grain, chipped arrises, a hairline crack in
+  about one slab of seven and their own wear in the roughness; setts are grey or pinkish with a granite grain; joints
+  of both go mossy green in clusters along a slow world noise (look/town-views-1222; offline:
+  `python3 tools/city/surface_preview.py OUT`).
 - **Props** are instanced (one set per kind and variant); the beach's summer things are their own sets, hidden out
   of season. Small props cast no distance-field or GI; nothing is updated per frame.
 - **Paving and steps** (the layout's `boxes`) are merged into one mesh per skin and 100 m cell at their true sizes (so

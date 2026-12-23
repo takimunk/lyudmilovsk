@@ -41,6 +41,10 @@ const FName ULyudBooks::ItemId(TEXT("library_book"));
 
 namespace LyudBooksImpl
 {
+	/** The open book's halves lean 12 degrees up about the spine (props.py book()): its cosine and sine. */
+	constexpr float BookHalfCos = 0.97815f;
+	constexpr float BookHalfSin = 0.20791f;
+
 	/** A book's sound (diary_open, diary_close, diary_page: the paper of the diary's own) where the reader sits. */
 	void PlayBookSound(const UObject* WorldContext, FName Pool)
 	{
@@ -520,7 +524,7 @@ void ULyudBookScreen::Deinitialize()
 	Close();
 	if (BookHands.IsValid())
 	{
-		BookHands->Release(GetWorld(), this);
+		BookHands->Destroy(GetWorld(), this);
 	}
 	Super::Deinitialize();
 }
@@ -614,6 +618,11 @@ void ULyudBookScreen::OpenReader(const FString& InKey)
 	if (!Book)
 	{
 		UE_LOG(LogLyudBooks, Warning, TEXT("Books: no book %s"), *Key);
+		// a loan from a save made where the texts were fetched, opened in a build without them: say so, not nothing
+		if (ULyudGameScreen* G = ULyudGameScreen::Get(World))
+		{
+			G->Toast(LyudText::Get(TEXT("ui.books.missing")));
+		}
 		return;
 	}
 	// the light first (docs/books.md "Reading anywhere"): too dark or raining outdoors, the book stays shut
@@ -751,31 +760,49 @@ void ULyudBookScreen::HoldBook(float DeltaTime)
 	}
 	if (!BookHands.IsValid())
 	{
-		// what the fingers close on: the open book (blender/humans/props.py book(): 25 x 19 cm open, its halves leaning up
-		// toward the reader about the spine), as one slab where the halves are on average
+		// what the fingers close on: the open book (blender/humans/props.py book(): 25 x 19 cm open, 1.6 cm from the back
+		// cover to the pages, its halves leaning up toward the reader 12 degrees about the spine), each half as it is (one slab
+		// for both stood 1 cm over the covers where the hands are: the fingers stopped on air before the book)
 		FReachShape Open;
-		FReachPrim Slab;
-		Slab.Kind = FReachPrim::EKind::Box;
-		Slab.Xf = FTransform(FVector(0.f, 0.f, 0.2f));
-		Slab.Extent = FVector(12.5f, 9.5f, 1.f);
-		Open.Prims.Add(Slab);
+		for (const float Side : { 1.f, -1.f })
+		{
+			const FVector Along(LyudBooksImpl::BookHalfCos, 0.f, Side * LyudBooksImpl::BookHalfSin);
+			const FVector Out(-Side * LyudBooksImpl::BookHalfSin, 0.f, LyudBooksImpl::BookHalfCos);
+			FReachPrim Half;
+			Half.Kind = FReachPrim::EKind::Box;
+			Half.Xf = FTransform(FRotationMatrix::MakeFromXZ(Along * Side, Out).ToQuat(), Along * (Side * 6.25f) - Out * 0.8f);
+			Half.Extent = FVector(6.25f, 9.5f, 0.8f);
+			Open.Prims.Add(Half);
+		}
 		BookHands = MakePimpl<FLyudHeldProp>(TEXT("/Game/Characters/Humans/Props/SM_Prop_book.SM_Prop_book"), Open);
 	}
 	// from the lap up to before the chest, the pages toward the eyes (+Z), the top edge up (+Y), its width across (+X to
-	// his left); the page on the screen is over it while it is read, the book is what is seen coming up and going down
+	// his left); the page on the screen is over it while it is read, the book is what is seen coming up and going down, and
+	// below the page while it is read: its lower edge and the two hands under it frame the page from beneath.
+	// Read, it stands in the lower part of the view, the pages leaning back toward the eyes (standing 62 degrees from the
+	// level, 41 cm away, its middle a third of the way down the view, 91% of its face in a 16:9 view; at 36 cm and 27 cm
+	// below the eyes, 53 degrees, only its top fifth showed at the bottom edge however far the view was pitched down,
+	// the frame following the look: tools/camfeelsim/fpview_sim.py). Seated (a bench, a train or cabin seat), it comes up
+	// off the thighs and is read a little lower and further out, flatter (58 degrees, 45 cm), the forearms on the legs;
+	// standing, from the right hip, where it was carried.
+	const bool bSeatedRead = Hero->IsSeated();
 	const float K = FMath::SmoothStep(0.f, 1.f, BookUp);
-	const FVector At = FMath::Lerp(FVector(26.f, 3.f, -62.f), FVector(36.f, 0.f, -27.f), K);
-	const FVector Face = FMath::Lerp(FVector(-0.25f, 0.f, 0.97f), FVector(-0.8f, 0.f, 0.6f), K).GetSafeNormal();
+	const FVector At = bSeatedRead ? FMath::Lerp(FVector(34.f, 1.f, -60.f), FVector(42.f, 0.f, -16.f), K)
+		: FMath::Lerp(FVector(24.f, 9.f, -60.f), FVector(39.f, 0.f, -13.f), K);
+	const FVector ReadFace = bSeatedRead ? FVector(-0.848f, 0.f, 0.530f) : FVector(-0.883f, 0.f, 0.469f);
+	const FVector Face = FMath::Lerp(bSeatedRead ? FVector(-0.1f, 0.f, 1.f) : FVector(-0.25f, 0.f, 0.97f), ReadFace, K).GetSafeNormal();
 	FLyudHeldPropPose Pose;
 	Pose.Prop = FTransform(FRotationMatrix::MakeFromXZ(FVector(0.f, -1.f, 0.f), Face).ToQuat(), At);
 	const FVector Across = Pose.Prop.GetUnitAxis(EAxis::X), Up = Pose.Prop.GetUnitAxis(EAxis::Y), Pages = Pose.Prop.GetUnitAxis(EAxis::Z);
-	// a palm under each half's back cover toward its outer edge, the fingers spread up behind it, the thumbs over the pages
-	Pose.Right.Pos = Pose.Prop.TransformPosition(FVector(-9.f, -3.5f, -1.2f));
-	FLyudHeldProp::Square(Pose.Right, Up * 0.8f - Across * 0.35f, Pages);
+	// a palm under each half's back cover toward its outer edge and its lower corner (under the page on the screen, seen
+	// there), the fingers spread up behind it, the thumbs over the pages; each palm flat on its half, leaning with it (a
+	// palm square to the spine met the leaning cover 0.8 cm deep at its edge)
+	Pose.Right.Pos = Pose.Prop.TransformPosition(FVector(-9.f, -5.5f, -1.2f));
+	FLyudHeldProp::Square(Pose.Right, Up * 0.8f - Across * 0.35f, Pages * LyudBooksImpl::BookHalfCos + Across * LyudBooksImpl::BookHalfSin);
 	Pose.Right.Curl = 0.45f;
 	Pose.Right.BlendTime = 0.3f;
-	Pose.Left.Pos = Pose.Prop.TransformPosition(FVector(9.f, -3.5f, -1.2f));
-	FLyudHeldProp::Square(Pose.Left, Up * 0.8f + Across * 0.35f, Pages);
+	Pose.Left.Pos = Pose.Prop.TransformPosition(FVector(9.f, -5.5f, -1.2f));
+	FLyudHeldProp::Square(Pose.Left, Up * 0.8f + Across * 0.35f, Pages * LyudBooksImpl::BookHalfCos - Across * LyudBooksImpl::BookHalfSin);
 	Pose.Left.Curl = 0.4f;
 	Pose.Left.BlendTime = 0.3f;
 	BookHands->Hold(Hero, Pose, this, EHeroHoldPriority::Book);

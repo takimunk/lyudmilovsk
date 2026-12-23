@@ -6520,9 +6520,33 @@
   }
  ],
  "tris": {
-  "shell": 2110,
-  "detail": 20848,
+  "shell": 2296,
+  "detail": 24368,
   "windows": 632,
   "dress": 1894
+ },
+ "parts": [
+  {
+   "id": "capsule_drawer/drawer",
+   "thing": "capsule_drawer",
+   "type": "drawer_dde0d8",
+   "pos": [
+    5.955,
+    4.3,
+    0.0
+   ],
+   "yaw": 270.0,
+   "slide": 0.32,
+   "grip": [
+    5.915,
+    4.3,
+    0.18
+   ]
+  }
+ ],
+ "part_types": {
+  "drawer_dde0d8": {
+   "tris": 90
+  }
  }
 }

@@ -183,9 +183,9 @@ HOSTS = [dict(id=h, name="friends.host.%s.name" % h, topics=3)
 
 # Viktor Sergeyevich Holm: a retired master mariner, a flat like a cabin; the storm painting "Ladoga, Biscay, 1974",
 # chess by post with "K." of Murmansk, the watch log of the shore, the waltz record "To Nina, Riga, 1961".
-T("friends.host.holm.name", "Виктор Сергеевич Холм", "Viktor Sergeyevich Holm", "ヴィクトル・セルゲーエヴィチ・ホルム")
+T("friends.host.holm.name", "Виктор Сергеевич Хольм", "Viktor Sergeyevich Holm", "ヴィクトル・セルゲーエヴィチ・ホルム")
 T("friends.tea.holm.welcome",
-  "Холм ставит на стол два стакана в подстаканниках и миску сухарей. Чай он заваривает крепко, по-штурмански, и поворачивает стол так, чтобы обоим было видно восток. «Сахара на борту нет. Есть сухари и прогноз».",
+  "Хольм ставит на стол два стакана в подстаканниках и миску сухарей. Чай он заваривает крепко, по-штурмански, и поворачивает стол так, чтобы обоим было видно восток. «Сахара на борту нет. Есть сухари и прогноз».",
   "Holm sets two glasses in metal holders on the table and a bowl of ship's biscuit. He brews the tea strong, the navigator's way, and turns the table so that we can both see the east. \"No sugar aboard. There's biscuit and there's the forecast.\"",
   "ホルムは金属のホルダーに入れたグラスを二つと、乾パンの鉢を置く。お茶は航海士流に濃くいれ、ふたりとも東が見えるようにテーブルの向きを変える。「砂糖は積んでいない。乾パンと天気予報ならある」")
 T("friends.tea.holm.q1", "Про шторм на картине", "About the storm in the painting", "絵の嵐のこと")
@@ -207,7 +207,7 @@ T("friends.tea.holm.bye", "Вахту сдал, {0}. Заходи, дверь н
   "Watch handed over, {0}. Drop in again: the door isn't locked. On board ship we never locked the cabins.",
   "当直交代だ、{0}。また寄りなさい。鍵はかけていない。船では船室に鍵をかけなかったからね。")
 T("friends.tea.holm.invite",
-  "Юнга!\n\nПриглашаю на флотский чай {0}, к {1}. Склянки пробьют, и заходите: дверь, как известно, не заперта. Расскажу, как пишется настоящий вахтенный журнал. Сахар не обещаю, обещаю сухари.\n\nВ. С. Холм",
+  "Юнга!\n\nПриглашаю на флотский чай {0}, к {1}. Склянки пробьют, и заходите: дверь, как известно, не заперта. Расскажу, как пишется настоящий вахтенный журнал. Сахар не обещаю, обещаю сухари.\n\nВ. С. Хольм",
   "Ship's boy,\n\nI invite you to navy tea {0}, at {1}. When the bell strikes, come in: the door, as you know, isn't locked. I'll tell you how a real watch log is kept. I don't promise sugar; I promise ship's biscuit.\n\nV. S. Holm",
   "見習い水夫くん\n\n{0}、{1}に海軍式のお茶に招待しよう。時鐘が鳴ったら入ってきなさい。ご存じのとおり、ドアに鍵はかかっていない。本物の航海日誌の書き方を話してあげよう。砂糖は約束しないが、乾パンは約束する。\n\nV・S・ホルム")
 

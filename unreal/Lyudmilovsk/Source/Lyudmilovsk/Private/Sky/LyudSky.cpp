@@ -36,6 +36,10 @@ static TAutoConsoleVariable<float> CVarOvercastEV(TEXT("lyud.Sky.OvercastEV"), 2
 	TEXT("By day the eye opens up by this many stops under a thick dark overcast (scaled by how opaque the weather's cloud is)."));
 static TAutoConsoleVariable<float> CVarLowSunEV(TEXT("lyud.Sky.LowSunEV"), 0.7f,
 	TEXT("By day the eye opens up by this many stops when the sun is low (25 degrees down to 5), as in a winter noon."));
+static TAutoConsoleVariable<float> CVarRainEV(TEXT("lyud.Sky.RainEV"), 0.6f,
+	TEXT("By day in steady rain the eye opens this many stops less than the overcast alone asks (a wet day stays dim and deep, not a bright grey)."));
+static TAutoConsoleVariable<float> CVarHighSunEV(TEXT("lyud.Sky.HighSunEV"), 0.3f,
+	TEXT("By day under a high sun in clear air (35 to 55 degrees up) the eye closes by this many stops: noon's pale sand and sea keep their colour."));
 static TAutoConsoleVariable<float> CVarSunDiskGain(TEXT("lyud.Sky.SunDiskGain"), 1.f, TEXT("Multiplies the sun disk's brightness (tuning)."));
 static TAutoConsoleVariable<float> CVarMoonDiskGain(TEXT("lyud.Sky.MoonDiskGain"), 1.f, TEXT("Multiplies Europa's brightness on the sky (tuning)."));
 static TAutoConsoleVariable<float> CVarSunSpecular(TEXT("lyud.Sky.SunSpecular"), 1.f, TEXT("Multiplies the sunlight's specular (tuning: the sea's glitter path)."));
@@ -51,6 +55,8 @@ static TAutoConsoleVariable<float> CVarSunShafts(TEXT("lyud.Sky.SunShafts"), 1.f
 static TAutoConsoleVariable<float> CVarSunDetail(TEXT("lyud.Sky.SunDetailContrast"), -1.f, TEXT("Overrides ALyudSky::SunDetailContrast when > 0 (tuning)."));
 static TAutoConsoleVariable<float> CVarLowSunDiskGain(TEXT("lyud.Sky.LowSunDiskGain"), -1.f, TEXT("Overrides ALyudSky::LowSunDiskGain when >= 0 (tuning)."));
 static TAutoConsoleVariable<float> CVarLowSunCloud(TEXT("lyud.Sky.LowSunCloud"), -1.f, TEXT("Overrides ALyudSky::LowSunCloudLight when >= 0 (tuning: the share of a low sun's extra light the clouds get)."));
+static TAutoConsoleVariable<float> CVarCloudSilver(TEXT("lyud.Sky.CloudSilver"), -1.f, TEXT("Overrides ALyudSky::CloudSilver when >= 0 (tuning: 0 = the clouds lit in the star's own warm light by day)."));
+static TAutoConsoleVariable<float> CVarDaySkyLift(TEXT("lyud.Sky.DaySkyLift"), -1.f, TEXT("Overrides ALyudSky::DaySkyLift when >= 0 (tuning: 0 = the atmosphere's own navy zenith by day)."));
 static TAutoConsoleVariable<float> CVarSunRimClear(TEXT("lyud.Sky.SunRimClear"), -1.f, TEXT("Overrides ALyudSky::SunRimClear when >= 0 (tuning: the haze's glow taken off round a low disk)."));
 static TAutoConsoleVariable<float> CVarSunLimb(TEXT("lyud.Sky.SunLimb"), -1.f, TEXT("Overrides ALyudSky::SunLimbDarkening when > 0 (tuning)."));
 static TAutoConsoleVariable<float> CVarLowSunMieG(TEXT("lyud.Sky.LowSunMieG"), -1.f, TEXT("Overrides ALyudSky::LowSunMieAnisotropy when > 0 (tuning)."));
@@ -60,6 +66,29 @@ static TAutoConsoleVariable<float> CVarSunVeil(TEXT("lyud.Sky.SunVeil"), -1.f, T
 static TAutoConsoleVariable<float> CVarSunsetDiskTint(TEXT("lyud.Sunset.DiskTint"), 1.f, TEXT("How much of the day's sunset colour the photosphere takes (ULyudSunset's DiskTint; 0 = the air's colour alone)."));
 static TAutoConsoleVariable<float> CVarSunApproach(TEXT("lyud.Sky.SunApproach"), 0.f, TEXT("The star's disk this many times as wide as usual when > 0 (overrides ALyudSky::SetSunApproach; the Big Sun day is 1.7)."));
 static TAutoConsoleVariable<float> CVarNightLight(TEXT("lyud.Sky.NightLight"), 1.f, TEXT("Multiplies the moonlight and the night sky's glow (tuning)."));
+/**
+ * The clouds' shadow map (the sun's or, by night, the moon's: one light at a time, UpdateSky) is ray-marched through the
+ * cloud material every frame, on the GPU, whether or not anything under the sky is in view. Its resolution is the
+ * engine's 512 x the light's CloudShadowMapResolutionScale (clamped by r.VolumetricCloud.ShadowMap.MaxResolution), its
+ * samples 16 x CloudShadowRaySampleCountScale (at least 4, clamped by r.VolumetricCloud.ShadowMap.RaySampleMaxCount),
+ * over CloudShadowExtent around the camera. These multiply the light's own values (1 = as before at every knob): half
+ * the resolution over half the extent keeps the same shadow texel near the camera at a quarter of the texels (the land
+ * past the extent, far out to sea, then takes no cloud shadow).
+ */
+static TAutoConsoleVariable<float> CVarCloudShadowRes(TEXT("lyud.Sky.CloudShadowRes"), 1.f,
+	TEXT("Multiplies the sun's and the moon's cloud shadow map resolution (CloudShadowMapResolutionScale; graphics levels: Shadows)."), ECVF_Scalability);
+static TAutoConsoleVariable<float> CVarCloudShadowSamples(TEXT("lyud.Sky.CloudShadowSamples"), 1.f,
+	TEXT("Multiplies the sun's and the moon's cloud shadow map ray-march samples (CloudShadowRaySampleCountScale; graphics levels: Shadows)."), ECVF_Scalability);
+static TAutoConsoleVariable<float> CVarCloudShadowExtent(TEXT("lyud.Sky.CloudShadowExtentScale"), 1.f,
+	TEXT("Multiplies the sun's and the moon's cloud shadow extent round the camera (CloudShadowExtent; graphics levels: Shadows)."), ECVF_Scalability);
+/**
+ * Under a roof that is not an outdoor mesh (the club, a house: the sun lights lighting channel 1 only, so nothing in there
+ * takes the sun or its cloud shadows), the cloud shadow map is drawn for nothing but the land seen through a window. 0
+ * turns the lights' cloud shadows off while the CAMERA is under such a roof (its own trace, 4 Hz, two alike samples to
+ * change: the bench's camera flies without the pawn); 1 keeps them, as before.
+ */
+static TAutoConsoleVariable<int32> CVarCloudShadowIndoors(TEXT("lyud.Sky.CloudShadowIndoors"), 1,
+	TEXT("0: no cloud shadow map while the camera is under a roof (indoors nothing takes the sun); 1: always, as before (graphics levels: Shadows)."), ECVF_Scalability);
 
 namespace
 {
@@ -131,6 +160,7 @@ namespace
 		FName MoonLook = TEXT("MoonLook");
 		FName MoonDisk = TEXT("MoonDisk");
 		FName NightGlow = TEXT("NightGlow");
+		FName DaySky = TEXT("DaySky");
 	};
 	const FLyudSkyParamNames& LyudSkyNames()
 	{
@@ -334,6 +364,7 @@ void ALyudSky::Tick(float DeltaSeconds)
 	if (bGame)
 	{
 		UpdatePlayerChannels(DeltaSeconds);
+		UpdateCameraRoof(DeltaSeconds);
 		UpdateExposure(DeltaSeconds);
 	}
 }
@@ -403,11 +434,26 @@ void ALyudSky::UpdateSky()
 	// haze round it washing the setting star out
 	const float CloudShare = CVarLowSunCloud.GetValueOnGameThread() >= 0.f ? CVarLowSunCloud.GetValueOnGameThread() : LowSunCloudLight;
 	const float CloudK = (1.f + LowSunLightGain * Low * CloudShare) / (1.f + LowSunLightGain * Low);
-	const FLinearColor CloudLight = FLinearColor(CloudK, CloudK, CloudK) * Sunset.CloudTint;
-	if (!SunLight->CloudScatteredLuminanceScale.Equals(CloudLight, 1e-3f))
+	// by day the star's warmth taken off the clouds' light (white-silver heaps, not cream), back as the sun sinks
+	const float SilverK = bSpaceView ? 0.f : FMath::Clamp(CVarCloudSilver.GetValueOnGameThread() >= 0.f ? CVarCloudSilver.GetValueOnGameThread() : CloudSilver, 0.f, 1.f)
+		* SmoothStep01(4.f, 14.f, SunAlt);
+	const float SunY = FMath::Max(0.2126f * SunColor.R + 0.7152f * SunColor.G + 0.0722f * SunColor.B, 1e-3f);
+	const FLinearColor Silver(FMath::Lerp(1.f, SunY / FMath::Max(SunColor.R, 1e-3f), SilverK), FMath::Lerp(1.f, SunY / FMath::Max(SunColor.G, 1e-3f), SilverK),
+		FMath::Lerp(1.f, SunY / FMath::Max(SunColor.B, 1e-3f), SilverK));
+	const FLinearColor CloudLight = FLinearColor(CloudK, CloudK, CloudK) * Sunset.CloudTint * Silver;
+	// MarkRenderStateDirty recreates the sun's proxy (and can drop its shadow cache): only for a 1% move at most every 2 s,
+	// or at once for a 5% jump (a weather or calendar cut)
 	{
-		SunLight->CloudScatteredLuminanceScale = CloudLight;
-		SunLight->MarkRenderStateDirty();
+		const FLinearColor& Was = SunLight->CloudScatteredLuminanceScale;
+		const float Move = FMath::Max3(FMath::Abs(Was.R - CloudLight.R), FMath::Abs(Was.G - CloudLight.G), FMath::Abs(Was.B - CloudLight.B))
+			/ FMath::Max(FMath::Max3(Was.R, Was.G, Was.B), 1e-3f);
+		const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+		if (Move > 0.05f || (Move > 0.01f && Now - LastCloudLightSet >= 2.0))
+		{
+			SunLight->CloudScatteredLuminanceScale = CloudLight;
+			SunLight->MarkRenderStateDirty();
+			LastCloudLightSet = Now;
+		}
 	}
 	const float HazeK = 1.f / (1.f + LowSunLightGain * Low);
 	if (!FMath::IsNearlyEqual(Atmosphere->SkyAndAerialPerspectiveLuminanceFactor.R, HazeK, 1e-3f))
@@ -485,15 +531,20 @@ void ALyudSky::UpdateSky()
 	const bool bSunShadows = SunAlt > -1.f;
 	SunLight->SetCastShadows(bSunShadows);
 	MoonLight->SetCastShadows(!bSunShadows && Dark > 0.5f);
-	// and one light's cloud shadows: clouds crossing the moon dim the moonlight under them
-	if (SunLight->bCastCloudShadows != bSunShadows)
+	// and one light's cloud shadows: clouds crossing the moon dim the moonlight under them (none drawn while the camera
+	// is indoors, lyud.Sky.CloudShadowIndoors 0)
+	ApplyCloudShadowQuality();
+	const bool bCloudShadowsHere = CVarCloudShadowIndoors.GetValueOnGameThread() != 0 || !bCameraUnderRoof;
+	const bool bSunCloudShadows = bSunShadows && bCloudShadowsHere;
+	const bool bMoonCloudShadows = !bSunShadows && bCloudShadowsHere;
+	if (SunLight->bCastCloudShadows != bSunCloudShadows)
 	{
-		SunLight->bCastCloudShadows = bSunShadows;
+		SunLight->bCastCloudShadows = bSunCloudShadows;
 		SunLight->MarkRenderStateDirty();
 	}
-	if (MoonLight->bCastCloudShadows == bSunShadows)
+	if (MoonLight->bCastCloudShadows != bMoonCloudShadows)
 	{
-		MoonLight->bCastCloudShadows = !bSunShadows;
+		MoonLight->bCastCloudShadows = bMoonCloudShadows;
 		MoonLight->MarkRenderStateDirty();
 	}
 	SunLight->SetForwardShadingPriority(bSunShadows ? 1 : 0);
@@ -823,6 +874,11 @@ void ALyudSky::UpdateSkyMaterial()
 	const float Rim = CVarSunRimClear.GetValueOnGameThread() >= 0.f ? CVarSunRimClear.GetValueOnGameThread() : SunRimClear;
 	const float LimbK = CVarSunLimb.GetValueOnGameThread() > 0.f ? CVarSunLimb.GetValueOnGameThread() : SunLimbDarkening;
 	SkyMID->SetVectorParameterValue(LyudSkyNames().SunLook2, FLinearColor(Detail, FMath::Clamp(Rim * Low, 0.f, 0.9f), LimbK, 0.f));
+	// the day sky out of the red dwarf's navy (SH.DAY_SKY_HLSL): none by night, round sunset or in the space view
+	const float DayLift = CVarDaySkyLift.GetValueOnGameThread() >= 0.f ? CVarDaySkyLift.GetValueOnGameThread() : DaySkyLift;
+	const float DayK = bSpaceView ? 0.f : SmoothStep01(3.f, 12.f, (float)SunPos.AltitudeDeg);
+	SkyMID->SetVectorParameterValue(LyudSkyNames().DaySky, FLinearColor(DayK, FMath::Max(DayLift, 0.f), FMath::Clamp(DaySkyPale, 0.f, 1.f),
+		FMath::Clamp(DaySkyCapture, 0.f, 1.f)));
 	// the star's activity: regions with their spots, prominences, flares (ULyudSunActivity sets their parameters)
 	if (ULyudSunActivity* Activity = ULyudSunActivity::Get(this))
 	{
@@ -931,6 +987,87 @@ void ALyudSky::UpdatePlayerChannels(float DeltaSeconds)
 	}
 }
 
+namespace
+{
+	/** How much the day is a rainy one for the eye, 0..1: drizzle hardly, steady rain (2 mm/h) and more fully. */
+	float DaylightRainShare(float PrecipMmH)
+	{
+		const float T = FMath::Clamp((PrecipMmH - 0.2f) / 1.8f, 0.f, 1.f);
+		return T * T * (3.f - 2.f * T);
+	}
+}
+
+void ALyudSky::ApplyCloudShadowQuality()
+{
+	const float ResK = FMath::Clamp(CVarCloudShadowRes.GetValueOnGameThread(), 0.125f, 4.f);
+	const float SamplesK = FMath::Clamp(CVarCloudShadowSamples.GetValueOnGameThread(), 0.125f, 4.f);
+	const float ExtentK = FMath::Clamp(CVarCloudShadowExtent.GetValueOnGameThread(), 0.05f, 4.f);
+	if (ResK == AppliedCloudShadowRes && SamplesK == AppliedCloudShadowSamples && ExtentK == AppliedCloudShadowExtent)
+	{
+		return;
+	}
+	if (BaseCloudShadowExtent < 0.f)
+	{
+		// the lights' own values (both made alike in the constructor), before any level scales them
+		BaseCloudShadowRes = SunLight->CloudShadowMapResolutionScale;
+		BaseCloudShadowSamples = SunLight->CloudShadowRaySampleCountScale;
+		BaseCloudShadowExtent = SunLight->CloudShadowExtent;
+	}
+	AppliedCloudShadowRes = ResK;
+	AppliedCloudShadowSamples = SamplesK;
+	AppliedCloudShadowExtent = ExtentK;
+	for (UDirectionalLightComponent* L : { SunLight.Get(), MoonLight.Get() })
+	{
+		if (!L)
+		{
+			continue;
+		}
+		// read when the light's render state is made: made again once, on a change of level (never per frame)
+		L->CloudShadowMapResolutionScale = BaseCloudShadowRes * ResK;
+		L->CloudShadowRaySampleCountScale = FMath::Max(0.25f, BaseCloudShadowSamples * SamplesK);
+		L->CloudShadowExtent = FMath::Max(1.f, BaseCloudShadowExtent * ExtentK);
+		L->MarkRenderStateDirty();
+	}
+}
+
+void ALyudSky::UpdateCameraRoof(float DeltaSeconds)
+{
+	if (CVarCloudShadowIndoors.GetValueOnGameThread() != 0)
+	{
+		bCameraUnderRoof = false;
+		CameraRoofClock = 0.f;
+		return;
+	}
+	CameraRoofClock += DeltaSeconds;
+	if (CameraRoofClock < 0.25f)
+	{
+		return;
+	}
+	CameraRoofClock = 0.f;
+	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	if (!PC || !PC->PlayerCameraManager)
+	{
+		return;
+	}
+	// the camera, not the pawn (the bench flies the camera and leaves the pawn behind); the same roof as the pawn's
+	// lighting channels take (UpdatePlayerChannels): anything over the head but an outdoor mesh, or an outdoor mesh tagged "Roof"
+	const FVector Eye = PC->PlayerCameraManager->GetCameraLocation();
+	FHitResult RoofHit;
+	FCollisionQueryParams RoofParams(SCENE_QUERY_STAT(LyudSkyCameraRoof), false, PC->GetPawn());
+	bool bUnder = false;
+	if (GetWorld()->LineTraceSingleByChannel(RoofHit, Eye, Eye + FVector(0, 0, RoofSearchHeight), ECC_Visibility, RoofParams))
+	{
+		const UPrimitiveComponent* RoofComp = RoofHit.GetComponent();
+		bUnder = !(RoofComp && RoofComp->LightingChannels.bChannel1 && !(RoofComp->GetOwner() && RoofComp->GetOwner()->ActorHasTag(TEXT("Roof"))));
+	}
+	// two samples alike (half a second) before a change: a beam or a door frame overhead does not flicker the map
+	if (bUnder == bCameraRoofSample)
+	{
+		bCameraUnderRoof = bUnder;
+	}
+	bCameraRoofSample = bUnder;
+}
+
 void ALyudSky::UpdateExposure(float DeltaSeconds)
 {
 	OutdoorWeight = FMath::FInterpConstantTo(OutdoorWeight, bPlayerOutdoors ? 1.f : 0.f, DeltaSeconds, 1.f / FMath::Max(EyeAdaptSeconds, 0.01f));
@@ -938,15 +1075,20 @@ void ALyudSky::UpdateExposure(float DeltaSeconds)
 	// a quarter of a stop wider per stop of moonlight lost, up to MoonlessExposureEV
 	const float Moonless = FMath::Clamp(-FMath::Log2(MoonLight01 + 0.03f) / 4.f, 0.f, MoonlessExposureEV);
 	// by day the eye adapts too: under a thick overcast and to a low winter sun (the weather's cloud, eased)
-	float Opacity = 0.f;
+	float Opacity = 0.f, Rain = 0.f;
 	if (const ULyudWeatherSubsystem* Weather = bSpaceView ? nullptr : ULyudWeatherSubsystem::Get(this))
 	{
 		const LyudWeather::FWeatherState& W = Weather->GetModelState();
 		Opacity = 1.f - (1.f - W.Low.Cover * FMath::Clamp(W.Low.Density * 1.2f, 0.f, 1.f)) * (1.f - 0.7f * W.Mid.Cover * W.Mid.Density);
+		// rain, not snow: falling snow and a white ground are the winter's bright look (docs/winter.md)
+		Rain = DaylightRainShare(W.PrecipRate * (1.f - FMath::Clamp(W.SnowFraction, 0.f, 1.f)));
 	}
 	DeckOpacity = Opacity;
 	const float LowSun = SmoothStep01(25.f, 5.f, (float)SunPos.AltitudeDeg);
-	const float DayEV = (1.f - Night) * (CVarOvercastEV.GetValueOnGameThread() * Opacity + CVarLowSunEV.GetValueOnGameThread() * LowSun);
+	const float HighSun = SmoothStep01(35.f, 55.f, (float)SunPos.AltitudeDeg) * (1.f - Opacity);
+	// only ever closes the eye by day (never by night: the night's exposure and the club's PP_Darkness are untouched)
+	const float DayEV = (1.f - Night) * (CVarOvercastEV.GetValueOnGameThread() * Opacity + CVarLowSunEV.GetValueOnGameThread() * LowSun
+		- FMath::Max(CVarRainEV.GetValueOnGameThread(), 0.f) * Rain * Opacity - FMath::Max(CVarHighSunEV.GetValueOnGameThread(), 0.f) * HighSun);
 	// (a first pawn marks it far out of range: taken at once)
 	DayAdaptEV = DayAdaptEV < -1.e5f ? DayEV : FMath::FInterpTo(DayAdaptEV, DayEV, DeltaSeconds, 0.5f);
 	// the day's sunset holds the eye back while the twilight glows (ULyudSunset)
@@ -955,6 +1097,11 @@ void ALyudSky::UpdateExposure(float DeltaSeconds)
 	OutdoorExposure->Settings.AutoExposureBias = BaseExposureBias + (NightExposureEV + Moonless) * Night + DayAdaptEV + SunsetEV;
 	OutdoorExposure->Settings.BloomIntensity = FMath::Lerp(OutdoorBloom, NightBloom, Night) * GlareBloomScale;
 	OutdoorExposure->BlendWeight = OutdoorWeight;
+}
+
+float ALyudSky::GetExposureOpenEV() const
+{
+	return OutdoorExposure ? (OutdoorExposure->Settings.AutoExposureBias - BaseExposureBias) * OutdoorWeight : 0.f;
 }
 
 FString ALyudSky::DebugReport() const

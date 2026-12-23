@@ -229,6 +229,7 @@ suite sailfleetsim.quick          - bash tools/sailfleetsim/run.sh quick
 suite sailfleetsim.test           slow bash tools/sailfleetsim/run.sh test
 suite sea.test                    - bash tools/sea/run.sh test
 suite skyeventsim.test            - bash tools/skyeventsim/run.sh test
+suite sky.foghue                  - bash tools/sky/foghue/run.sh Saved/FogHue/foghue.ppm
 suite spacecraftsim.test         - bash tools/spacecraftsim/run.sh
 suite spacecraftsim.cabin        - python3 tools/spacecraftsim/cabincheck.py
 suite sea.days                    - bash tools/sea/run.sh days
@@ -237,6 +238,7 @@ suite telescopesim.test           - bash tools/telescopesim/run.sh test
 suite transportsim.test           - bash tools/transportsim/run.sh test
 suite transportsim.town           - bash tools/transportsim/run.sh town
 suite transportsim.board          - bash tools/transportsim/run.sh board
+suite hallwalk.test               - bash tools/hallwalk/run.sh test
 suite togethersim.data            - bash tools/togethersim/run.sh data
 suite togethersim.week            slow bash tools/togethersim/run.sh brief
 suite yardsim.rules               - bash tools/yardsim/run.sh rules
@@ -316,6 +318,15 @@ suite check_data              - python3 tools/check_data.py
 suite check_localization      - python3 tools/check_localization.py
 suite check_console_names     - python3 tools/check_console_names.py
 suite check_engine_data       - python3 tools/check_engine_data.py
+suite check_bench_seats       - python3 tools/city/check_bench_seats.py
+# every public stair walkable by the hero's step and slope, none buried in the ground; the dev teleports to them
+suite check_stairs            - python3 tools/check_stairs.py
+# the harbour on the pier (blender/city/buildings/_harbour.py): lamp standards under the pier lights, the walk lane,
+# seats, the rowing boat's landing and the dev teleports kept clear
+suite check_harbour           - python3 tools/city/check_harbour.py
+# the open fires' light and flames on the sky's exposure scale (Public/World/LyudFireLight.h)
+suite check_fire_light        - python3 tools/check_fire_light.py
+suite check_packaging         - python3 tools/check_packaging.py
 
 # --- the table ----------------------------------------------------------------------------------------------------------
 echo

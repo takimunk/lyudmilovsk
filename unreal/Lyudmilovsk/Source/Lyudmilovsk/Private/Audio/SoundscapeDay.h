@@ -14,8 +14,13 @@
 //     differently (a seeded night);
 //   - the dogs across the valley bark most in the evening, less in the small hours, some nights hardly at all, and are
 //     lost in a gale;
-//   - the surf is found where the water really starts, not at the radius of the search ring that first found it.
+//   - the surf is found where the water really starts, not at the radius of the search ring that first found it;
+//   - the feet walk on what is there: the promenade's and the pier's paving, a boardwalk's planks, the park's gravel,
+//     the beach's sand (wet below the tide's line), the woods' needles and twigs, a meadow's grass, a track's earth;
+//   - field crickets sing from meadows and verges, not under the dense crowns of a wood.
 #pragma once
+
+#include "AmbienceDSP.h"
 
 #include <cmath>
 #include <cstdint>
@@ -69,6 +74,8 @@ namespace LyudAudio
 			float OverWater = 0.f;
 			/** To the town's centre, metres along the ground. */
 			float TownDistM = 0.f;
+			/** 0..1 how closed the crowns are overhead (a wood's canopy: no field crickets under it). */
+			float Canopy = 0.f;
 		};
 
 		/** The town's own clock, 0 at dead of night .. 1 through the day: up from half past five, full by eight, an evening
@@ -101,7 +108,8 @@ namespace LyudAudio
 		}
 
 		/** Field crickets, 0..1 of the chorus: summer (mid-June .. mid-September) evenings and nights, dry, not in a strong
-		 *  wind (they fall silent and the wind would cover them), not on the wet sand at the water's edge or a pier; a
+		 *  wind (they fall silent and the wind would cover them), not on the wet sand at the water's edge or a pier, hardly
+		 *  under a wood's closed crowns; a
 		 *  seeded night from 0.6 to 1 of them. (The bed itself keeps them to over 11-15 C.) */
 		inline float CricketChorus(const FDayInput& In)
 		{
@@ -110,10 +118,12 @@ namespace LyudAudio
 			const float Dry = 1.f - Clamp01(In.Rain);
 			const float Calm = 1.f - Ramp(4.5f, 9.f, In.WindEar);
 			const float Ground = Ramp(12.f, 50.f, In.SeaDistM);
+			// field crickets live in the open grass: a wood's floor under closed crowns has none (its edge and clearings do)
+			const float Open = 1.f - 0.85f * Ramp(0.45f, 0.9f, In.Canopy);
 			// the night is the evening's: the small hours keep the evening's draw
 			const int Night = In.DayIndex - (In.Hour < 12.f ? 1 : 0);
 			const float Tonight = 0.6f + 0.4f * DayNoise(Night, 0xC41C3Bu);
-			return Season * Dark * Dry * Calm * Ground * (1.f - Clamp01(In.OverWater)) * Tonight;
+			return Season * Dark * Dry * Calm * Ground * Open * (1.f - Clamp01(In.OverWater)) * Tonight;
 		}
 
 		/** How often each far one-shot comes, per minute. */
@@ -145,6 +155,67 @@ namespace LyudAudio
 			R.DogFar = 0.3f * Ramp(0.f, -8.f, In.SunDeg) * (1.f - 0.5f * Small) * Tonight * Clamp01(In.Outdoors)
 				* (1.f - Ramp(1.f, 5.f, In.Rain)) * (1.f - Ramp(7.f, 13.f, In.WindEar));
 			return R;
+		}
+
+		/** The market's morning crowd, 0..1: the sellers set out from seven, the buyers come from half past seven, the
+		 *  busiest till noon, packed up by two; the weekend's market full, a weekday's half, the winter's thinner, fewer
+		 *  people in heavy rain (the shell keeps them dry, the walk there doesn't). DayOfWeek 0 Monday .. 6 Sunday. */
+		inline float MarketCrowd(const FDayInput& In, int DayOfWeek)
+		{
+			float H = std::fmod(In.Hour, 24.f);
+			H = H < 0.f ? H + 24.f : H;
+			const float Open = Ramp(6.75f, 8.25f, H) * (1.f - Ramp(12.5f, 14.f, H));
+			const float Day = DayOfWeek >= 5 ? 1.f : 0.5f;
+			const float Cold = std::fmax(Ramp(300.f, 330.f, In.DayOfYear), 1.f - Ramp(60.f, 90.f, In.DayOfYear));
+			const float Winter = 1.f - 0.4f * Cold;
+			const float Wet = 1.f - 0.5f * Ramp(1.f, 6.f, In.Rain);
+			return Open * Day * Winter * Wet * Clamp01(In.Outdoors);
+		}
+
+		/** Where the feet are, for the steps' ground (GroundOf). */
+		struct FGroundInput
+		{
+			/** Something built or placed underfoot (a slab, a deck, a boardwalk, a step), not the land's own ground. */
+			bool bBuilt = false;
+			/** Built: what it is made of, an EGround, or -1 not known (paving: most built ground outdoors is concrete or stone). */
+			int BuiltAs = -1;
+			/** The land's own: the terrain's masks there, 0..1 (ULyudTerrainMask: the forest floor, meadow grass, dune grass). */
+			float ForestFloor = 0.f, Grass = 0.f, DuneGrass = 0.f;
+			/** The feet over the highest water there is (the datum: the beach lies within a couple of metres of it) and over
+			 *  the sea's wet line (the highest the water stood in the last hour), m, and to the water's edge now, m. */
+			float OverHighWaterM = 10.f;
+			float OverWetLineM = 10.f;
+			float SeaDistM = 1e9f;
+		};
+
+		/** The ground underfoot outdoors (EGround). The land's own: below the wet line or in the swash wet sand; on the
+		 *  dunes or bare ground within ~2.5 m of high water (the beach, the tidal flat, whatever the tide) dry sand; the
+		 *  woods' floor; a meadow's grass; else a track's earth. */
+		inline int GroundOf(const FGroundInput& In)
+		{
+			if (In.bBuilt)
+			{
+				return In.BuiltAs >= 0 && In.BuiltAs < NumGrounds ? In.BuiltAs : GroundPaving;
+			}
+			const bool bOpen = In.Grass < 0.3f && In.ForestFloor < 0.3f;
+			const bool bBeach = In.OverHighWaterM < 2.5f;
+			if (bOpen && (In.OverWetLineM < 0.2f || (bBeach && In.SeaDistM < 5.f)))
+			{
+				return GroundWetSand;
+			}
+			if (In.DuneGrass > 0.15f || (bOpen && bBeach))
+			{
+				return GroundSand;
+			}
+			if (In.ForestFloor > 0.35f)
+			{
+				return GroundLitter;
+			}
+			if (In.Grass > 0.3f)
+			{
+				return GroundGrass;
+			}
+			return GroundEarth;
 		}
 
 		/** The leaves' season 0..1 (they open in May, mostly down by mid-November, a few dry ones stay) and how dry they are. */

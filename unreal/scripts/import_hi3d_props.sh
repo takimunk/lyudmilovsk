@@ -15,10 +15,10 @@ if [ -z "$IDS" ]; then
 	IDS=$(cd "$ROOT/blender/props_hi3d/game" && ls *.glb 2>/dev/null | sed 's/\.glb$//')
 fi
 "${WAIT:-$ROOT/tools/wait_ue_queue.sh}" 7200
-HI3D_STEP=materials "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_hi3d_props.py" $QUIET -stdout | grep -E "HI3DPROPS|Error" | grep -v LogInit || true
+HI3D_STEP=materials "$HERE/../../tools/ue_run.sh" "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_hi3d_props.py" $QUIET -stdout | grep -E "HI3DPROPS|Error" | grep -v LogInit || true
 for ID in $IDS; do
 	"${WAIT:-$ROOT/tools/wait_ue_queue.sh}" 7200
-	HI3D_STEP=mesh HI3D_ID=$ID "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_hi3d_props.py" $QUIET -stdout | grep -E "HI3DPROPS|Error" | grep -v LogInit || true
+	HI3D_STEP=mesh HI3D_ID=$ID "$HERE/../../tools/ue_run.sh" "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_hi3d_props.py" $QUIET -stdout | grep -E "HI3DPROPS|Error" | grep -v LogInit || true
 done
 # LODs and collision need a full editor (offscreen, no window): see finish() in import_hi3d_props.py
 "${WAIT:-$ROOT/tools/wait_ue_queue.sh}" 7200

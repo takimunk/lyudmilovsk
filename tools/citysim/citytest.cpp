@@ -1121,6 +1121,25 @@ static void RealChecks(const std::string& Path)
 		}
 		const int Reading = M.FindTone("reading_room");
 		CHECK(NoFloor == 0 && Reading >= 0 && M.ToneAt(Reading)->Floor == 1, "every room tone has a floor underfoot (%d without), the reading room's boards", NoFloor);
+		// the flats at night (docs/audits/sound_places_1222.md): the neighbour's radio from 7 to 23, only a fridge after
+		int Flat = -1;
+		for (int I = 0; I < (int)M.Things.size() && Flat < 0; ++I)
+		{
+			Flat = M.ToneNow(I, Dry, true) == M.FindTone("flat_radio") ? I : -1;
+		}
+		FWhen Late = Dry, Small = Dry, Morning = Dry;
+		Late.Hour = 23.5f;
+		Small.Hour = 3.f;
+		Morning.Hour = 7.5f;
+		const int Radio = M.FindTone("flat_radio"), Quiet = M.FindTone("flat_night");
+		CHECK(Flat >= 0 && Quiet >= 0 && M.ToneNow(Flat, Late, true) == Quiet && M.ToneNow(Flat, Small, true) == Quiet && M.ToneNow(Flat, Morning, true) == Radio
+			&& M.ToneAt(Quiet)->Volume < M.ToneAt(Radio)->Volume, "a block of flats: the radio through the wall by day, only a fridge from 23 to 7");
+		int BadNight = 0;
+		for (const FTone& T : M.Tones)
+		{
+			BadNight += T.Night >= (int)M.Tones.size() ? 1 : 0;
+		}
+		CHECK(BadNight == 0, "every night tone is a tone (%d bad)", BadNight);
 	}
 	int Lifts = 0, NoWayBack = 0;
 	std::string FirstOneWay;
@@ -1436,6 +1455,20 @@ static void GameChecks()
 		Blind += S3.Result == EGameResult::Win ? 1 : 0;
 	}
 	CHECK(Wins == 300 && Reads > Blind + 40, "knowing the move always wins; reading the tell wins more than playing blind (%d vs %d of 300)", Reads, Blind);
+	// a regular who lost a turn expects the same move again: the move that beats a repeat comes more often than by chance
+	int Countered = 0, AfterWins = 0;
+	for (uint64_t Seed = 1; Seed <= 600; ++Seed)
+	{
+		FGameState S;
+		M.StartGameSeeded(Chess, Seed, S);
+		RunUntil(M, S, 5.0, [&]() { return S.Clock >= S.Wait; });
+		const int Won = (S.OppMove + 1) % 3;
+		M.PressGame(S, Won);
+		RunUntil(M, S, 5.0, [&]() { return S.Clock >= S.Wait; });
+		++AfterWins;
+		Countered += S.OppMove == (Won + 1) % 3 ? 1 : 0;
+	}
+	CHECK(Countered * 3 > AfterWins + AfterWins / 4, "after a lost turn the regular counters a repeat %d of %d times (chance: a third)", Countered, AfterWins);
 
 	// the end: result lines per thing, the stamp of the regular beaten, the prize, once
 	FGameState Fin;
@@ -2154,6 +2187,7 @@ static void JobChecks(const std::string& Path)
 #include "capsulechecks.h"
 #include "clusterchecks.h"
 #include "pierchecks.h"
+#include "partchecks.h"
 #include "wavechecks.h"
 #include "fairchecks.h"
 
@@ -2414,6 +2448,7 @@ int main(int Argc, char** Argv)
 	PierChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
 	WaveHouseChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
 	FairChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
+	PartChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
 	std::printf("%d passed, %d failed\n", Passed, Failures);
 	return Failures ? 1 : 0;
 }

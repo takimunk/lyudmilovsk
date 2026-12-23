@@ -78,10 +78,13 @@ What the game changes against the engine's levels (everything else is the engine
 | textures stream for a screen at most this tall (`r.Streaming.MaxEffectiveScreenSize`, 0 the window's) | 720 | 1080 | 0 | 0 | 0 |
 | Effects: material quality, detail mode (`r.MaterialQualityLevel`, `r.DetailMode`) | 1 (High), 3 (Epic) | 1, 3 | engine's 1, 3 set here | engine's | engine's |
 | clouds' ray-march samples (`lyud.Sky.CloudSamples`: the view, their shadow, the sky light's capture) | 0.5 | 0.7 | 0.85 | 1 | 1 |
+| scud under a raining deck (`lyud.Clouds.Scud`: a few ALU per cloud sample in a 0.6 km band under the base, only while it rains; phones off) | off | off | on | on | on |
 | sea (`lyud.Sea.Quality`: 0 phone, 1 medium, 2 desktop, -1 the platform's), fish (`lyud.SeaLife.Density`), motes in the water (`lyud.SeaLife.Motes`) | 0, 0.5, off | 1, 0.75, on | -1 (desktop: 2), 1, on | same | same |
+| the sun's shafts under the water (`lyud.Underwater.Shafts`: samples a pixel along the ray, only while the camera is under in clear daylight; phones 0) | 0 | 0 | 3 | 4 | 4 |
 | rain's roof map: share of its slow refresh re-traced a frame (`lyud.Rain.RoofRefresh`; 64 traces of 180 m at 1 while wet, 16 while dry) | 0.25 | 0.5 | 1 | 1 | 1 |
 | first snow of a session reads the world, game-thread ms a frame (`lyud.Winter.TraceMs`) | 3 | 4 | 6 | 6 | 6 |
 | the river Ural's motes of light drawn at night, share (`lyud.Topi.Motes`; additive sparks, the rest fold to a point in the material) | 0.5 | 0.75 | 1 | 1 | 1 |
+| the town's fake lamp pools on the ground at night (`lyud.CityWindows.Pools`: one additive quad a lamp, lane lamps and the squares' far lamps; no light) | off | on | on | on | on |
 | Post process | engine | light shafts on (`r.LightShaftQuality` 1) | engine | engine | engine |
 | Plants: grass tufts (`lyud.GrassDensity`), forest floor (`lyud.ForestFloor.Density`), live plants' shaping ms a frame (`lyud.Plants.ShapeBudgetMs`) | 0.4, 0.5, 1 | 0.65, 0.75, 1.5 | 0.85, 1, 3 | 1, 1, 3 | 1, 1, 3 |
 | forest floor's logs, stumps, boulders, branches, roots cast shadows (`lyud.ForestFloor.Shadows`) | no | yes | yes | yes | yes |
@@ -217,7 +220,10 @@ What the game changes against the engine's levels (everything else is the engine
   them lit; a tile's shadows appear as the camera comes within the distance of its nearest tree (a tile is ~260 m
   across, so its far trees cast from up to ~350 m). A tile's components carry the engine's automatic
   `ShadowCacheInvalidationBehavior`: trees past the wind distance have no vertex motion and stay cached, nearer ones
-  sway and must re-draw, so a Static or Rigid setting would freeze swaying shadows. To measure: `stat initviews` and
+  sway and must re-draw, so a Static or Rigid setting would freeze swaying shadows. Since 2026-12-22 a tile out of the wind's reach (the
+  wind distance, at most the material's own 90 m fade, + 30 m) also turns `bEvaluateWorldPositionOffset` off on its
+  kinds (`lyud.Forest.StillTiles`, every level, nothing on screen changes), and `lyud.Forest.ShadowRigid` (proposed for
+  Low) freezes the near trees' shadows instead of redrawing them: see [perfhunt/render_forest_1222.md](perfhunt/render_forest_1222.md). To measure: `stat initviews` and
   `stat gpu` (ShadowDepths) at Low on the bench route, `tools/bench_gfx.sh fshadow0` with `PRESET=0`, and screenshots
   from the club's upland over the forest at dusk (long shadows show the line most).
 - Material quality stays High and detail mode Epic at every level: the game's materials have no quality switches,
@@ -291,7 +297,7 @@ What the game changes against the engine's levels (everything else is the engine
 - **Every key a level sets is set at all five levels** (here or in the engine's file). Scalability only sets the
   keys a level lists, so a key missing at one level keeps whatever the level before left there (Epic's shadows
   would stay on Low until a restart).
-- **The game's own knobs carry `ECVF_Scalability`** where Source defines them (all 36 `lyud.*` keys the levels set
+- **The game's own knobs carry `ECVF_Scalability`** where Source defines them (all 46 `lyud.*` keys the levels set
   do, 2026-12-22). The engine drops a scalability line
   for any variable without the flag (an ensure, and the value is ignored: `UE::ConfigUtilities::OnSetCVarFromIniEntry`);
   until 2026-11-07 eleven of the sixteen `lyud.*` knobs lacked it, so the birds, people, animals, forest floor, sea,
@@ -327,6 +333,7 @@ Phones change some of these (see Phones). When the ini changes, change this tabl
 | ViewDistance | `lyud.People.EyeDistance` | 12 | 20 | 0 | 0 | 0 |
 | ViewDistance | `lyud.Transport.RopeSwayM` | 300 | 400 | 900 | 900 | 900 |
 | ViewDistance | `lyud.Anim.InterpRate` | 3 | 4 | 4 | 4 | 4 |
+| ViewDistance | `lyud.Door.InsideDrawCm` | 6000 | 6000 | 6000 | 6000 | 0 |
 | Shadow | `r.ShadowQuality` | 3 | - | - | - | - |
 | Shadow | `r.Shadow.Virtual.MaxPhysicalPages` | 1024 | 1024 | - | - | - |
 | Shadow | `r.Shadow.Virtual.ResolutionLodBiasDirectional` | 1 | 0.5 | - | - | - |
@@ -335,6 +342,13 @@ Phones change some of these (see Phones). When the ini changes, change this tabl
 | Shadow | `lyud.Academ.LampShadowCm` | 800 | 1500 | 0 | 0 | 0 |
 | Shadow | `lyud.Forest.ShadowDistance` | 120 | 200 | 0 | 0 | 0 |
 | Shadow | `lyud.People.ShadowDistance` | 30 | 50 | 0 | 0 | 0 |
+| Shadow | `lyud.Door.HandleShadow` | 0 | 0 | 1 | 1 | 1 |
+| Shadow | `lyud.City.LampBudget` | 16 | 24 | 24 | 24 | 24 |
+| Shadow | `lyud.Forest.ShadowRigid` | 1 | 0 | 0 | 0 | 0 |
+| Shadow | `lyud.Sky.CloudShadowRes` | 0.5 | 1 | 1 | 1 | 1 |
+| Shadow | `lyud.Sky.CloudShadowExtentScale` | 0.5 | 1 | 1 | 1 | 1 |
+| Shadow | `lyud.Sky.CloudShadowSamples` | 0.5 | 1 | 1 | 1 | 1 |
+| Shadow | `lyud.Sky.CloudShadowIndoors` | 0 | 0 | 1 | 1 | 1 |
 | GlobalIllumination | `r.DistanceFieldAO` | 1 | - | - | 1 | - |
 | GlobalIllumination | `r.AOQuality` | 1 | - | - | 1 | - |
 | GlobalIllumination | `r.SkylightIntensityMultiplier` | 1.0 | - | - | 1.0 | - |
@@ -343,19 +357,23 @@ Phones change some of these (see Phones). When the ini changes, change this tabl
 | GlobalIllumination | `r.SkyLight.RealTimeReflectionCapture` | 1 | 1 | 1 | 1 | 1 |
 | Reflection | `r.SSR.Quality` | 1 | - | - | 2 | - |
 | Reflection | `r.SSR.HalfResSceneColor` | - | - | - | 1 | - |
+| Reflection | `lyud.Rain.Sheen` | 1 | 1 | 0 | 1 | 1 |
 | Texture | `r.Streaming.MipBias` | 1 | - | - | - | - |
 | Texture | `r.Streaming.PoolSize` | 300 | 500 | 600 | 700 | 1200 |
 | Texture | `r.Streaming.MaxEffectiveScreenSize` | 720 | 1080 | 0 | 0 | 0 |
 | Effects | `r.MaterialQualityLevel` | 1 | 1 | - | - | - |
 | Effects | `r.DetailMode` | 3 | 3 | 3 | - | - |
 | Effects | `lyud.Sky.CloudSamples` | 0.5 | 0.7 | 0.85 | 1 | 1 |
+| Effects | `lyud.Clouds.Scud` | 0 | 0 | 1 | 1 | 1 |
 | Effects | `lyud.Sea.Quality` | 0 | 1 | -1 | -1 | -1 |
 | Effects | `lyud.SeaLife.Density` | 0.5 | 0.75 | 1 | 1 | 1 |
 | Effects | `lyud.SeaLife.Motes` | 0 | 1 | 1 | 1 | 1 |
+| Effects | `lyud.Underwater.Shafts` | 0 | 0 | 3 | 4 | 4 |
 | Effects | `lyud.Rain.RoofRefresh` | 0.25 | 0.5 | 1 | 1 | 1 |
 | Effects | `lyud.Winter.TraceMs` | 3 | 4 | 6 | 6 | 6 |
-| Effects | `lyud.Topi.Motes` | 0.5 | 0.75 | 1 | 1 | 1 |
 | Effects | `lyud.Winter.Flakes` | 0.5 | 0.75 | 1 | 1 | 1 |
+| Effects | `lyud.Topi.Motes` | 0.5 | 0.75 | 1 | 1 | 1 |
+| Effects | `lyud.CityWindows.Pools` | 0 | 1 | 1 | 1 | 1 |
 | PostProcess | `r.LightShaftQuality` | - | 1 | - | - | - |
 | Foliage | `lyud.GrassDensity` | 0.4 | 0.65 | 0.85 | 1 | 1 |
 | Foliage | `lyud.ForestFloor.Density` | 0.5 | 0.75 | 1 | 1 | 1 |
@@ -370,6 +388,8 @@ Phones change some of these (see Phones). When the ini changes, change this tabl
 | Foliage | `lyud.Forest.BakeFirstLod` | 1 | 0 | 0 | 0 | 0 |
 | Foliage | `lyud.Plants.BakeWorkers` | 1 | 2 | 3 | 3 | 3 |
 | Foliage | `lyud.Fluff.Lying` | 0 | 0.5 | 1 | 1 | 1 |
+| Foliage | `lyud.Forest.LodDistanceScale` | 0.75 | 1 | 1 | 1 | 1 |
+| Foliage | `lyud.Plants.WindVelocity` | 1 | 2 | 2 | 2 | 2 |
 
 ## Phones
 
@@ -646,12 +666,12 @@ before any game code, so on such a machine add `-dx11` (Windows) or `-sm5` (Linu
 the console does not change. The game's knobs in the levels: `lyud.Birds.Bodies`, `lyud.Birds.DrawDistance`,
 `lyud.People.DrawDistance`, `lyud.People.TownBodies`, `lyud.People.TownDrawDistance`, `lyud.Animals.Bodies`,
 `lyud.Animals.DrawDistance`, `lyud.Sky.CloudSamples`, `lyud.Sea.Quality`, `lyud.SeaLife.Density`,
-`lyud.SeaLife.Motes`, `lyud.GrassDensity`, `lyud.ForestFloor.Density`, `lyud.ForestFloor.Shadows`,
+`lyud.SeaLife.Motes`, `lyud.Underwater.Shafts`, `lyud.GrassDensity`, `lyud.ForestFloor.Density`, `lyud.ForestFloor.Shadows`,
 `lyud.Plants.ShapeBudgetMs`, `lyud.Plants.FarBakeFirstLod`, `lyud.Plants.BakeWorkers`, `lyud.Forest.MaxLive`,
 `lyud.Forest.WindDistance`, `lyud.Forest.DistanceScale`, `lyud.Forest.Shadows`, `lyud.Forest.ShadowDistance`, `lyud.Forest.Variants`,
 `lyud.Forest.BakeFirstLod`,
 `lyud.Gfx.DistanceFieldAtlasDepth`, `lyud.Academ.LampShadowCm`, `lyud.Anim.RateScale`, `lyud.People.EyeDistance`, `lyud.People.ShadowDistance`, `lyud.Rain.RoofRefresh`,
-`lyud.Winter.TraceMs`, `lyud.Topi.Motes` (all 32, the same list as the table above). Not in the levels: `lyud.Winter.ReleaseSeconds`
+`lyud.Winter.TraceMs`, `lyud.Topi.Motes`, `lyud.CityWindows.Pools` (all 33, the same list as the table above). Not in the levels: `lyud.Winter.ReleaseSeconds`
 (600; the winter's grids let go out of season, 0 keeps them) and the start queue's `lyud.Startup.Defer`, `.BudgetMs`,
 `.MenuBudgetMs`, `.NearM` ([startup.md](startup.md), Finding 2).
 

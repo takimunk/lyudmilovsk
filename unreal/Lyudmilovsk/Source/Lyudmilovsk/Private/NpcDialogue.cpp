@@ -3,6 +3,8 @@
 #include "Audio/LyudSoundscape.h"
 #include "UI/LyudQuests.h"
 
+#include "AssetRegistry/IAssetRegistry.h"
+#include "HAL/PlatformProperties.h"
 #include "Birds/BirdPawn.h"
 #include "BoothOwner.h"
 #include "Camera/PlayerCameraManager.h"
@@ -25,6 +27,7 @@
 #include "LyudSave.h"
 #include "LyudText.h"
 #include "Sky/LyudSky.h"
+#include "Weather/LyudWeather.h"
 #include "Components/AudioComponent.h"
 #include "People/LyudBodyAnim.h"
 #include "People/TownTalk.h"
@@ -44,6 +47,7 @@
 #include "Widgets/SBoxPanel.h"
 #include "Brushes/SlateColorBrush.h"
 #include "UI/LyudUIStyle.h"
+#include "UI/LyudHudLayout.h"
 #include "UI/SLyudFade.h"
 
 // ---------------------------------------------------------------------------------------------------
@@ -58,6 +62,9 @@ namespace
 		FNpcLine Line;
 		Line.bHero = S.StartsWith(TEXT("hero."));
 		Line.Key = TEXT("line.") + S;
+		int32 Dot = INDEX_NONE;
+		Line.Speaker = S.FindChar(TEXT('.'), Dot) ? FName(*S.Left(Dot)) : FName();
+		Line.VoiceName = FName(*(TEXT("V_") + Line.Key.Replace(TEXT("."), TEXT("_"))));
 		return Line;
 	}
 
@@ -92,6 +99,19 @@ void UNpcDialogueSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 void UNpcDialogueSubsystem::Reload()
 {
 	Characters.Reset();
+	DialogueSpeakers.Reset();
+	// the voices are noted again too: lines imported since the last level start come in
+	bVoicesIndexed = false;
+	// an exchange as read, its speakers noted
+	const auto Parse = [this](const FString& Text)
+	{
+		TArray<FNpcLine> Exchange = ParseExchange(Text);
+		for (const FNpcLine& Said : Exchange)
+		{
+			DialogueSpeakers.Add(Said.Speaker);
+		}
+		return Exchange;
+	};
 	const FString Path = FPaths::ProjectContentDir() / TEXT("Dialogue/npc_dialogue.txt");
 	TArray<FString> FileLines;
 	if (!FFileHelper::LoadFileToStringArray(FileLines, *Path))
@@ -124,15 +144,15 @@ void UNpcDialogueSubsystem::Reload()
 		Value.TrimStartAndEndInline();
 		if (Key == TEXT("first"))
 		{
-			Current->First.Append(ParseExchange(Value));
+			Current->First.Append(Parse(Value));
 		}
 		else if (Key == TEXT("again"))
 		{
-			Current->Again.Add(ParseExchange(Value));
+			Current->Again.Add(Parse(Value));
 		}
 		else if (Key.StartsWith(TEXT("sun.")))
 		{
-			Current->Sun.Add(FName(Key.Mid(4)), ParseExchange(Value));
+			Current->Sun.Add(FName(Key.Mid(4)), Parse(Value));
 		}
 		else if (Key.StartsWith(TEXT("quest.")) || Key.StartsWith(TEXT("aside.")))
 		{
@@ -184,15 +204,130 @@ void UNpcDialogueSubsystem::Reload()
 			}
 			if (Parts.Num() > Tail && Parts[Tail] == TEXT("again"))
 			{
-				Talk->Again.Add(ParseExchange(Value));
+				Talk->Again.Add(Parse(Value));
 			}
 			else
 			{
-				Talk->Lines = ParseExchange(Value);
+				Talk->Lines = Parse(Value);
 			}
 		}
 	}
 	UE_LOG(LogTemp, Log, TEXT("NpcDialogue: %d characters from %s"), Characters.Num(), *Path);
+}
+
+void UNpcDialogueSubsystem::IndexVoices()
+{
+	const FString& Lang = LyudText::Language();
+	if (bVoicesIndexed && VoiceLanguage == Lang)
+	{
+		return;
+	}
+	bVoicesIndexed = false;
+	VoiceLanguage = Lang;
+	VoicedLines.Reset();
+	VoicedSpeakers.Reset();
+	IAssetRegistry* Registry = IAssetRegistry::Get();
+	if (!Registry)
+	{
+		return;
+	}
+	// what is imported under /Game/Voice/<lang> (V_line_<speaker>_<scene>_<n>), as the soundscape indexes /Game/Audio:
+	// one registry query per language, no asset loaded
+	const FString Folder = TEXT("/Game/Voice/") + Lang;
+	TArray<FAssetData> Assets;
+	Registry->GetAssetsByPath(FName(*Folder), Assets, true);
+	// an uncooked -game (bench, soak, offscreen tests) may ask before the registry's background scan reached the folder:
+	// scan it once (a cooked game has the whole registry from the start)
+	bool bScanned = false;
+	if ((Assets.IsEmpty() || Registry->IsLoadingAssets()) && !GIsEditor && !FPlatformProperties::RequiresCookedData())
+	{
+		bScanned = true;
+		Registry->ScanPathsSynchronous({ Folder });
+		Assets.Reset();
+		Registry->GetAssetsByPath(FName(*Folder), Assets, true);
+	}
+	// an editor still scanning at a play's start: not trusted, nothing is held back; tried again at the next talk
+	if (!bScanned && Registry->IsLoadingAssets())
+	{
+		return;
+	}
+	const FString Prefix(TEXT("V_line_"));
+	VoicedLines.Reserve(Assets.Num());
+	for (const FAssetData& Asset : Assets)
+	{
+		VoicedLines.Add(Asset.AssetName);
+		// whose line: the longest speaker of the dialogue file that the name starts with (sato_kei, not a "sato")
+		const FString Name = Asset.AssetName.ToString();
+		if (!Name.StartsWith(Prefix, ESearchCase::CaseSensitive))
+		{
+			continue;
+		}
+		FName Whose;
+		int32 Under = Name.Find(TEXT("_"), ESearchCase::CaseSensitive, ESearchDir::FromStart, Prefix.Len());
+		while (Under != INDEX_NONE)
+		{
+			const FName Candidate(*Name.Mid(Prefix.Len(), Under - Prefix.Len()), FNAME_Find);
+			if (!Candidate.IsNone() && DialogueSpeakers.Contains(Candidate))
+			{
+				Whose = Candidate;
+			}
+			Under = Name.Find(TEXT("_"), ESearchCase::CaseSensitive, ESearchDir::FromStart, Under + 1);
+		}
+		if (!Whose.IsNone())
+		{
+			VoicedSpeakers.Add(Whose);
+		}
+	}
+	bVoicesIndexed = true;
+	UE_LOG(LogTemp, Log, TEXT("NpcDialogue: %d voiced lines in %s, %d of the dialogue's speakers voiced"), VoicedLines.Num(), *Folder, VoicedSpeakers.Num());
+}
+
+bool UNpcDialogueSubsystem::Unheard(const TArray<FNpcLine>& Exchange, bool bVoicedPerson) const
+{
+	if (!bVoicesIndexed)
+	{
+		return false;
+	}
+	for (const FNpcLine& Said : Exchange)
+	{
+		// the hero's words are voiced only where the person answering is: with a text-only person his are text too
+		if (Said.bHero && !bVoicedPerson)
+		{
+			continue;
+		}
+		if (VoicedSpeakers.Contains(Said.Speaker) && !VoicedLines.Contains(Said.VoiceName))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+const TArray<FNpcLine>& UNpcDialogueSubsystem::HeardInTurn(const TArray<TArray<FNpcLine>>& Pool, int32 Turn, bool bVoicedPerson) const
+{
+	int32 Heard = 0;
+	for (const TArray<FNpcLine>& Exchange : Pool)
+	{
+		Heard += Unheard(Exchange, bVoicedPerson) ? 0 : 1;
+	}
+	// none heard (a pool written but not voiced yet) or all: the turn as written, never no talk at all
+	if (Heard == 0 || Heard == Pool.Num())
+	{
+		return Pool[Turn % Pool.Num()];
+	}
+	int32 Want = Turn % Heard;
+	for (const TArray<FNpcLine>& Exchange : Pool)
+	{
+		if (!Unheard(Exchange, bVoicedPerson))
+		{
+			if (Want == 0)
+			{
+				return Exchange;
+			}
+			--Want;
+		}
+	}
+	return Pool[Turn % Pool.Num()];
 }
 
 static TAutoConsoleVariable<int32> CVarOvercast(TEXT("lyud.Overcast"), 0,
@@ -210,7 +345,9 @@ FName UNpcDialogueSubsystem::NpcSunState(const UWorld* World)
 	{
 		return TEXT("night");
 	}
-	if (CVarOvercast.GetValueOnGameThread() > 0)
+	// a grey sky by the weather, as the town's barks see it (LyudBarks::SunState: cloud over 0.75), or by the switch
+	const ULyudWeatherSubsystem* NpcWeather = ULyudWeatherSubsystem::Get(World);
+	if (CVarOvercast.GetValueOnGameThread() > 0 || (NpcWeather && NpcWeather->GetSky().Cloud > 0.75f))
 	{
 		return TEXT("cloudy");
 	}
@@ -277,6 +414,10 @@ TArray<FNpcLine> UNpcDialogueSubsystem::StartTalk(FName Id, FName SunState)
 	{
 		return {};
 	}
+	// which lines are voiced in this language (once per language: a switch of language is noted here); the person's id is
+	// their speaker name (Zotov_lev: zotov_lev; FName compares without case)
+	IndexVoices();
+	const bool bVoicedPerson = VoicedSpeakers.Contains(Id);
 	// a quest's talk (quest.<quest>.<stage> in npc_dialogue.txt) comes before everything else; which stage the quest is on
 	// is read before the talk is reported, because the talk itself may finish that stage
 	const FNpcQuestTalk* QuestTalk = nullptr;
@@ -368,15 +509,18 @@ TArray<FNpcLine> UNpcDialogueSubsystem::StartTalk(FName Id, FName SunState)
 	const FName SunCountKey(*(Id.ToString() + TEXT("/sun")));
 	if (Held % 3 == 2)
 	{
-		if (const TArray<FNpcLine>* SunLines = Npc->Sun.Find(SunState))
+		// (a word about the sun a voiced speaker has no recording of yet is left out: the exchange in turn instead)
+		const TArray<FNpcLine>* SunLines = Npc->Sun.Find(SunState);
+		if (SunLines && !Unheard(*SunLines, bVoicedPerson))
 		{
 			TalkCounts.FindOrAdd(SunCountKey)++;
 			return *SunLines;
 		}
 	}
-	// later talks go through the exchanges in turn (the first talk did not use one)
+	// later talks go through the exchanges in turn (the first talk did not use one); a voiced speaker's turn goes over
+	// the exchanges that are voiced in this language
 	const int32 Skip = Npc->First.Num() > 0 ? 1 : 0;
-	return Npc->Again[FMath::Max(0, Held - Skip - TalkCounts.FindRef(SunCountKey)) % Npc->Again.Num()];
+	return HeardInTurn(Npc->Again, FMath::Max(0, Held - Skip - TalkCounts.FindRef(SunCountKey)), bVoicedPerson);
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -573,6 +717,7 @@ namespace
 	TSharedRef<SWidget> MakeOverlay(TSharedRef<FNpcTalkView> View)
 	{
 		TSharedPtr<SLyudFade> Fade;
+		TSharedPtr<SBox> Panel;
 		TSharedRef<SWidget> Root = SNew(SOverlay).Visibility(EVisibility::HitTestInvisible)
 			+ SOverlay::Slot()
 			[
@@ -580,7 +725,7 @@ namespace
 			]
 			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0, 0, 0, 60)
 			[
-				SNew(SBox).WidthOverride(800)
+				SAssignNew(Panel, SBox).WidthOverride(800)
 				.Visibility_Lambda([View] { return NpcPanelAlpha(*View) > 0.f ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
 				[
 					SAssignNew(Fade, SLyudFade).Duration(0.16f).Offset(FVector2f(0.f, 8.f))
@@ -647,6 +792,12 @@ namespace
 				]
 			];
 		View->LineFade = Fade;
+		// the first-use hints stand above the panel while it is up (60 from the foot, its height over that)
+		LyudHudLayout::AddBottomPiece(Panel.ToSharedRef(), 60.f, [WeakView = TWeakPtr<FNpcTalkView>(View)]
+		{
+			const TSharedPtr<FNpcTalkView> Pinned = WeakView.Pin();
+			return Pinned.IsValid() && NpcPanelAlpha(*Pinned) > 0.f;
+		});
 		return Root;
 	}
 }
@@ -673,6 +824,8 @@ void ANpcTalkDirector::BeginPlay()
 	if (UNpcDialogueSubsystem* D = Dialogue())
 	{
 		D->Reload();
+		// the voice index now, not on the first press of E
+		D->IndexVoices();
 	}
 	FindPeople();
 
@@ -1092,6 +1245,7 @@ void ANpcTalkDirector::Tick(float DeltaSeconds)
 	// Esc ends a talk where it is (Tab does too: the screen it opens closes the talk above)
 	if (TalkingIndex != INDEX_NONE && PC->WasInputKeyJustPressed(EKeys::Escape))
 	{
+		EscLeftAt = GFrameCounter;
 		Close();
 	}
 	TickTurn(PC, DeltaSeconds);

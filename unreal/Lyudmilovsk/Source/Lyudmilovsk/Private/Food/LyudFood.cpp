@@ -26,6 +26,9 @@
 
 namespace
 {
+	/** How far (cm, on the floor) from where a bought thing waits on the counter the hero may stand for his hand to take it. */
+	constexpr double FoodHandOverReachCm = 120.0;
+
 	FVector FoodVec(const TSharedPtr<FJsonObject>& O, const TCHAR* Field, const FVector& Default)
 	{
 		const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
@@ -398,7 +401,8 @@ bool ULyudFoodSubsystem::HoldFromPocket(FName Id)
 			S->bSwallow = true;
 		}
 	};
-	T.OnUsedUp = [Self, Id]()
+	const bool bWrappedFood = F.bWrapped;
+	T.OnUsedUp = [Self, Id, bWrappedFood]()
 	{
 		ULyudFoodSubsystem* S = Self.Get();
 		ULyudInventory* I = S ? ULyudInventory::Get(S) : nullptr;
@@ -416,6 +420,11 @@ bool ULyudFoodSubsystem::HoldFromPocket(FName Id)
 		}
 		// eaten to the end from the hand ("use" is sent for anything that leaves the pocket)
 		ULyudQuests::Notify(S, TEXT("eat"), Id.ToString());
+		// the empty wrapper crumpled and pushed into the pocket as the hand comes down (the pack just went with the last bite)
+		if (bWrappedFood)
+		{
+			S->WrapIn = 0.55f;
+		}
 		if (D && !D->Leaves.IsNone())
 		{
 			I->Add(D->Leaves);
@@ -508,7 +517,24 @@ void ULyudFoodSubsystem::Tick(float DeltaTime)
 				continue;
 			}
 			Where = Hero->EyeLocation() + Yaw.RotateVector(FVector(52.f, 4.f - 6.f * I, -42.f));
+			// a sill or a counter's top under that point (the club owner's window, a kiosk's shelf): put down on it, not
+			// hanging in the air before him for the hand to take
+			FCollisionQueryParams Sill(SCENE_QUERY_STAT(LyudFoodSill), false, Hero);
+			FHitResult Hit;
+			const bool bOnTop = World->LineTraceSingleByChannel(Hit, Where + FVector(0.0, 0.0, 20.0), Where - FVector(0.0, 0.0, 45.0), ECC_Visibility, Sill)
+				&& Hit.ImpactNormal.Z > 0.7;
+			if (bOnTop)
+			{
+				Where.Z = Hit.ImpactPoint.Z + 0.5;
+			}
 			HandOver(Bought[I], Where);
+			HandOvers.Last().bOnTop = bOnTop;
+			// his hand puts the money over the sill first (ULyudCounterService, as the screen shuts): the first thing is
+			// reached for once that is done, not at once over it (the reach cut the payment off before it was seen)
+			if (I == 0)
+			{
+				HandOvers.Last().ReadyAt = World->GetTimeSeconds() + 0.5;
+			}
 		}
 		Bought.Reset();
 	}
@@ -518,6 +544,21 @@ void ULyudFoodSubsystem::Tick(float DeltaTime)
 		Bought.Reset();
 	}
 	UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero);
+	// a thing still to be handed over is his only while he is at the counter: walked off between two goods (or before the
+	// first was put down), up on the saddle, leading the bike or with the hand on the bars or a rung, it goes straight into
+	// the pocket where the trade has already put it (the hand reached for it across the room, the arm thrown out metres)
+	while (HandOvers.Num() > 0 && !Reach->IsBusy())
+	{
+		const FHandOver& Next = HandOvers[0];
+		const bool bLeft = Hero->IsHidden() || Hero->IsOnBike() || Hero->IsLeadingBike() || Hero->IsHandTaken()
+			|| FVector::DistSquared2D(Hero->GetActorLocation(), Next.Where) > FMath::Square(FoodHandOverReachCm);
+		if (!bLeft)
+		{
+			break;
+		}
+		UE_LOG(LogTemp, Display, TEXT("FOOD handover %s skipped: the hero left the counter"), *Next.Id.ToString());
+		HandOvers.RemoveAt(0);
+	}
 	bool bStage = HandOvers.Num() > 0 && !Reach->IsBusy() && !UI->IsOpen();
 	if (bStage && HandOvers[0].bByGiver)
 	{
@@ -535,6 +576,11 @@ void ULyudFoodSubsystem::Tick(float DeltaTime)
 			First.ReadyAt = World->GetTimeSeconds() + (bNear ? 0.45 : 0.0);
 		}
 		bStage = World->GetTimeSeconds() >= First.ReadyAt;
+	}
+	else if (bStage)
+	{
+		// (a handover with nobody serving waits only when told to: below 0 it is at once)
+		bStage = World->GetTimeSeconds() >= HandOvers[0].ReadyAt;
 	}
 	if (bStage)
 	{
@@ -556,7 +602,7 @@ void ULyudFoodSubsystem::Tick(float DeltaTime)
 			}
 			Look = UI->SpawnHeld(H.Id, H.Where);
 		}
-		if (Look && H.bByGiver)
+		if (Look && (H.bByGiver || H.bOnTop))
 		{
 			// on the counter's top, not sunk into it to its middle or floating over it
 			const FBox Box = Look->GetComponentsBoundingBox(true);
@@ -591,6 +637,14 @@ void ULyudFoodSubsystem::Tick(float DeltaTime)
 		}
 	}
 
+	if (WrapIn > 0.f)
+	{
+		WrapIn -= DeltaTime;
+		if (WrapIn <= 0.f)
+		{
+			Sound(TEXT("food_wrap"), 0.45f);
+		}
+	}
 	// the jaw after a bite: chewing for a while, then a swallow
 	if (ChewLeft > 0.f)
 	{

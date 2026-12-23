@@ -13,7 +13,9 @@
 #include "Fishing/LyudFishing.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "Audio/LyudSoundscape.h"
 #include "HeroCharacter.h"
+#include "HeroReachComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudInventory.h"
 #include "LyudMath.h"
@@ -46,6 +48,63 @@ namespace LyudCirclesImpl
 	FString CircleIdOf(const CircleG::FModel& M, int32 C) { return M.Ok(C) ? LyudStr::Str(M.Data.Circles[(size_t)C].Id) : FString(); }
 	FText CircleNameOf(const CircleG::FModel& M, int32 C) { return LyudText::Get(FString::Printf(TEXT("circles.%s.name"), *CircleIdOf(M, C))); }
 	FString CircleKey(const CircleG::FModel& M, int32 C, const TCHAR* What) { return FString::Printf(TEXT("circles.%s.%s"), *CircleIdOf(M, C), What); }
+
+	/**
+	 * What the hero's hand does with a round's doing (circles.<id>.do<N>), and what is heard: Height the hand's target
+	 * under the eyes (cm; 0 no hand: a look, a song, a word), Curl the fingers, Sound an imported one-shot pool that is
+	 * honestly that doing (none where nothing fits: no stand-in for its own sake).
+	 */
+	struct FCircleDoing
+	{
+		const char* Circle;
+		int32 Words;
+		float Height;
+		float Curl;
+		const TCHAR* Sound;
+		float Volume;
+	};
+	constexpr FCircleDoing CircleDoings[] = {
+		{ "anglers", 2, 30.f, 0.7f, TEXT("rest_glass"), 0.35f },           // take the mug
+		{ "anglers", 4, 35.f, 0.85f, nullptr, 0.f },                       // bait the hook
+		{ "anglers", 6, 58.f, 0.8f, TEXT("sail_wave_slap_small"), 0.4f },  // bring the landing net under
+		{ "anglers", 101, 12.f, 0.85f, TEXT("float_plop"), 0.5f },         // cast out far (the float's plop, the rod's own)
+		{ "anglers", 103, 22.f, 0.6f, nullptr, 0.f },                      // show your catch
+		{ "knitters", 1, 30.f, 0.5f, nullptr, 0.f },                       // hold the skein
+		{ "knitters", 2, 35.f, 0.75f, nullptr, 0.f },                      // knit a row
+		{ "knitters", 5, 50.f, 0.7f, nullptr, 0.f },                       // fetch the ball of wool
+		{ "knitters", 101, 35.f, 0.6f, nullptr, 0.f },                     // sort the scarves
+		{ "knitters", 102, 28.f, 0.7f, nullptr, 0.f },                     // tie a scarf
+		{ "knitters", 103, 0.f, 0.f, TEXT("sail_prize_claps"), 0.3f },     // clap with the children (everybody's hands)
+		{ "painters", 2, 35.f, 0.8f, TEXT("rest_clink"), 0.3f },           // mix the paint (the brush on the china palette)
+		{ "painters", 3, 25.f, 0.85f, nullptr, 0.f },                      // make a stroke
+		{ "painters", 4, 35.f, 0.8f, nullptr, 0.f },                       // wet the sheet
+		{ "painters", 5, 25.f, 0.6f, nullptr, 0.f },                       // tilt the board
+		{ "painters", 101, 5.f, 0.6f, TEXT("sail_bump_wood"), 0.3f },      // hang a picture
+		{ "painters", 103, 35.f, 0.85f, TEXT("pencil_scratch"), 0.35f },   // write the first comment (imported with City on the Mac)
+		{ "naturalists", 3, 35.f, 0.85f, TEXT("pencil_scratch"), 0.35f },  // write it in the notebook
+		{ "naturalists", 4, 60.f, 0.3f, nullptr, 0.f },                    // crouch by the tracks
+		{ "naturalists", 5, 35.f, 0.6f, TEXT("food_wrap"), 0.45f },        // pour in the seed
+		{ "naturalists", 101, 60.f, 0.7f, TEXT("rest_clink"), 0.25f },     // turn over a stone (the beach's stone on stone)
+		{ "naturalists", 103, 50.f, 0.6f, nullptr, 0.f },                  // choose a find
+		{ "guitar", 1, 60.f, 0.8f, TEXT("sail_bump_wood"), 0.4f },         // put a log on
+		{ "guitar", 4, 30.f, 0.5f, nullptr, 0.f },                         // touch a string
+		{ "guitar", 5, 60.f, 0.6f, nullptr, 0.f },                         // roll a potato out
+		{ "guitar", 101, 55.f, 0.8f, TEXT("sail_bump_wood"), 0.4f },       // stack the wood
+		{ "choir", 4, 25.f, 0.6f, TEXT("rest_menu"), 0.35f },              // hand out the music
+		{ "choir", 5, 30.f, 0.8f, nullptr, 0.f },                          // strike the tuning fork
+	};
+
+	const FCircleDoing* FindCircleDoing(const std::string& Circle, int32 Words)
+	{
+		for (const FCircleDoing& D : CircleDoings)
+		{
+			if (D.Words == Words && Circle == D.Circle)
+			{
+				return &D;
+			}
+		}
+		return nullptr;
+	}
 }
 
 using namespace LyudCirclesImpl;
@@ -625,6 +684,52 @@ void ULyudCircles::Say(int32 Circle, const FString& What, const TArray<FThere>& 
 	}
 }
 
+void ULyudCircles::DoWithHand(int32 C, int32 Words, const TArray<FThere>& There)
+{
+	const FCircleDoing* D = Model && Model->Ok(C) ? FindCircleDoing(Model->Data.Circles[(size_t)C].Id, Words) : nullptr;
+	AHeroCharacter* Hero = D ? Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)) : nullptr;
+	if (!Hero)
+	{
+		return;
+	}
+	const APlayerController* PC = Cast<APlayerController>(Hero->GetController());
+	const FVector LookDir = FRotator(0.f, PC ? PC->GetControlRotation().Yaw : Hero->GetActorRotation().Yaw, 0.f).Vector();
+	// toward the middle of those there (the fire, the easels, the water's edge they sit round), if it is ahead of him;
+	// else straight ahead, where he looks
+	FVector Toward = LookDir;
+	if (There.Num() > 0)
+	{
+		FVector Mid = FVector::ZeroVector;
+		int32 Bodies = 0;
+		for (const FThere& T : There)
+		{
+			if (T.Body)
+			{
+				Mid += T.Body->GetActorLocation();
+				++Bodies;
+			}
+		}
+		const FVector Flat = Bodies > 0 ? (Mid / Bodies - Hero->GetActorLocation()).GetSafeNormal2D() : FVector::ZeroVector;
+		if (FVector::DotProduct(Flat, LookDir) > 0.5)
+		{
+			Toward = Flat;
+		}
+	}
+	const FVector Target = Hero->EyeLocation() + Toward * 52.0 - FVector(0.0, 0.0, D->Height);
+	UHeroReachComponent* Arm = UHeroReachComponent::Get(Hero);
+	if (D->Height > 0.f && Arm && !Hero->IsHandTaken())
+	{
+		Arm->TouchToward(Target, D->Curl, 0.9f, this, 72.f);
+	}
+	if (D->Sound)
+	{
+		if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+		{
+			Sound->PlayEffect(D->Sound, D->Height > 0.f ? Target : Hero->GetActorLocation(), D->Volume);
+		}
+	}
+}
+
 void ULyudCircles::Handle(const TArray<CircleG::FEvent>& Events, const TArray<FThere>& ThereIn, int32 ThereCircle)
 {
 	UWorld* World = GetWorld();
@@ -694,8 +799,12 @@ void ULyudCircles::Handle(const TArray<CircleG::FEvent>& Events, const TArray<FT
 			Say(C, FString::Printf(TEXT("r%d"), Model->WordsOf(C, Today(), E.N)), There);
 			break;
 		case CircleG::EEvent::HeroLine:
-			Toast(LyudText::Get(FString::Printf(TEXT("circles.%s.hero%d"), *Id, Model->WordsOf(C, Today(), E.N))));
+		{
+			const int32 Words = Model->WordsOf(C, Today(), E.N);
+			Toast(LyudText::Get(FString::Printf(TEXT("circles.%s.hero%d"), *Id, Words)));
+			DoWithHand(C, Words, There);
 			break;
+		}
 		case CircleG::EEvent::Bye:
 			if (!bBigLine)
 			{

@@ -34,7 +34,7 @@ CELL = 16.0
 X0, X1 = W.X_MIN - 600.0, W.X_MAX
 Y0, Y1 = W.Y_MIN - 450.0, W.Y_MAX + 650.0
 OPEN_BUILDINGS = ("hyperboloid_tower", "wave_canopy", "bus_stop_kiosk", "lifeguard_tower")
-CROWN = {"old": 24.0, "gallery": 16.0, "wet": 15.0, "alder": 12.0, "town": 11.0, "dune": 9.0, "stonebirch": 8.0,
+CROWN = {"old": 24.0, "ridge_pine": 24.0, "ridge_spruce": 24.0, "gallery": 16.0, "wet": 15.0, "alder": 12.0, "town": 11.0, "dune": 9.0, "stonebirch": 8.0,
          "riverbar": 6.0, "dwarfpine": 2.5, "shrub": 2.0, "rhodo": 1.5}
 
 

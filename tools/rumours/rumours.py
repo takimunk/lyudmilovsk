@@ -56,6 +56,8 @@ KINDS = collections.OrderedDict([
     # the weekend fair on the promenade (docs/weekend_fair.md "In the town"): a ride's first whole go, a prize won at a game
     ("ride",    {"hops": 2, "life": 3, "pass": 0.55, "once": 1, "rank": 3}),
     ("prize",   {"hops": 2, "life": 3, "pass": 0.5, "once": 1, "rank": 3}),
+    # the kitchen (docs/kitchen.md): his first dish cooked without a slip (the stamp cook/fine)
+    ("cook",    {"hops": 2, "life": 3, "pass": 0.55, "once": 1, "rank": 3}),
 ])
 
 # Game events (ULyudQuests::Notify) -> a kind; the first rule that matches wins. target: "*", "prefix*" or the target itself;
@@ -90,6 +92,7 @@ RULES = [
     {"event": "stamp", "target": "wfair_rides/*", "kind": "ride", "detail": "rumour.ride.{p}"},
     {"event": "stamp", "target": "wfair/rings", "kind": "prize", "detail": "rumour.prize.rings"},
     {"event": "stamp", "target": "wfair/cans", "kind": "prize", "detail": "rumour.prize.cans"},
+    {"event": "stamp", "target": "cook/fine", "kind": "cook", "detail": ""},
 ]
 
 SETTINGS = {
@@ -153,8 +156,8 @@ PAPER = {
     ],
     "radio": [
         ("«Волна Людмиловска» сыграла заявку юного слушателя. Город слушал и подпевал.",
-         "“Volna Lyudmilovska” played a young listener's request. The town listened and sang along.",
-         "「ヴォルナ・リュドミロフスカ」が若い聴取者のリクエストを流した。町じゅうが聴き、口ずさんだ。"),
+         "“Lyudmilovsk Wave” played a young listener's request. The town listened and sang along.",
+         "「リュドミロフスクの波」が若い聴取者のリクエストを流した。町じゅうが聴き、口ずさんだ。"),
     ],
     "fine": [
         ("В поезде оштрафовали безбилетника. Говорят, школьник. Кассы на платформах работают, пять рублей.",
@@ -229,6 +232,11 @@ PAPER = {
          "At the weekend fair a schoolboy won a prize {0}. The barker shook his hand and asked him not to tell his friends.",
          "週末の縁日で、少年が{0}で景品を取った。呼びこみは握手して、友だちには内緒にしてくれと頼んだ。"),
     ],
+    "cook": [
+        ("В столовой коммуны рассказывают: школьник сам сварил обед из своего улова и с грядки, и повариха не нашла, к чему придраться.",
+         "At the commune canteen they say a schoolboy cooked a dinner himself from his own catch and his own bed, and the cook could find nothing to fault.",
+         "コミューンの食堂の話では、少年が自分で釣った魚と自分の畑の野菜で食事を作り、料理番も文句のつけようがなかったそうだ。"),
+    ],
     "dance": [
         ("На субботних танцах в «Сводах» новенький школьник не пропустил ни одного вальса. Партнёрша — {0} — говорит, что он ни разу не наступил ей на ногу.",
          "At the Saturday dance at the Vaults a new schoolboy didn't miss a single waltz. His partner, {0}, says he never once trod on her foot.",
@@ -294,6 +302,9 @@ PS = {
              "{0}に乗ったんだって？私たちは君の年ごろ、見るのもこわかったよ。"),
     "prize": ("Говорят, ты выиграл приз {0}. Метко! Береги его.", "They say you won a prize {0}. Good aim! Look after it.",
               "{0}で景品を取ったって？いい腕だね！大事にしてね。"),
+    "cook": ("Говорят, ты теперь сам готовишь, и без единой ошибки. Приедешь — сваришь нам уху?",
+             "They say you cook for yourself now, without a single slip. When you come, will you make us some ukha?",
+             "自分で料理するんだって？しかも失敗なしで。来たらウハーを作ってくれる？"),
     "skipper": ("Слышали, у тебя теперь свидетельство рулевого. Покатаешь летом?", "We heard you've got your helmsman's certificate now. Will you take us out in summer?",
                 "舵手の証明書をもらったって？夏に乗せてくれる？"),
 }
@@ -369,6 +380,9 @@ STAFF = {
     "prize": ("Говорят, ты приз выиграл {detail}. Зазывала не расстроился? Ничего, у него их целый ящик.",
               "They say you won a prize {detail}. Was the barker upset? Never mind, he has a whole box of them.",
               "{detail}で景品を取ったって？呼びこみはがっかりしてた？大丈夫、箱いっぱい持ってるから。"),
+    "cook": ("Говорят, ты у плиты стоял, и вышло на славу. Повариха из столовой хвалила, а она хвалит редко.",
+             "They say you stood at the stove and it came out splendid. The canteen cook praised it, and she rarely praises anything.",
+             "コンロの前に立って、見事に仕上げたって話だよ。食堂の料理番がほめてた。めったにほめない人なのに。"),
     "skipper": ("Говорят, ты теперь рулевой со свидетельством. Если в лодке место будет, меня возьми.",
                 "They say you're a certified helmsman now. If there's room in the boat, take me along.",
                 "証明書持ちの舵手になったって？艇に空きがあったら乗せてよ。"),

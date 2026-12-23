@@ -39,6 +39,30 @@ struct FHeroBodyState
 };
 
 /**
+ * The small things the body does by itself, set every frame on the game thread by UHeroBodyFeelSubsystem (HeroBodyFeel.h):
+ * the breath, a shiver, what the right hand is doing, the reduce-motion scale. Left at its defaults (a calm breath, no
+ * shiver) when nothing sets it.
+ */
+struct FHeroBodyFeel
+{
+	/** 0 breathed out .. 1 in, and how deep (1 at rest, more when out of breath). */
+	float Breath = 0.5f;
+	float BreathDepth = 1.f;
+	/** 0..1 shivering: wet from the sea in cold air or wind. */
+	float Shiver = 0.f;
+	/** The right hand is in an ordinary hold (UHeroReachComponent::SetHold: a thing carried or held out), not an override
+	 *  (a prop placed in the look's frame by its owner: the hand must stay exactly on it), not a reach. */
+	bool bOrdinaryHold = false;
+	/** Seconds since the hand swapped one held thing for another (ULyudInventory::Equip, a hand item for another): the hand
+	 *  dips toward the pocket and comes back up. Large when there was no swap. */
+	float SwitchAge = 100.f;
+	/** lyud.Camera.Motion (Settings, "Camera motion"): 1 full, 0.5 reduced, 0 off. The body's own sways (the breath in the
+	 *  shoulders and the held hand, the step's swing, the arms' lag behind a turn, the shiver) scale with it; the arcs of a
+	 *  thing taken out or put away do not (they are where the hand goes, not a sway). */
+	float Motion = 1.f;
+};
+
+/**
  * Locomotion without an anim graph: the template's idle + 8-way walk + 8-way jog (the mannequin's
  * clips retargeted onto the hero by unreal/scripts/import_hero.py), blended by speed and direction,
  * each clip played by distance over its own stride. Then, as in Murmuration's first-person body,
@@ -76,6 +100,23 @@ struct FHeroAnimProxy : public FAnimInstanceProxy
 	FBikeRiderPose Ladder;
 	FBikeRiderPose Table;
 	FBikeRiderPose Seat;
+	FHeroBodyFeel Feel;
+	/** The body's own motion, kept between frames on the game thread (PreUpdate): the free arms' lag behind a quick turn (a
+	 *  critically damped spring, degrees), the body's last yaw, the step's phase (0..1 over a stride: two steps), how much the
+	 *  hold walks (eased), the shiver's clock. */
+	float ArmLag = 0.f;
+	float ArmLagVel = 0.f;
+	float LastBodyYaw = 0.f;
+	bool bHasBodyYaw = false;
+	float StepPhase = 0.f;
+	float HoldWalk = 0.f;
+	float HoldWalkVel = 0.f;
+	float ShiverClock = 0.f;
+	/** On the game thread, after the reach pose is copied: the ordinary hold walks, breathes and dips; a hand coming up or going
+	 *  down takes a short arc round the clothes (mesh-space offsets of the palm and what it holds). */
+	void ShapeReach(float Dt);
+	/** After the look, before the arms: the shoulders breathe and shiver, the free arms lag behind a quick turn. */
+	void ApplyBodyFeel(FCompactPose& Pose);
 	/** How far the hips go down in a full crouch, cm. */
 	static constexpr float CrouchDrop = 34.f;
 
@@ -86,10 +127,11 @@ struct FHeroAnimProxy : public FAnimInstanceProxy
 	void KeepHandsOutsideClothes(FCompactPose& Pose);
 
 	/** The bones the look, the clothes and the swimmer work on, in this order: spine_01, spine_02, spine_03, neck_01, head
-	 *  (the look's shares, LookShares in the .cpp), pelvis, upperarm_l, upperarm_r, hand_l, hand_r. Kept as compact pose
+	 *  (the look's shares, LookShares in the .cpp), pelvis, upperarm_l, upperarm_r, hand_l, hand_r, clavicle_l, clavicle_r
+	 *  (the breath and the shiver). Kept as compact pose
 	 *  indices, worked out once per bone container (its serial number changes with the LOD's bones), not looked up by name
 	 *  a dozen times per evaluation. */
-	static constexpr int32 HB_Spine1 = 0, HB_Spine3 = 2, HB_Head = 4, HB_Pelvis = 5, HB_UpperL = 6, HB_HandL = 8, HB_Num = 10;
+	static constexpr int32 HB_Spine1 = 0, HB_Spine3 = 2, HB_Head = 4, HB_Pelvis = 5, HB_UpperL = 6, HB_HandL = 8, HB_ClavL = 10, HB_Num = 12;
 	int32 BoneIdx[HB_Num] = {};
 	const FBoneContainer* BonesFor = nullptr;
 	uint16 BonesSerial = 0;
@@ -123,6 +165,9 @@ public:
 	/** Seated at a table (ALyudRestaurant every frame while eating): the left hand on a knife; only Hands are used, Weight 0 leaves
 	 *  the body alone. */
 	FBikeRiderPose Table;
+
+	/** The breath, the shiver, the hand's state (UHeroBodyFeelSubsystem every frame; defaults: a calm breath). */
+	FHeroBodyFeel Feel;
 
 	/** Seated where the seat's own handles take the hands (a rowing boat's oars: ALyudRowBoat; a dinghy's tiller and mainsheet: ALyudDinghy; every frame while aboard);
 	 *  only Hands and the axes are used, Weight 0 leaves the arms alone. */

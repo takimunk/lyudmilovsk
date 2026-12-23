@@ -23,6 +23,7 @@ import geom
 from furn_int2 import Furn
 import interior_kit as kit
 import dress_kit as dk
+import _carekit as ck
 
 INFO = {
     "name_ru": "Школа", "name_en": "School",
@@ -135,24 +136,23 @@ def _furnish(B, IY0, IY1):
     d = B.detail
     C = "#FFF0DC"
     # ------------------------------------------------------------ entrance hall  x -7.35..7.35, y 6.3..15.7
-    for i, y in enumerate((7.9, 10.3)):
-        _coat_rail(f, -7.35, y, 90.0, 6, seed=i * 2)               # on the west partition, coats face +x
+    cm = ("CT_PlasterRed", "CT_PlasterBlue", "CT_PlasterGreen", "CT_PlasterYellow", "CT_Steel", "CT_PlasterPink", "CT_Frame")
+    for i, y in enumerate((7.9, 10.3)):                       # on the west partition, coats face +x (care: lofted coats)
+        ck.coat_board(B, -7.35, y, 0.0, 90.0, w=1.92, zt=1.5, kid=True, seed=i * 2,
+                      coats=[None if (k * 5 + i * 2) % 7 == 3 else cm[(k * 3 + i * 2) % len(cm)] for k in range(6)],
+                      scarf="CT_PlasterRed" if i else None)
     for i, y in enumerate((7.0, 9.15, 11.3)):
         f.bench(-6.85, y + 0.0, yaw=90.0, w=1.6)
         B.spot("hall_wardrobe_bench_%d" % i, "bench", (-6.85, y, 0.0), 90.0)
-    f.cabinet(6.95, 8.4, w=1.6, d=0.5, h=1.9, yaw=270.0, mat="CT_Wood")             # trophy cabinet
-    for k in range(3):                                                              # cups on its shelves
-        for r in range(3):
-            y = 7.85 + 0.45 * k + 0.1
-            box(d, "CT_Copper" if (k + r) % 2 else "CT_Steel", 6.95 - 0.04, 6.95 + 0.04, y - 0.04, y + 0.04, 0.45 + r * 0.45, 0.45 + r * 0.45 + 0.14)
-    f.panel(7.35, 7.0, 1.7, 0.9, 1.2, 270.0, mat="CT_PlasterYellow", frame="CT_Wood")
+    ck.trophy_cabinet(B, 7.35, 8.4, 0.0, 270.0, w=1.6, d=0.45, h=1.9, seed=5)        # care: cups, a pennant, a diploma
+    ck.timetable(B, 7.35, 6.98, 0.0, 270.0, zc=1.75, w=0.9, h=1.15, cols=6, rows=7, seed=11)   # «Расписание уроков»
     for i, (cx, mat) in enumerate(((-5.5, "CT_PlasterBlue"), (5.5, "CT_PlasterRed"))):
-        f.panel(cx, 15.7, 1.9, 1.7, 1.1, 0.0, mat=mat, frame="CT_Frame")                # murals above the back benches
+        kit.mosaic_panel(B, cx, 15.7, 0.0, 0.0, name=("tile_6", "tile_9")[i], w=1.7, h=1.1, zc=1.9)   # care: mosaic murals
         f.panel(cx + (1.3 if cx > 0 else -1.3) * 0.0, 15.7, 2.8, 0.7, 0.45, 0.0, mat="CT_PlasterYellow", frame=None)
-    kit.rug(B, 0.0, 11.0, 0.02, 0.0, w=2.6, d=6.0, seed=3)                          # QA: the hall floor was bare
-    f.plant(-4.4, 7.0, h=1.5)
-    f.plant(4.4, 7.0, h=1.5)
-    f.plant(-6.7, 14.7, h=1.1, pot="CT_TileWhite")
+    # (round 4: the hall's rug gave way to a tiled floor and a runner, _r4)
+    kit.plant(B, -4.4, 6.7, 0.0, 0.0, kind="fern", pot="CT_PlasterRed", h=1.0, seed=1)       # r4: kit plants, not boxes
+    kit.plant(B, 4.4, 7.0, 0.0, 0.0, kind="monstera", pot="CT_PlasterRed", h=1.3, seed=2)
+    kit.plant(B, -6.7, 14.7, 0.0, 0.0, kind="fern", pot="CT_TileWhite", h=1.0, seed=3)
     f.border(-7.35, 7.35, 6.3, 15.7, w=0.35, mat="CT_ConcreteDark")
     # doormat before the street door
     box(d, "CT_PlasterGrey", -1.0, 1.0, 6.3, 7.1, 0.0, 0.014, faces="Z")
@@ -164,14 +164,14 @@ def _furnish(B, IY0, IY1):
     f.skirting([(-1.2, 15.7), (-7.35, 15.7)], h=0.12)
     f.skirting([(-7.35, 15.7), (-7.35, 13.6)], h=0.12)
     f.skirting([(-7.35, 12.4), (-7.35, 6.3)], h=0.12)
-    for x in (-4.0, 0.0, 4.0):
+    for x in (-4.0, 0.0, 4.0):                 # round 4: opal globes on stems (the same six lamps, a little lower)
         for y in (8.8, 13.2):
-            B.lamp((x, y, 3.1), lumens=800, colour=C, kind="public", radius=7)
+            kit.pendant(B, x, y, H1, drop=0.62, kind="opal", light=True, lumens=560, colour="#FFE0B8", radius=7.0)
     # ------------------------------------------------------------ classroom  x -18.6..-7.65, y 6.3..14.3
     f.border(-18.6, -7.65, 6.3, 14.3, w=0.3, mat="CT_ConcreteDark")
-    for x in (-15.5, -11.5):
+    for x in (-15.5, -11.5):                   # round 4: opal globes on stems (the same four lamps, a little lower)
         for y in (8.4, 12.0):
-            B.lamp((x, y, 3.1), lumens=900, colour=C, kind="public", radius=7)
+            kit.pendant(B, x, y, H1, drop=0.7, kind="opal", light=True, lumens=720, colour="#FFE6C6", radius=7.0)
     # ------------------------------------------------------------ staff room  x 7.65..14.85, y 6.3..14.3
     f.border(7.65, 14.85, 6.3, 14.3, w=0.3, mat="CT_ConcreteDark")
     for x, y in ((9.6, 8.6), (13.0, 8.6), (11.2, 12.2)):
@@ -280,7 +280,7 @@ def _classroom(B, IY1):
     K.poster(B, -7.65, 8.4, 0.0, 270.0, name="poster_health", w=0.7, zc=1.6)
     for x in (-16.9, -13.1, -9.4):
         K.radiator(B, x, 6.32, 0.0, 180.0, w=1.2)
-    K.plant(B, -18.0, 13.6, 0.0, 0.0, kind="ficus", pot="CT_PlasterGreen", h=1.1)
+    K.plant(B, -18.15, 13.95, 0.0, 0.0, kind="ficus", pot="CT_PlasterGreen", h=1.1)     # r4: beside the aquarium
     K.plant(B, -8.3, 6.9, 0.0, 0.0, kind="fern", pot="CT_PlasterYellow", h=0.8)
 
 
@@ -314,7 +314,7 @@ def _staff_room(B):
 
 def _hall_things(B):
     K = kit
-    K.poster(B, 7.35, 10.9, 0.0, 270.0, name="news_0", w=1.5, zc=1.55)
+    ck.wall_newspaper(B, 7.35, 10.9, 0.0, 270.0, w=1.5, h=0.85, zc=1.6, seed=4, cells=("news_0", "paper_typed", "notice_1"))
     B.thing("wall_newspaper", "board", (7.3, 10.9, 1.55), 270.0, topic="wallpaper")
     B.thing("hall_timetable", "board", (7.3, 7.0, 1.7), 270.0, topic="timetable")
     B.thing("trophy_case", "board", (6.9, 8.4, 1.3), 270.0, topic="exhibit")
@@ -411,7 +411,7 @@ def _canteen(B, x0, x1):
     B.thing("canteen_counter", "counter", (25.0, 36.2, 1.0), 0.0, shop="school_canteen", role="teacher")
     K.sign_plate(B, 25.0, 36.2, 0.0, 0.0, name="sign_canteen", w=1.6, zc=2.9, hang=True)
     K.kitchen_unit(B, 24.0, Y1 - 0.34, 0.0, 0.0, modules="fridge,cupboard,sink,stove,cupboard")
-    K.samovar(B, 22.6, Y1 - 0.4, 0.0 + 0.9, 0.0)
+    K.samovar(B, 23.45, Y1 - 0.4, 0.0 + 0.9, 0.0)            # care: it stood inside the fridge
     K.menu_board(B, 27.6, Y1, 0.0, 0.0, name="menu_0", w=0.9, zc=2.0)
     K.menu_board(B, 28.7, Y1, 0.0, 0.0, name="menu_1", w=0.8, zc=2.0)
     B.thing("canteen_menu", "board", (27.6, Y1 - 0.05, 2.0), 0.0, topic="prices")
@@ -462,7 +462,7 @@ def _gym(B):
     K.exercise_bike(B, -12.2, 41.8, 0.0, 90.0)
     K.exercise_bike(B, -12.2, 43.0, 0.0, 90.0)
     B.thing("gym_bike", "sport", (-12.2, 42.4, 0.9), 90.0, what="exercise_bike")
-    K.fire_extinguisher(B, 13.7, 41.2, 0.0, 270.0)
+    K.fire_extinguisher(B, 13.7, 40.8, 0.0, 270.0)            # r4: clear of the lockers
     # round 3: the two lamps used to sit at 7.4 m under the roof (a dark floor); four hanging cage lamps now (_depth2)
 
 
@@ -619,7 +619,7 @@ def _depth(B):
     f.z0 = 1.25
     f.put(_metronome_piece, -26.55, 39.7, 0.0)
     f.z0 = 0.0
-    K.table_lamp(B, -25.5, 39.7, 1.25, 0.0, light=True)
+    K.table_lamp(B, -25.5, 39.45, 1.25, 0.0, light=True)        # care: on the piano's top (it hung behind it)
     B.thing("music_metronome", "machine", (-26.55, 39.7, 1.4), 0.0, what="metronome")
     for x in (-27.4, -25.8, -24.2):
         f.put(_stand_piece, x, 35.0, 180.0)
@@ -974,6 +974,49 @@ def _depth4(B):
     B.spot("canteen_dishes_stand", "stand", (29.2, 38.6, 0.0), 180.0)
 
 
+# ---------------------------------------------------------------- care pass (2026-12-22)
+def _care(B):
+    """Care pass: the school's look. A painted dado round the hall, the classroom and the canteen (a blue tiled one there),
+    gym gear (climbing ropes and rings over the mats, medicine balls, cones, skipping ropes, pennants), pupils' coats on
+    a board in the classroom, plants on the sills of the classroom and the canteen, the canteen's calendar."""
+    d = B.detail
+    BL, RAIL = "CT_PlasterBlue", "CT_Wood"
+    # ---- the entrance hall (west partition with the coat boards, back wall with the mosaics, east partition)
+    ck.dado_auto(B, d, (-7.35, 15.7), (-7.35, 6.3), h=1.3, mat=BL, rail=RAIL, gaps=[(2.05, 3.35)])
+    ck.dado_auto(B, d, (7.35, 15.7), (-7.35, 15.7), h=1.3, mat=BL, rail=RAIL, gaps=[(6.1, 8.6)])
+    ck.dado_auto(B, d, (7.35, 6.3), (7.35, 15.7), h=1.3, mat=BL, rail=RAIL, gaps=[(6.05, 7.35)])
+    # ---- the classroom: west and east walls, the board wall (the door on the east wall at y 12.4..13.6)
+    GR = "CT_PlasterGreen"                       # round 4: the classroom's oil-paint dado is green and higher
+    ck.dado_auto(B, d, (-18.6, 14.3), (-18.6, 6.3), h=1.25, mat=GR, rail=RAIL)
+    ck.dado_auto(B, d, (-7.65, 6.3), (-7.65, 14.3), h=1.25, mat=GR, rail=RAIL, gaps=[(6.05, 7.35)])
+    ck.dado_auto(B, d, (-7.65, 14.3), (-18.6, 14.3), h=1.25, mat=GR, rail=RAIL)
+    # pupils' coats by the door, plants on the sills (the ribbon's ground bays: sill 0.9, the inner face y 6.3)
+    ck.coat_board(B, -7.65, 7.55, 0.0, 270.0, w=1.2, zt=1.55, kid=True, seed=7,
+                  coats=("CT_PlasterRed", "CT_PlasterGreen", None, "CT_PlasterBlue"), hat="CT_PlasterYellow")
+    for k, x in enumerate((-17.4, -14.6, -12.2, -9.6)):
+        ck.pot_plant(B, x, 6.22, 0.9, 0.0, kind=("flower", "tuft", "cactus", "flower")[k],
+                     pot=("CT_PlasterRed", "CT_TileWhite", "CT_PlasterYellow", "CT_PlasterBlue")[k], seed=30 + k)
+    # ---- the canteen: a blue tiled dado (under the sills on the long walls, 1.5 m on the end walls)
+    T, TW = "CT_Tile", "CT_TileWhite"
+    ck.dado(d, (20.35, 15.76), (20.35, 39.94), h=0.84, mat=T, rail=TW, gaps=[(25.0 - 15.76, 27.0 - 15.76)], off=0.024)
+    ck.dado(d, (29.7, 39.94), (29.7, 15.76), h=0.84, mat=T, rail=TW, off=0.004)
+    ck.dado_auto(B, d, (20.36, 15.76), (29.69, 15.76), h=1.5, mat=T, rail=TW, gaps=[], off=0.004)
+    for k, y in enumerate((18.7, 22.45, 30.0, 33.7)):
+        ck.pot_plant(B, 29.78, y, 0.9, 0.0, kind=("flower", "tuft", "flower", "cactus")[k],
+                     pot=("CT_PlasterYellow", "CT_PlasterRed", "CT_TileWhite", "CT_PlasterGreen")[k], seed=40 + k)
+    ck.wall_calendar(B, 20.35, 37.0, 0.0, 90.0, zc=1.6, head="CT_PlasterYellow", cell="paper_typed")
+    # ---- the gym: ropes and rings over the west mats, medicine balls, cones, skipping ropes, pennants
+    for k, y in enumerate((52.6, 53.5)):
+        ck.climbing_rope(B, -12.55, y, 8.6, knots=4 + k)
+    ck.gym_rings(B, -11.4, 50.9, 8.6, ring_z=2.2, gap=0.5)
+    ck.medicine_balls(B, 13.3, 47.3, 0.0, 270.0)
+    ck.cone_stack(B, 11.35, 40.75, 0.0, 0.0, n=5)
+    ck.cone_stack(B, 11.75, 40.8, 0.0, 0.0, n=3, mat="CT_PlasterYellow")
+    ck.skipping_ropes(B, -7.0, 40.3, 0.0, 180.0, zc=1.6, n=4, seed=2)
+    ck.pennant_row(B, 7.0, 40.3, 0.0, 180.0, zt=3.1, n=6, seed=1)
+    ck.pennant_row(B, -13.7, 45.6, 0.0, 90.0, zt=3.3, n=4, seed=3)
+
+
 # ---------------------------------------------------------------- lived-in dressing (docs/city_dress.md)
 def _free(B, x, y, r=0.25, z=0.0):
     """True when the circle (x, y, r) at height z touches no floor or wall piece of the kit (rugs and mats ignored)."""
@@ -998,7 +1041,8 @@ def _free(B, x, y, r=0.25, z=0.0):
 def _dress(B, IY1):
     """Children's drawings that change weekly, satchels, wet-weather things at the door, winter coats and mittens."""
     # --- the drawings: four sets, a week each, round and round (north wall beside the board, west wall between shelf and map)
-    slots = [(-17.9, IY1, 0.0, 1.50), (-16.95, IY1, 0.0, 1.42), (-16.0, IY1, 0.0, 1.55),
+    # (-16.95: zc 1.52, its tall drawing clear of the blue dado band, 1.1 m, on the same plane: 2026-12-22)
+    slots = [(-17.9, IY1, 0.0, 1.50), (-16.95, IY1, 0.0, 1.52), (-16.0, IY1, 0.0, 1.55),
              (-10.85, IY1, 0.0, 1.45), (-9.9, IY1, 0.0, 1.55), (-8.95, IY1, 0.0, 1.42),
              (-18.6, 10.0, 90.0, 1.45), (-7.65, 9.3, 270.0, 1.5)]
     # the atlas holds five children's drawings (kids_0..3, paper_drawing): five go up each week, never one twice in the
@@ -1041,7 +1085,7 @@ def _dress(B, IY1):
             dk.umbrella_open(B, -2.5, 8.5, 0.0, 40.0, seed=4)
     # --- cold months: coats on a board of hooks in the hall (the long rails on the west wall already carry some)
     with B.dress("hall_coats_cold", season="cold_months", weekdays=(0, 1, 2, 3, 4), hours=(7.5, 15)):
-        dk.wall_hooks(B, -7.35, 11.85, 0.0, 90.0, w=0.9, coats=0.8, season="winter", seed=3)
+        dk.wall_hooks(B, -7.35, 11.72, 0.0, 90.0, w=0.8, coats=0.8, season="winter", seed=3)
     # --- winter: mittens left on the classroom radiators
     with B.dress("mittens_radiators", season="cold_months", chance=0.7):
         for it in getattr(B, "kit_items", []):
@@ -1050,6 +1094,129 @@ def _dress(B, IY1):
                 cy = sum(p[1] for p in it["foot"]) / len(it["foot"])
                 if abs(cx + 13.1) < 0.1 or abs(cx + 9.4) < 0.1:
                     dk.mitten_pair(B, cx + (0.1 if cx > -12 else -0.1), cy, it["z1"], 180.0, seed=int(-cx))
+
+
+# ---------------------------------------------------------------- round 4 (2026-12-22): trailer-level classroom, hall, canteen
+def _r4(B):
+    """Round 4 look pass: one classroom, the entrance hall and the canteen to trailer level (pieces in _schoolkit).
+    Classroom: a floor of long boards, a green oil-paint dado under cream walls and an ochre frieze over a picture rail,
+    ochre curtains with green pelmets on the three windows, a row of portraits of great men over the board, the periodic
+    table and a bird chart hung on rails, the nature corner (an aquarium, a stepped flower stand), the teacher's desk with
+    flowers and a green lamp lit warm, the pupils' things on the desks, softer warmer ceiling light.
+    Hall: a square parquet (light and dark squares) with a red runner from the street door to the court
+    door, ochre walls over the blue dado with a white frieze, two honour boards, a bust on a pedestal and a fan palm in
+    the east half, a two-sided photo screen in the west half (breaking the long view), bunting under the ceiling, plaster
+    roses round the ceiling lights, warmer light. Canteen: red and white floor tiles in a dark frame, green curtains, cream walls over the
+    blue tiles with an ochre frieze, oilcloth on every table with bread, salt and kompot, a fruit table between two palms in
+    the middle, three enamel pendants and a warm lamp over the serving line, warmer hall light."""
+    import _schoolkit as sk
+    d = B.detail
+    Z = 0.024                                    # finishes lie just over the floor slab (its top is 0.02)
+    # ============================================================ classroom  x -18.6..-7.65, y 6.3..14.3
+    sk.planks(d, (-18.6, 6.3, -7.65, 14.3), Z, w=0.17, mats=("CT_Wood",) * 5 + ("CT_WoodLight",), seed=4)   # boards
+    win = [(0.15, 3.3, 0.9, 3.0), (3.9, 7.05, 0.9, 3.0), (7.65, 10.8, 0.9, 3.0)]
+    sk.finish(d, (-18.6, 6.3), (-7.65, 6.3), H1, holes=win, lower="CT_PlasterGreen", dado=0.86, upper="CT_Plaster",
+              prail=2.95, frieze="CT_PlasterYellow", B=B)
+    for a, b, holes in (((-18.6, 14.3), (-18.6, 6.3), ()), ((-7.65, 14.3), (-18.6, 14.3), ()),
+                        ((-7.65, 6.3), (-7.65, 14.3), ((6.1, 7.3, 0.0, 2.3),))):
+        sk.finish(d, a, b, H1, holes=holes, lower=None, dado=1.28, upper="CT_Plaster", prail=2.95, frieze="CT_PlasterYellow", B=B)
+    for k, (x0, x1) in enumerate(((-18.45, -15.3), (-14.7, -11.55), (-10.95, -7.8))):
+        cx = (x0 + x1) / 2
+        kit.curtains(B, cx, 6.3, 0.0, 180.0, w=x1 - x0 + 0.24, h=3.05, mat="CT_PlasterYellow", open_=0.62)
+        ck.pelmet(B, cx, 6.3, 0.0, 180.0, w=x1 - x0 + 0.24, zt=3.22, mat="CT_PlasterGreen", trim="CT_PlasterYellow", swags=3, drop=0.22)
+    for k, x in enumerate((-14.55, -13.75, -12.95, -12.15)):           # portraits over the board
+        sk.portrait(B, x, IY1_R4, 0.0, 0.0, zc=2.62, seed=k)
+    sk.chart_frame(B, -17.05, IY1_R4, 0.0, 0.0, cell="chart_periodic", zc=2.42, w=0.95)
+    sk.chart_frame(B, -9.9, IY1_R4, 0.0, 0.0, cell="chart_birds", zc=2.45, w=0.85)
+    # the class corner («классный уголок») over the museum shelf: the duty rota, a typed notice, a letter, a cutting
+    ck.wall_newspaper(B, -7.65, 11.6, 0.0, 270.0, w=1.3, h=0.72, zc=2.17, seed=6, cells=("news_1", "notice_0", "paper_letter"))
+    # nature corner: the aquarium under the world map, a stepped flower stand at the window end of the west wall
+    kit.aquarium(B, -18.6 + 0.21, 13.1, 0.0, 90.0, w=0.9, seed=3)
+    sk.plant_stand(B, -17.95, 6.3, 0.0, 180.0, w=0.74, steps=3, seed=5)        # before the west window
+    # the teacher's desk: flowers, the green lamp lit warm
+    kit.vase(B, -13.08, 13.14, 0.91, 0.0, mat="CT_TileWhite", seed=6)
+    kit.lamp_green(B, -13.82, 13.16, 0.91, 200.0)
+    B.lamp((-13.8, 13.0, 1.3), lumens=320, colour="#FFC27A", kind="public", radius=4.0, fixture=False)
+    # the pupils' things on the desks (the visit trace puts its own books on three others)
+    for r, c, s in ((0, 1, 0.28), (1, 0, -0.28), (2, 1, -0.28), (2, 2, 0.28), (3, 0, 0.28), (1, 1, 0.28), (3, 2, -0.28)):
+        cx, y = (-16.0, -13.1, -10.2)[c], (7.6, 8.9, 10.2, 11.5)[r]
+        sk.desk_kit(B, cx + s, y - 0.04, 0.76, 180.0 + (r * 7 - c * 5), seed=r * 3 + c, ink=(r + c) % 2 == 0)
+    for r, c in ((0, 2), (1, 0), (2, 0), (3, 2)):                          # satchels left against a desk's side all year
+        cx, y = (-16.0, -13.1, -10.2)[c], (7.6, 8.9, 10.2, 11.5)[r]
+        dk.school_bag(B, cx - 0.66, y - 0.1, 0.0, 95.0 + 20 * r, seed=50 + r)
+    sk.waste_bin(B, -8.15, 13.95, 0.0, 0.0)
+    sk.pointer(B, -11.3, 14.1, 0.0, 0.0, L=1.05, lean=0.15)
+    # ============================================================ entrance hall  x -7.35..7.35, y 6.3..15.7
+    sk.checker(d, -7.0, 7.0, 6.65, 15.35, Z, s=0.7, mats=("CT_Wood", "CT_WoodLight"))          # square parquet
+    ck.runner(d, (0.0, 7.15), (0.0, 15.3), w=1.6, z=Z + 0.004, mat="CT_PlasterRed", border="CT_PlasterYellow", wear=0.4)
+    Y = "CT_PlasterYellow"
+    sk.finish(d, (-7.35, 15.7), (-7.35, 6.3), H1, holes=((2.1, 3.3, 0.0, 2.3),), lower=None, dado=1.33, upper=Y,
+              prail=2.95, frieze="CT_Plaster", B=B)
+    sk.finish(d, (7.35, 15.7), (-7.35, 15.7), H1, holes=((6.15, 8.55, 0.0, 2.4),), lower=None, dado=1.33, upper=Y,
+              prail=2.95, frieze="CT_Plaster", B=B)
+    sk.finish(d, (7.35, 6.3), (7.35, 15.7), H1, holes=((6.1, 7.3, 0.0, 2.3),), lower=None, dado=1.33, upper=Y,
+              prail=2.95, frieze="CT_Plaster", B=B)
+    sk.finish(d, (-7.35, 6.3), (7.35, 6.3), H1, holes=((0.35, 5.45, 0.3, 3.0), (6.15, 8.55, 0.0, 2.4), (9.25, 14.35, 0.3, 3.0)),
+              lower="CT_PlasterBlue", dado=0.28, upper=Y, prail=2.95, frieze="CT_Plaster", rail=ck.WOOD, B=B)
+    for cx_ in (-4.45, 4.45):                                         # red curtains framing the two street sidelights
+        kit.curtains(B, cx_, 6.3, 0.0, 180.0, w=5.3, h=3.05, mat="CT_PlasterRed", open_=0.7)
+        ck.pelmet(B, cx_, 6.3, 0.0, 180.0, w=5.3, zt=3.22, mat="CT_PlasterRed", trim="CT_PlasterYellow", swags=4, drop=0.2)
+    ck.honour_board(B, 7.35, 14.65, 0.0, 270.0, w=1.6, h=1.2, zc=1.95, cols=5, rows=2, seed=2)
+    ck.honour_board(B, -7.35, 14.65, 0.0, 90.0, w=1.6, h=1.2, zc=1.95, cols=4, rows=2, field="CT_PlasterBlue", seed=5)
+    sk.plinth_bust(B, 2.85, 11.0, 0.0, 300.0)
+    sk.palm_tub(B, 1.6, 11.95, 0.0, 0.0, h=2.1, seed=2)
+    sk.photo_screen(B, -1.6, 10.6, 0.0, 90.0, w=1.5, h=1.15, zb=0.65, mat="CT_PlasterGreen", seed=8,
+                    front=("travel_1", "poster_cons_3"), back=("travel_4",))
+    ck.bunting(B, (-7.3, 9.6, 3.25), (7.3, 9.6, 3.25), sag=0.4, n=22, seed=3)
+    for x in (-4.0, 0.0, 4.0):                                       # plaster roses over the hall's globes
+        for y in (8.8, 13.2):
+            ck.ceiling_rose(B, x, y, H1 - 0.005, r=0.4, mat="CT_Paper")
+    for x in (-15.5, -11.5):
+        for y in (8.4, 12.0):
+            ck.ceiling_rose(B, x, y, H1 - 0.005, r=0.26, mat="CT_Paper")
+    for lp in B.lamps:
+        x, y, z = lp["pos"]
+        if 20.3 < x < 29.7 and 15.7 < y < 40.0:
+            lp["lumens"], lp["colour"] = 850, "#FFE2C0"
+    # ============================================================ canteen  x 20.3..29.7, y 15.76..39.94
+    sk.checker(d, 20.3, 29.7, 15.76, 39.94, Z, s=0.4, mats=("CT_TileWhite", "CT_PlasterRed"), border="CT_ConcreteDark", bw=0.22)
+    P = "CT_Plaster"
+    win_e = [(lo - 15.76, hi - 15.76, 0.9, 3.0) for lo, hi in _ribbon_bays_y(6.0, 50.0, 3.7) if hi > 15.76 and lo < 39.94]
+    cyb = [(lo, hi) for lo, hi in _ribbon_bays_y(16.0, 40.0, GRID) if abs((lo + hi) / 2 - 26.0) >= 2.0]
+    win_w = [(39.94 - hi, 39.94 - lo, 0.9, 3.0) for lo, hi in cyb] + [(39.94 - 27.0, 39.94 - 25.0, 0.0, 2.4)]
+    sk.finish(d, (29.7, 15.76), (29.7, 39.94), H1, holes=win_e, lower=None, dado=0.87, upper=P, prail=2.95, frieze="CT_PlasterYellow", B=B)
+    sk.finish(d, (20.3, 39.94), (20.3, 15.76), H1, holes=win_w, lower=None, dado=0.87, upper=P, prail=2.95, frieze="CT_PlasterYellow",
+              off=0.026, B=B)
+    sk.finish(d, (20.3, 15.76), (29.7, 15.76), H1, lower=None, dado=1.53, upper=P, prail=2.95, frieze="CT_PlasterYellow", B=B)
+    sk.finish(d, (29.7, 39.94), (20.3, 39.94), H1, lower="CT_Tile", dado=1.5, upper=P, prail=2.95, frieze="CT_PlasterYellow",
+              rail="CT_TileWhite", B=B)
+    for (lo, hi, _h0, _h1) in win_e:                                  # green curtains on the windows of both long walls
+        if lo < 0.2 or hi > 39.94 - 15.76 - 0.2:
+            continue                                                  # a bay cut by an end wall
+        kit.curtains(B, 29.7, 15.76 + (lo + hi) / 2, 0.0, 270.0, w=hi - lo + 0.24, h=3.05, mat="CT_PlasterGreen", open_=0.66)
+    for (lo, hi, h0, _h1) in win_w:
+        if h0 > 0.5:
+            kit.curtains(B, 20.3, 39.94 - (lo + hi) / 2, 0.0, 90.0, w=hi - lo + 0.24, h=3.05, mat="CT_PlasterGreen", open_=0.66)
+    for ci, cx in enumerate((22.9, 26.7)):
+        for k, y in enumerate((17.8, 20.8, 29.0, 32.0)):
+            sk.oilcloth(B, cx, y, 0.75, 90.0, w=2.4, d=0.8, cell=("fabric_4", "fabric_2")[(ci + k) % 2])
+            sk.bread_plate(B, cx - 0.1, y + 0.02, 0.754, 90.0 * k)
+            sk.salt_pot(B, cx + 0.22, y - 0.1, 0.754, 0.0)
+            if (ci + k) % 2 == 0:
+                sk.kompot(B, cx + 0.05, y + 0.85, 0.754, 90.0)
+    t = kit.table(B, 25.0, 24.9, 0.0, 0.0, w=1.1, d=1.1, kind="wood", solid=True)
+    sk.oilcloth(B, 25.0, 24.9, t["top"], 0.0, w=1.1, d=1.1, cell="fabric_3")
+    sk.apples(B, 24.85, 24.8, t["top"] + 0.004, 0.0, n=7, seed=2)
+    sk.kompot(B, 25.15, 25.1, t["top"] + 0.004, 200.0, n=2)
+    for x in (22.5, 27.6):
+        sk.palm_tub(B, x, 24.9, 0.0, 30.0 * (x > 25), seed=int(x))
+    kit.picture(B, 27.4, 15.76, 0.0, 180.0, name="painting_still_life", w=0.9, zc=2.05)      # over the tiles, by the palm
+    for x in (23.4, 25.0, 26.6):
+        kit.pendant(B, x, 36.4, H1, drop=0.75, kind="cone")
+    B.lamp((25.0, 36.3, 2.45), lumens=620, colour="#FFC58A", kind="public", radius=5.5, fixture=False)
+
+
+IY1_R4 = 14.3
 
 
 def build(B):
@@ -1233,6 +1400,8 @@ def build(B):
     _depth(B)
     _depth2(B)
     _depth4(B)
+    _care(B)
+    _r4(B)
     # saw-tooth roof: 4 teeth along y (each 4 m), ramps rise to +y, vertical faces glazed facing +y
     # build CCW polygon: bottom left->right (y 40->56), then back along the top from y=56 to 40
     top = [(56.0, HZ)]
@@ -1253,16 +1422,18 @@ def build(B):
         ya = 40.0 + 4 * k + 4.0
         for (a, b) in ((-13.4, -4.5), (-4.2, 4.2), (4.5, 13.4)):
             B.window([(b, ya, 9.0), (a, ya, 9.0), (a, ya, 10.6), (b, ya, 10.6)], kind="public", cols=3, inset=-0.03, frame=0.05)
-    # courtyard: benches along the wings and planters
-    for i, (x, y, yaw) in enumerate(((-19.2, 22.0, 90.0), (-19.2, 34.0, 90.0), (19.2, 22.0, 270.0), (19.2, 34.0, 270.0),
+    # courtyard: benches along the wings and planters. The west wing's two sit between its doors (bio at y 22, music at
+    # y 34: in front of them they blocked both), the east wing's clear of the canteen door (y 26). The board goes into
+    # the shell with its legs (one piece, one mesh, as the hall's benches: in Detail it was not drawn in the game, two
+    # concrete legs with the pupils sitting on air between them; tools/city/check_bench_seats.py)
+    for i, (x, y, yaw) in enumerate(((-19.2, 26.6, 90.0), (-19.2, 29.4, 90.0), (19.2, 22.0, 270.0), (19.2, 34.0, 270.0),
                                       (-6.0, 40.0 - 0.9, 0.0), (6.0, 40.0 - 0.9, 0.0))):
         if abs(yaw) in (90.0, 270.0):
-            sx = 1 if yaw == 90.0 else -1
-            box(d, "CT_Wood", x - 0.2 if sx > 0 else x - 0.2, x + 0.25, y - 1.0, y + 1.0, 0.42, 0.47)
+            box(m, "CT_Wood", x - 0.2, x + 0.25, y - 1.0, y + 1.0, 0.42, 0.47)
             box(m, "CT_Concrete", x - 0.2, x + 0.25, y - 0.9, y - 0.7, 0.0, 0.42)
             box(m, "CT_Concrete", x - 0.2, x + 0.25, y + 0.7, y + 0.9, 0.0, 0.42)
         else:
-            box(d, "CT_Wood", x - 1.0, x + 1.0, y - 0.25, y + 0.2, 0.42, 0.47)
+            box(m, "CT_Wood", x - 1.0, x + 1.0, y - 0.25, y + 0.2, 0.42, 0.47)
             box(m, "CT_Concrete", x - 0.9, x - 0.7, y - 0.2, y + 0.15, 0.0, 0.42)
             box(m, "CT_Concrete", x + 0.7, x + 0.9, y - 0.2, y + 0.15, 0.0, 0.42)
         B.spot("court_bench_%d" % i, "bench", (x, y, 0.0), yaw)

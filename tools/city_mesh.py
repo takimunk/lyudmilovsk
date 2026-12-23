@@ -317,11 +317,118 @@ def walls(mesh):
                         _parapet(prim_c, go, ga, gn, max(u0, hi_cut), u1, g["upper"])
 
 
+def _smooth_loft(prim, rings, centres, tile=1.0, caps=(False, False)):
+    """Closed rings (world points, equal count) joined by quads with smooth normals that point away from each ring's
+    centre (round poles, arms, the lamp's head); flat caps on request. UVs in metres round and along."""
+    n = len(rings[0])
+    v = 0.0
+    prev = None
+    for i, (r, c) in enumerate(zip(rings, centres)):
+        if i:
+            v += sum(math.dist(r[k], rings[i - 1][k]) for k in range(n)) / n
+        ids = []
+        u = 0.0
+        for k in range(n + 1):
+            p = r[k % n]
+            if k:
+                u += math.dist(p, r[k - 1])
+            d = (p[0] - c[0], p[1] - c[1], p[2] - c[2])
+            ln = math.sqrt(d[0] ** 2 + d[1] ** 2 + d[2] ** 2) or 1.0
+            ids.append(prim.vert(p, (d[0] / ln, d[1] / ln, d[2] / ln), (u / tile, v / tile)))
+        if prev is not None:
+            for k in range(n):
+                prim.tri(prev[k], prev[k + 1], ids[k + 1])
+                prim.tri(prev[k], ids[k + 1], ids[k])
+        prev = ids
+    for on, idx, other in ((caps[0], 0, 1), (caps[1], len(rings) - 1, len(rings) - 2)):
+        if not on:
+            continue
+        c, o = centres[idx], centres[other]
+        d = (c[0] - o[0], c[1] - o[1], c[2] - o[2])
+        ln = math.sqrt(d[0] ** 2 + d[1] ** 2 + d[2] ** 2) or 1.0
+        nn = (d[0] / ln, d[1] / ln, d[2] / ln)
+        ids = [prim.vert(p, nn, (p[0] / tile, p[1] / tile + p[2] / tile)) for p in rings[idx]]
+        for k in range(1, n - 1):
+            prim.tri(ids[0], ids[k], ids[k + 1])
+
+
+def _ring(o, a, n, u, s, z, r, segs, axis=(0.0, 0.0, 1.0), rw=None):
+    """A circle (or an ellipse r x rw) round the point (u along, s seaward, z) square to `axis` (bay frame)."""
+    c = _P(o, a, n, u, s, z)
+    ax = axis
+    A = (a[0] * ax[0] + n[0] * ax[1], a[1] * ax[0] + n[1] * ax[1], ax[2])       # axis in the world
+    ref = (0.0, 0.0, 1.0) if abs(A[2]) < 0.9 else (a[0], a[1], 0.0)
+    e1 = (A[1] * ref[2] - A[2] * ref[1], A[2] * ref[0] - A[0] * ref[2], A[0] * ref[1] - A[1] * ref[0])
+    l1 = math.sqrt(sum(x * x for x in e1)) or 1.0
+    e1 = tuple(x / l1 for x in e1)
+    e2 = (A[1] * e1[2] - A[2] * e1[1], A[2] * e1[0] - A[0] * e1[2], A[0] * e1[1] - A[1] * e1[0])
+    rw = r if rw is None else rw
+    return [tuple(c[i] + e1[i] * rw * math.cos(2 * math.pi * k / segs) + e2[i] * r * math.sin(2 * math.pi * k / segs)
+                  for i in range(3)) for k in range(segs)], c
+
+
+def _street_lamp(mesh, o, a, n, z):
+    """The lanes' street lamp after the Soviet concrete standard: a tapered round concrete pole on a dark plinth
+    collar, a steel bracket that rises out of its top and bends over the lane, and a "cobra" head (a long flattened
+    hood, its flat underside at LAMP_H - 0.08, where ALyudCityWindows puts the glowing lens of 0.4 x 0.55 m)."""
+    s0 = C.LANE_W + 0.5
+    H = C.LAMP_H
+    conc, dark, steel = mesh.p(CONC), mesh.p(CONC_DARK), mesh.p(DOOR)
+    segs = 10
+    # the pole: 0.27 m at the foot, 0.15 at the top, a little entasis; the collar over its foot
+    rs, cs = [], []
+    for zz, r in ((z - 0.3, 0.135), (z + 2.0, 0.118), (z + H - 0.25, 0.078)):
+        ring, c = _ring(o, a, n, 0.0, s0, zz, r, segs)
+        rs.append(ring)
+        cs.append(c)
+    _smooth_loft(conc, rs, cs, 2.0, caps=(False, True))
+    rs, cs = [], []
+    for zz, r in ((z - 0.05, 0.2), (z + 0.32, 0.2), (z + 0.42, 0.145)):
+        ring, c = _ring(o, a, n, 0.0, s0, zz, r, 8)
+        rs.append(ring)
+        cs.append(c)
+    _smooth_loft(dark, rs, cs, 2.0, caps=(False, True))
+    # the bracket: up out of the pole's top, a quarter bend toward the wall, then a gentle run down to the head
+    pts = [(s0, z + H - 0.6), (s0, z + H - 0.2)]
+    for k in range(1, 5):
+        t = math.pi / 2 * k / 4
+        pts.append((s0 - 0.32 + 0.32 * math.cos(t), z + H - 0.2 + 0.32 * math.sin(t)))
+    pts.append((C.LANE_W - 0.4, z + H))                  # ends inside the head's hood
+    rs, cs = [], []
+    for i, (ss, zz) in enumerate(pts):
+        if i == 0:
+            d = (pts[1][0] - ss, pts[1][1] - zz)
+        elif i == len(pts) - 1:
+            d = (ss - pts[i - 1][0], zz - pts[i - 1][1])
+        else:
+            d = (pts[i + 1][0] - pts[i - 1][0], pts[i + 1][1] - pts[i - 1][1])
+        ring, c = _ring(o, a, n, 0.0, ss, zz, 0.038, 6, axis=(0.0, d[0], d[1]))
+        rs.append(ring)
+        cs.append(c)
+    _smooth_loft(steel, rs, cs, 1.0, caps=(False, True))
+    # the cobra head: sections along the lane's normal, rear (by the bracket) to nose; the underside flat
+    zb = z + H - 0.08
+    rs, cs = [], []
+    for ss, hw, hh in ((C.LANE_W - 0.24, 0.07, 0.05), (C.LANE_W - 0.32, 0.19, 0.11), (C.LANE_W - 0.45, 0.235, 0.15),
+                       (C.LANE_W - 0.75, 0.24, 0.14), (C.LANE_W - 0.98, 0.215, 0.1), (C.LANE_W - 1.06, 0.16, 0.06),
+                       (C.LANE_W - 1.09, 0.08, 0.03)):
+        c = _P(o, a, n, 0.0, ss, zb + 0.3 * hh)         # under the hood's middle: the bottom edge's normals lean down
+        ring = []
+        for k in range(8):
+            t = math.pi * k / 7                       # the upper half: 0 .. pi across the lane's run
+            ring.append(_P(o, a, n, hw * math.cos(t), ss, zb + hh * math.sin(t)))
+        rs.append(ring)
+        cs.append(c)
+    _smooth_loft(steel, rs, cs, 1.0, caps=(True, True))
+    # the closing quads between the arcs' ends are the flat underside round the lens
+
+
 def lanes(mesh):
-    """The lanes along the foot of W2..W5: asphalt from the face out to LANE_W with a granite-grey kerb on the outer edge,
-    and the street lamps (concrete poles with an arm; the heads glow at night: ALyudCityWindows reads city_plan's lamps)."""
+    """The lanes along the foot of W2..W5: asphalt from the face out to LANE_W with a kerb on the outer edge (a dark
+    kerbstone with its street edge chamfered) and a gully grate in the gutter of every other bay. The street lamps are
+    lane_lamps' (the heads glow at night: ALyudCityWindows reads city_plan's lamps)."""
     for i in range(1, len(C.WALLS)):
-        for b in C.wall_bays(i):
+        for k, b in enumerate(C.wall_bays(i)):
             if b["mask"] < 0.999 or b["kind"] == "plot":
                 continue
             if hasattr(mesh, "at"):
@@ -330,18 +437,36 @@ def lanes(mesh):
             half = l / 2 + 0.03
             z = b["lower"]
             _box(mesh.p(ASPHALT), o, a, n, -half, half, 0.0, C.LANE_W, z - 0.3, z + 0.05, tile=4.0)
-            _box(mesh.p(CONC_DARK), o, a, n, -half, half, C.LANE_W, C.LANE_W + 0.3, z - 0.3, z + 0.15)
+            kd = mesh.p(CONC_DARK)
+            # the kerbstone: street face up to 12 cm over the asphalt's 5, a 3 cm chamfer, the top, the back
+            k0, k1, kt, kc = C.LANE_W, C.LANE_W + 0.3, z + 0.15, 0.03
+            S, N = (-n[0], -n[1], 0.0), (n[0], n[1], 0.0)
+            _quad(kd, o, a, n, [(half, k0, z - 0.3), (-half, k0, z - 0.3), (-half, k0, kt - kc), (half, k0, kt - kc)], S, 2.0)
+            ch = (-n[0] * 0.7071, -n[1] * 0.7071, 0.7071)
+            _quad(kd, o, a, n, [(half, k0, kt - kc), (-half, k0, kt - kc), (-half, k0 + kc, kt), (half, k0 + kc, kt)], ch, 2.0)
+            _quad(kd, o, a, n, [(-half, k0 + kc, kt), (-half, k1, kt), (half, k1, kt), (half, k0 + kc, kt)], (0, 0, 1), 2.0)
+            _quad(kd, o, a, n, [(-half, k1, z - 0.3), (half, k1, z - 0.3), (half, k1, kt), (-half, k1, kt)], N, 2.0)
+            if k % 2 == 0 and l > 3.0:
+                # the gully: a dark frame flush in the asphalt against the kerb, its bars a hair over it (tops only:
+                # nothing of their 6 mm sides would show)
+                g0, g1 = C.LANE_W - 0.42, C.LANE_W - 0.02
+                _quad(kd, o, a, n, [(-0.36, g0, z + 0.054), (0.36, g0, z + 0.054), (0.36, g1, z + 0.054), (-0.36, g1, z + 0.054)],
+                      (0, 0, 1), 1.0)
+                for j in range(6):
+                    u = -0.28 + j * 0.56 / 5
+                    _quad(kd, o, a, n, [(u - 0.02, g0 + 0.04, z + 0.06), (u + 0.02, g0 + 0.04, z + 0.06),
+                                        (u + 0.02, g1 - 0.04, z + 0.06), (u - 0.02, g1 - 0.04, z + 0.06)], (0, 0, 1), 1.0)
+
+
+def lane_lamps(mesh):
+    """The street lamps of the lanes, a mesh of their own per chunk (City_Lamps_*): import_world.py gives these a
+    draw distance (LAMP_DRAW_M), so a view over the town draws only the near ones (the far ones' lenses still glow)."""
     for lp in C.lamps():
         b = next(x for x in C.wall_bays(int(lp["wall"][1]) - 1) if x["id"] == lp["bay"])
         if hasattr(mesh, "at"):
             mesh.at(b["mid"][1], b["wall"] + "L")
         o, a, n, l = _frame(b)
-        z = b["lower"]
-        pc = mesh.p(CONC)
-        s0 = C.LANE_W + 0.5
-        _box(pc, o, a, n, -0.11, 0.11, s0 - 0.11, s0 + 0.11, z, z + C.LAMP_H + 0.15)          # the pole
-        _box(pc, o, a, n, -0.05, 0.05, C.LANE_W - 0.9, s0, z + C.LAMP_H + 0.05, z + C.LAMP_H + 0.15)   # the arm
-        _box(mesh.p(DOOR), o, a, n, -0.22, 0.22, C.LANE_W - 1.0, C.LANE_W - 0.4, z + C.LAMP_H - 0.08, z + C.LAMP_H + 0.07)  # the head
+        _street_lamp(mesh, o, a, n, b["lower"])
 
 
 def seawall(mesh):
@@ -448,7 +573,7 @@ class _Chunker:
 
 def build_meshes():
     """The town's meshes for world_mesh.build(): (name, fill function)."""
-    return [("City_Walls", walls), ("City_Lanes", lanes), ("City_Seawall", seawall), ("City_Pier", pier)]
+    return [("City_Walls", walls), ("City_Lanes", lanes), ("City_Lamps", lane_lamps), ("City_Seawall", seawall), ("City_Pier", pier)]
 
 
 def build_chunked(mesh_cls):

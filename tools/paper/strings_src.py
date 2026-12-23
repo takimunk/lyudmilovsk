@@ -1285,7 +1285,7 @@ WEEKLY = [
      "あすは遊歩道で縁日、夜十時まで。日曜は九時まで。日没に電飾がともり、オルガン弾きは夕べのワルツに切りかえる。ゆっくりしたイ短調の曲だ。編集部のおすすめは、暗くなるまでいること。"),
     (4, "paper.wfair.fri.3",
      "На выходных — ярмарка на набережной, в субботу и воскресенье. Билет на аттракционы — 4 руб. в кассе, яблоки в карамели макают прямо при вас, у чайной палатки — длинный стол на всех. В ливень аттракционы стоят, чай горячий в любую погоду.",
-     "This weekend the fair is on the promenade, Saturday and Sunday. A ride ticket is 4 rub. at the booth, the candy apples are dipped while you watch, and by the tea tent there is a long table for everyone. In a downpour the rides stand still; the tea is hot in any weather.",
+     "This weekend the fair is on the promenade, Saturday and Sunday. A ride ticket is 4 roubles at the booth, the candy apples are dipped while you watch, and by the tea tent there is a long table for everyone. In a downpour the rides stand still; the tea is hot in any weather.",
      "今週末は土曜と日曜に遊歩道で縁日。乗り物の切符は売り場で4ルーブル、りんご飴は目の前で飴にくぐらせてくれる。お茶の屋台のそばには、みんなで座れる長いテーブル。どしゃ降りの間は乗り物は休みだが、お茶はどんな天気でも熱い。"),
     (5, "paper.wfair.sat.1",
      "Сегодня на набережной ярмарка: с десяти утра до десяти вечера, завтра — до девяти. Гирлянды зажигают на закате.",
@@ -1319,6 +1319,20 @@ WEEKLY = [
      "Тихий понедельник на набережной: ни гирлянд, ни шарманки, одни чайки. Жители соседних домов пишут, что вечерний вальс им теперь снится.",
      "A quiet Monday on the promenade: no garlands, no barrel organ, only gulls. People in the houses nearby write that they dream of the evening waltz now.",
      "静かな月曜の遊歩道。電飾もオルガンもなく、カモメだけ。近所の住人から、夕べのワルツが夢に出てくるとの便り。"),
+    # the sea railway's morning Yellow Arrow (docs/railway.md "The Yellow Arrow"): told on the quiet weekdays, so a new
+    # hero reads of it before he happens to see it (the first game day is a Tuesday)
+    (1, "paper.rail.arrow.tue",
+     "Морская железная дорога напоминает: каждое утро в 7:00 из тоннеля выходит фирменный поезд «Жёлтая стрела». На остановке «Пляж» он в 7:01 и стоит меньше минуты. Билет — 5 руб. в автомате на платформе.",
+     "The sea railway reminds readers: every morning at 7:00 the Yellow Arrow express comes out of the tunnel. It is at the Beach halt at 7:01 and stops there for less than a minute. A ticket is 5 roubles from the machine on the platform.",
+     "海の鉄道からのお知らせ：毎朝7時、特急「黄色い矢」号がトンネルから出てきます。「海辺」駅には7時1分、停車は一分足らず。切符はホームの券売機で5ルーブル。"),
+    (2, "paper.rail.arrow.wed",
+     "Читатель спрашивает, что за жёлтый поезд ходит по утрам вдоль моря. Отвечаем: это «Жёлтая стрела», рейс в семь утра от тоннеля. Кто хочет прокатиться, ставьте будильник пораньше: у «Пляжа» она в 7:01.",
+     "A reader asks about the yellow train that runs along the sea in the mornings. It is the Yellow Arrow, the seven o'clock run from the tunnel. If you want a ride, set the alarm a little earlier: it is at the Beach halt at 7:01.",
+     "読者から質問：朝、海ぞいを走る黄色い列車は何？　答え：朝7時にトンネルを出る特急「黄色い矢」号です。乗りたい方は目覚ましを少し早めに。「海辺」駅には7時1分に着きます。"),
+    (3, "paper.rail.arrow.thu",
+     "Ранним пташкам: «Жёлтая стрела» ходит каждый день, без выходных. 7:00 — тоннель, 7:01 — «Пляж», дальше — остров. Кондуктор просит не опаздывать: поезд ждёт сорок пять секунд, не больше.",
+     "For early birds: the Yellow Arrow runs every day, weekends included. 7:00 the tunnel, 7:01 the Beach halt, then the island. The conductor asks you not to be late: the train waits forty-five seconds and no more.",
+     "早起きさんへ：特急「黄色い矢」号は毎日運行、休みなし。7時トンネル、7時1分「海辺」、そのあと島へ。車掌さんからのお願い：列車が待つのは四十五秒だけ。遅れないで。"),
 ]
 
 # ---- circles-deeper: the circles' occasions of the month (docs/town_pursuits.md "The circles over the weeks";

@@ -1,4 +1,5 @@
 #include "Weather/LyudRainFog.h"
+#include "Weather/FogHue.h"
 #include "LyudMath.h"
 #include "LyudPlayer.h"
 
@@ -27,6 +28,7 @@
 #include "Sea/LyudSea.h"
 #include "Sky/LyudClouds.h"
 #include "Sky/LyudSky.h"
+#include "Sky/LyudSunset.h"
 #include "Transport/LyudCableway.h"
 #include "Transport/LyudTransport.h"
 #include "Weather/LyudWeather.h"
@@ -46,6 +48,20 @@ namespace
 		TEXT("0.25 at Low: a full pass in ~8 s instead of ~2 s at 30 fps). Only what moved over the camera's ground (a cabin, a train) ")
 		TEXT("is noticed later; new ground at the map's edges is traced as before."),
 		ECVF_Scalability);
+	TAutoConsoleVariable<float> CVarRainSheen(TEXT("lyud.Rain.Sheen"), 1.f,
+		TEXT("Scalability (Reflections): 1 the soaked ground's wet sheen (its roughness ~0.34 on the flat, under Lumen's 0.4 limit: ")
+		TEXT("Lumen traces reflections for most of the ground near the camera in a steady rain); 0 the soaked ground as before ")
+		TEXT("(roughness ~0.45, only the puddles and their rims traced). M_WetGround's Wet.w."),
+		ECVF_Scalability);
+	TAutoConsoleVariable<int32> CVarRoofTracesPerFrame(TEXT("lyud.Rain.RoofTracesPerFrame"), 256,
+		TEXT("Cells of a fresh roof map (a spawn, a teleport, a bench segment's start) traced a frame, each up to 4 downward traces of 180 m: ")
+		TEXT("the map's 4096 cells in 16 frames at 256 (~0.25 s at 60 fps, the rain and the wet ground hidden till it is whole, as before). ")
+		TEXT("0: 1024 as before (4 frames of 5-15 ms)."));
+	TAutoConsoleVariable<int32> CVarRoofRowFrames(TEXT("lyud.Rain.RoofRowFrames"), 4,
+		TEXT("Frames a new row or column of the roof map (64 cells, at its edge ~48 m off, each time the camera crosses a 1.5 m cell) is traced over, ")
+		TEXT("and those traces take the slow refresh's place in that frame, so a frame's trace count stays level. A backlog (flight) is still ")
+		TEXT("cleared within about as many frames. Cells not traced yet count as open sky, as they always did between the slide and the trace. ")
+		TEXT("1: the whole row in the next frame, on top of the refresh, as before."));
 
 	const TCHAR* DropMaterialPath = TEXT("/Game/Weather/M_RainDrops.M_RainDrops");
 	const TCHAR* SplashMaterialPath = TEXT("/Game/Weather/M_RainSplash.M_RainSplash");
@@ -464,16 +480,23 @@ void ALyudRainFx::UpdateRoofMap(const FVector& Camera)
 		bFilling = true;
 		bRoofUploaded = false;
 	}
-	int32 Budget = bFilling ? FMath::Min(N * N, 1024) : TracesPerFrame;
-	for (int32 K = 0; K < N * N && Budget > 0 && DirtyLeft > 0; ++K)
+	// (lyud.Rain.RoofTracesPerFrame: the fresh map's cells a frame; lyud.Rain.RoofRowFrames: a new edge row spread over frames,
+	// at least a 1/RowFrames share of what is left each frame, so a flight's backlog never grows)
+	const int32 FillCells = CVarRoofTracesPerFrame.GetValueOnGameThread();
+	const int32 RowFrames = FMath::Max(1, CVarRoofRowFrames.GetValueOnGameThread());
+	int32 Budget = bFilling ? FMath::Min(N * N, FillCells > 0 ? FillCells : 1024) : TracesPerFrame;
+	const int32 EdgeBudget = bFilling || RowFrames <= 1 ? Budget : FMath::Min(Budget, FMath::DivideAndRoundUp(FMath::Max(DirtyLeft, N), RowFrames));
+	int32 EdgeTraced = 0;
+	for (int32 K = 0; K < N * N && EdgeTraced < EdgeBudget && DirtyLeft > 0; ++K)
 	{
 		const int32 I = (Cursor + K) % (N * N);
 		if (Dirty[I])
 		{
 			TraceCell(I);
-			--Budget;
+			++EdgeTraced;
 		}
 	}
+	Budget -= EdgeTraced;
 	if (DirtyLeft <= 0)
 	{
 		bFilling = false;
@@ -485,7 +508,12 @@ void ALyudRainFx::UpdateRoofMap(const FVector& Camera)
 	const bool bWetShown = Smoothed[0] > 0.01f || Smoothed[2] > 0.01f || Drops->IsVisible() || Splashes->IsVisible() || WetDecal->IsVisible();
 	const int32 RefreshBase = bWetShown ? TracesPerFrame / 4 : FMath::Max(TracesPerFrame / 16, 1);
 	const float RefreshShare = FMath::Clamp(CVarRoofRefresh.GetValueOnGameThread(), 0.f, 1.f);
-	const int32 Refresh = RefreshShare > 0.f ? FMath::Max(1, FMath::RoundToInt(float(RefreshBase) * RefreshShare)) : 0;
+	int32 Refresh = RefreshShare > 0.f ? FMath::Max(1, FMath::RoundToInt(float(RefreshBase) * RefreshShare)) : 0;
+	if (RowFrames > 1 && !bFilling)
+	{
+		// a new row's traces stand in for the refresh's this frame (it goes on next frame)
+		Refresh = FMath::Max(0, Refresh - EdgeTraced);
+	}
 	for (int32 K = 0; K < FMath::Min(Budget, Refresh); ++K)
 	{
 		Cursor = (Cursor + 1) % (N * N);
@@ -557,6 +585,20 @@ float ALyudRainFx::SkyLuminance(const FLyudRainFogWeather& W) const
 	const float Through = Clouds ? 0.55f * Clouds->GetSkyLightThrough() : FMath::Lerp(0.55f, 0.22f, W.Cloud);
 	const float Diffuse = SunLux * Sin / PI * Through;
 	return Diffuse * Day + 0.006f;
+}
+
+FLinearColor ALyudRainFx::DuskHue(const FLyudRainFogWeather& W, float SnowAir) const
+{
+	const ALyudSky* S = Sky.Get();
+	const ULyudSunset* Sunset = ULyudSunset::Get(this);
+	if (!S || !Sunset || Sunset->GetLook().Weight <= 0.f || S->IsSpaceView())
+	{
+		return FLinearColor::White;
+	}
+	const FLyudSunsetLook& L = Sunset->GetLook();
+	const LyudFogHue::FRGB3 H = LyudFogHue::DuskHue({ L.LightTint.R, L.LightTint.G, L.LightTint.B },
+		{ L.CloudAmbientTint.R, L.CloudAmbientTint.G, L.CloudAmbientTint.B }, L.Weight, S->SunAltitude(), FMath::Max(W.Cloud, W.Fog), SnowAir);
+	return FLinearColor(H.R, H.G, H.B, 1.f);
 }
 
 void ALyudRainFx::UpdateMaterials(const FLyudRainFogWeather& W, const FVector& Camera, float DeltaSeconds)
@@ -632,7 +674,8 @@ void ALyudRainFx::UpdateMaterials(const FLyudRainFogWeather& W, const FVector& C
 	if (WetMID && WetDecal->IsVisible())
 	{
 		// puddles come after the ground is soaked; rings on them while it rains
-		WetMID->SetVectorParameterValue(WetName, FLinearColor(Wet * Outside, RainFogSmooth(0.45f, 0.95f, Wet) * Outside, FMath::Clamp(Rate / 8.f, 0.f, 1.f) * (1.f - 0.7f * Drizzle) * Outside, 0.f));
+		WetMID->SetVectorParameterValue(WetName, FLinearColor(Wet * Outside, RainFogSmooth(0.45f, 0.95f, Wet) * Outside, FMath::Clamp(Rate / 8.f, 0.f, 1.f) * (1.f - 0.7f * Drizzle) * Outside,
+			FMath::Clamp(CVarRainSheen.GetValueOnGameThread(), 0.f, 1.f)));
 		WetMID->SetVectorParameterValue(RoofPName, RoofP);
 	}
 	// the sea draws its own rings (M_LyudSea reads Rain from the collection)
@@ -714,11 +757,14 @@ void ALyudRainFx::UpdateFog(const FLyudRainFogWeather& W, float DeltaSeconds)
 	const float Dim = RainFogSmooth(0.6f, 0.05f, Light);
 	Tint = FMath::Lerp(Tint, FMath::Lerp(FLinearColor(0.8f, 0.86f, 0.95f), FLinearColor(0.62f, 0.73f, 0.94f), Dim), SnowAir);
 	const FLinearColor In = FMath::Lerp(FogBase.Inscatter, Tint * Light, A);
+	// at dawn and dusk the haze takes the hue of the light that lights it (FogHue.h; neutral outside the sunset's band),
+	// less the whiteout's share: a blizzard stays blue at dusk, a clear winter sunset still warms the haze
+	const FLinearColor InHued = In * DuskHue(W, SnowAir);
 	const FLinearColor& Was = C->FogInscatteringLuminance;
 	const float InTol = FMath::Max(FMath::Max3(In.R, In.G, In.B) * 1e-3f, 1e-6f);
-	if (!FMath::IsNearlyEqual(Was.R, In.R, InTol) || !FMath::IsNearlyEqual(Was.G, In.G, InTol) || !FMath::IsNearlyEqual(Was.B, In.B, InTol))
+	if (!FMath::IsNearlyEqual(Was.R, InHued.R, InTol) || !FMath::IsNearlyEqual(Was.G, InHued.G, InTol) || !FMath::IsNearlyEqual(Was.B, InHued.B, InTol))
 	{
-		C->SetFogInscatteringColor(In);
+		C->SetFogInscatteringColor(InHued);
 	}
 	// the haze lies over the star dome too (the horizon sinks into it); ALyudSky draws the star behind it
 }

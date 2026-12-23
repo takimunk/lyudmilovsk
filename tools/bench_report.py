@@ -63,26 +63,41 @@ def compare(paths, segment):
 
 
 def passes(path):
-    """Mean over the rounds of each pass's frame and GPU medians, per segment, and the change against the pass "base"."""
+    """Mean over the rounds of each pass's frame and GPU medians, per segment, and the change against the pass "base".
+    With a pass "lowall" (tools/bench_gfx.sh epicforest: every group at Low in the same process) each pass's saving is also
+    given as a share of the gap between base and lowall."""
     r = load(path)
     print(machine_line(r) + "\n")
     segs = ["all"] + list(r["presets"][0]["segments"].keys())
     for seg in segs:
         by = {}
         for p in r["presets"]:
-            s = p["overall"] if seg == "all" else p["segments"][seg]
-            by.setdefault((p["preset_name"], p["pass"]), []).append(s)
+            s = p["overall"] if seg == "all" else p["segments"].get(seg)
+            if s:
+                by.setdefault((p["preset_name"], p["pass"]), []).append((s, p.get("screen_percentage")))
+        if not by:
+            continue
         print("#### %s\n" % seg)
-        print("| pass | rounds: frame median ms | frame med | p95 | GPU med | vs base |\n|---|---|---|---|---|---|")
+        print("| pass | rounds: frame median ms | frame med | p95 | GPU med | screen % | vs base | ms | of gap |\n"
+              "|---|---|---|---|---|---|---|---|---|")
+
+        def mean(runs, key):
+            return sum(x[0][key]["median"] for x in runs) / len(runs)
+
         for (preset, name), runs in by.items():
-            fm = sum(x["frame_ms"]["median"] for x in runs) / len(runs)
-            p95 = sum(x["frame_ms"]["p95"] for x in runs) / len(runs)
-            gm = sum(x["gpu_ms"]["median"] for x in runs) / len(runs)
+            fm = mean(runs, "frame_ms")
+            p95 = sum(x[0]["frame_ms"]["p95"] for x in runs) / len(runs)
+            gm = mean(runs, "gpu_ms")
             base = by.get((preset, "base"))
-            bm = sum(x["frame_ms"]["median"] for x in base) / len(base) if base else None
+            low = by.get((preset, "lowall"))
+            bm = mean(base, "frame_ms") if base else None
+            lm = mean(low, "frame_ms") if low else None
             vs = "%+.0f%%" % (100.0 * (fm - bm) / bm) if bm and name != "base" else ""
-            print("| %s %s | %s | %.1f | %.1f | %.1f | %s |" % (preset, name, " / ".join("%.1f" % x["frame_ms"]["median"] for x in runs),
-                                                          fm, p95, gm, vs))
+            dms = "%+.1f" % (fm - bm) if bm and name != "base" else ""
+            gap = "%.0f%%" % (100.0 * (bm - fm) / (bm - lm)) if bm and lm and bm - lm > 1.0 and name not in ("base", "lowall") else ""
+            sp = "/".join(sorted({"%.0f" % x[1] for x in runs if x[1] is not None}))
+            print("| %s %s | %s | %.1f | %.1f | %.1f | %s | %s | %s | %s |" % (
+                preset, name, " / ".join("%.1f" % x[0]["frame_ms"]["median"] for x in runs), fm, p95, gm, sp, vs, dms, gap))
         print()
 
 

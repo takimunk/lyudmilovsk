@@ -26,6 +26,7 @@ import geom
 import furn_int3 as fu
 import interior_kit as kit
 import dress_kit as dk
+import _culturekit as ck
 
 INFO = {
     "name_ru": "Дом культуры и спорта", "name_en": "Culture Block",
@@ -316,7 +317,7 @@ def _furnish_hall(B, hx0, hx1, hy0, hy1):
     kit.wall_clock(B, 2.4, fy0, yaw=180, zc=3.6, r=0.3)
     kit.fire_extinguisher(B, -3.7, fy0, yaw=180)
     kit.plant(B, -3.0, 2.6, kind="palm", pot="CT_PlasterYellow", h=1.8)
-    kit.plant(B, 3.3, 2.1, kind="ficus", pot="CT_PlasterRed", h=1.6)
+    kit.plant(B, 3.6, 2.15, kind="ficus", pot="CT_PlasterRed", h=1.6)
     kit.rug(B, 0.0, 2.9, yaw=0, w=2.4, d=1.5, name="rug", seed=1)
     for k, nm in enumerate(("painting_sea_calm", "painting_dunes", "painting_lighthouse")):
         x = 4.5 + 1.15 * k
@@ -650,16 +651,16 @@ def _dress(B):
     months, felt boots under it in winter, a wet mat and umbrellas on rain days, a fan on the reception desk in July."""
     for nm, months, share in (("winter", (11, 12, 1, 2, 3), 0.85), ("autumn", (4, 9, 10), 0.55), ("summer", (5, 6, 7, 8), 0.35)):
         with B.dress("hooks_" + nm, months=months):
-            dk.wall_hooks(B, 1.95, 1.4, 0.0, 180.0, w=1.0, coats=share, season=nm, seed=4)
+            dk.wall_hooks(B, 2.4, 1.46, 0.0, 180.0, w=1.0, coats=share, season=nm, seed=4)
     with B.dress("door_winter", months=(12, 1, 2), weather_not=("rain",)):
-        dk.boots(B, 1.65, 1.62, 0.0, 180.0, kind="felt", seed=5)
-        dk.boots(B, 2.25, 1.62, 0.0, 190.0, kind="galoshes", seed=6)
+        dk.boots(B, 2.1, 1.66, 0.0, 180.0, kind="felt", seed=5)
+        dk.boots(B, 2.65, 1.66, 0.0, 190.0, kind="galoshes", seed=6)
     with B.dress("door_rain", weather=("rain", "wet")):
         dk.doormat_wet(B, 0.0, 1.72, 0.0, 0.0, w=1.2)
         dk.umbrella_open(B, -1.7, 3.9, 0.0, 30, seed=1)
         dk.umbrella_stand(B, 0.95, 1.6, 0.0, 0, n=2, seed=2)
     with B.dress("desk_fan", months=(6, 7, 8), weather=("warm",), open=True):
-        dk.desk_fan(B, 4.1, 4.85, 1.1, 270.0)
+        dk.desk_fan(B, 4.25, 4.7, 0.75, 270.0)
 
 
 def build(B):
@@ -761,7 +762,43 @@ def build(B):
         box(B.m, mat, a, b, hy0 - 0.2, hy0 + 0.05, z0, z1, faces="xXyZz" if z0 > 0 else "xXyZ")
     _furnish_hall(B, hx0, hx1, hy0, hy1)
     _dress(B)
+    _polish(B, hx0, hx1, hy0, hy1)
     # vertical colour strip on the brick between door and windows
     B.footprint = [(-19.0, 0.8), (19.0, 0.8), (19.0, 27.0), (-19.0, 27.0)]
     B.height = H1 + 2.4
     B.note("hall 38x12 m enterable; %d cave windows" % sum(1 for w in B.windows if w["kind"] == "public"))
+
+
+def _polish(B, hx0, hx1, hy0, hy1):
+    """Looks pass (2026-12-22): the sports hall stops being a white shed. A maple sports floor over the court and the gym
+    (the studio keeps its lino, a dark line between), a green oil-paint dado with a dark rail under the windows all round,
+    climbing ropes and rings over the landing mats, medicine balls by the wall bars, pennants of the club's teams over
+    the wall bars and over the door, the sports section's honour board high on the front wall, the photo circle's screen
+    and canvases leaning by the window in the art studio. No things, no spots, no lamps."""
+    d = B.detail
+    fx0, fx1, fy0, fy1 = hx0 + 0.4, hx1 - 0.4, hy0 + 0.4, hy1 - 0.4
+    # ---- floors: maple over the court and the gym (x < 7.6), a dark joint line toward the studio
+    ck.floor_rect(d, "CT_WoodLight", fx0, 7.6, fy0, fy1, 0.004)
+    ck.floor_rect(d, "CT_ConcreteDark", 7.6, 7.68, fy0, fy1, 0.004)
+    # ---- the dado: green paint to 0.85 m (the window sills are at 0.9), a dark rail on top, round all four walls
+    def dado(a, b, gaps=()):
+        ck.wainscot(d, a, b, 0.0, h=0.85, mat="CT_PlasterGreen", rail="CT_ConcreteDark", pitch=50.0, gaps=gaps,
+                    skirting="CT_ConcreteDark")
+    dado((fx0, fy0), (fx1, fy0), gaps=[(-fx0 - 1.25, -fx0 + 1.25)])        # front wall (the door at x 0)
+    dado((fx1, fy1), (fx0, fy1))                                            # back wall
+    dado((fx0, fy1), (fx0, fy0))                                            # west end
+    dado((fx1, fy0), (fx1, fy1))                                            # east end
+    # ---- gym: climbing ropes and rings from the saw-tooth soffit over the landing mats
+    def soffit(y):
+        return 6.0 + 0.6 * ((y - hy0) % 4.0)
+    for rx in (-1.25, -0.35):
+        ck.climbing_rope(B, rx, 11.05, soffit(11.05) - 0.02)
+    ck.gym_rings(B, 1.55, 11.1, soffit(11.1) - 0.02, ring_z=2.4)
+    ck.medicine_balls(B, -2.4, fy1 - 0.22, 0.0, 0.0)
+    # ---- pennants over the wall bars and over the door, the honour board high on the front wall
+    ck.pennant_row(B, 0.0, fy1, 0.0, 0.0, zt=5.3, n=6, seed=3)
+    ck.pennant_row(B, 0.0, fy0, 0.0, 180.0, zt=5.15, n=5, seed=1)
+    ck.honour_board(B, -14.5, fy0, 0.0, 180.0, w=2.2, h=1.0, zc=4.75, cols=6, rows=2, field="CT_PlasterBlue", seed=5)
+    # ---- art studio: the photo circle's screen between the table tennis and the cafe, canvases under the window
+    ck.exhibition_screen(B, 10.7, 7.25, 0.0, 0.0, w=1.3, mat="CT_PlasterYellow", seed=6)
+    ck.canvases(B, 13.7, fy0 + 0.22, 0.0, 180.0, n=4, seed=2)

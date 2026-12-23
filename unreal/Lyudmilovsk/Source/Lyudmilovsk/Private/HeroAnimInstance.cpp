@@ -4,6 +4,8 @@
 #include "Animation/AnimSequence.h"
 #include "Animation/AttributesRuntime.h"
 #include "BonePose.h"
+#include "GameFramework/Actor.h"
+#include "LyudMotion.h"
 
 namespace
 {
@@ -53,6 +55,26 @@ namespace
 		const int32 M = Bones.GetPoseBoneIndexForBoneName(Name);
 		return M == INDEX_NONE ? FCompactPoseBoneIndex(INDEX_NONE) : Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(M));
 	}
+
+	/** Turns bone B about its own joint by Deg about a component-space Axis (the residents' Turn in LyudBodyAnim, on the
+	 *  local pose: its children go with it). */
+	void HeroFeelTurn(FCompactPose& Pose, FCompactPoseBoneIndex B, const FVector& Axis, float Deg)
+	{
+		if (!B.IsValid() || FMath::Abs(Deg) < 1e-3f)
+		{
+			return;
+		}
+		FQuat Parent = FQuat::Identity;
+		for (FCompactPoseBoneIndex Up = Pose.GetParentBoneIndex(B); Up.IsValid(); Up = Pose.GetParentBoneIndex(Up))
+		{
+			Parent = Pose[Up].GetRotation() * Parent;
+		}
+		const FQuat Q(Axis, FMath::DegreesToRadians(Deg));
+		Pose[B].SetRotation((Parent.Inverse() * Q * Parent * Pose[B].GetRotation()).GetNormalized());
+	}
+
+	/** Seconds a swap of one held thing for another takes: down toward the pocket and back up (FHeroBodyFeel::SwitchAge). */
+	constexpr float HeroSwapDipSeconds = 0.6f;
 }
 
 void FHeroAnimProxy::CacheBoneIndices(const FBoneContainer& Bones)
@@ -72,6 +94,97 @@ void FHeroAnimProxy::CacheBoneIndices(const FBoneContainer& Bones)
 	BoneIdx[HB_UpperL + 1] = HeroFindBone(Bones, TEXT("upperarm_r")).GetInt();
 	BoneIdx[HB_HandL] = HeroFindBone(Bones, TEXT("hand_l")).GetInt();
 	BoneIdx[HB_HandL + 1] = HeroFindBone(Bones, TEXT("hand_r")).GetInt();
+	BoneIdx[HB_ClavL] = HeroFindBone(Bones, TEXT("clavicle_l")).GetInt();
+	BoneIdx[HB_ClavL + 1] = HeroFindBone(Bones, TEXT("clavicle_r")).GetInt();
+}
+
+void FHeroAnimProxy::ShapeReach(float Dt)
+{
+	// the step's phase: one stride (two steps) per cycle, the walk's and the jog's strides blended as the gaits are, so the
+	// held hand dips with the feet and does not jump when the walk turns into a jog
+	const float Run = FMath::Clamp((State.Speed - WalkClipSpeed) / FMath::Max(JogClipSpeed - WalkClipSpeed, 1.f), 0.f, 1.f);
+	const float WalkLen = WalkStride.Num() > 0 ? WalkStride[0] : 140.f;
+	const float JogLen = JogStride.Num() > 0 ? JogStride[0] : WalkLen;
+	StepPhase = FMath::Fmod(StepPhase + State.Speed * Dt / FMath::Max(FMath::Lerp(WalkLen, JogLen, Run), 30.f), 1.f);
+	const float OnFeet = (1.f - FMath::Clamp(State.Swim, 0.f, 1.f)) * (1.f - FMath::Clamp(State.Sit, 0.f, 1.f));
+	const float Walking = FMath::Clamp(State.Speed / 160.f, 0.f, 1.f) * OnFeet;
+	HoldWalk = LyudMotion::Damp(HoldWalk, Walking, HoldWalkVel, 0.3f, Dt);
+
+	// only the hand's own blends and holds: a reach (Take, Drink: PostureWeight 1) places the item itself
+	if (!Reach.IsActive() || Reach.PostureWeight > 0.5f)
+	{
+		return;
+	}
+	const float W = FMath::Clamp(Reach.Weight, 0.f, 1.f);
+	FVector Off = FVector::ZeroVector;
+	if (W < 0.999f)
+	{
+		// coming up out of the pocket or going back down into it: a short arc out to the side and forward, round the
+		// overshirt, not a straight line through it. ApplyArm blends from the animation's palm by E = SmoothStep(W): an
+		// offset of 4 (1 - E) A on the target is a bump of 4 E (1 - E) A on the way, A at the middle, nothing at either end
+		// (the mesh faces +Y; the right hand's outside is -X)
+		const float E = FMath::SmoothStep(0.f, 1.f, W);
+		Off += FVector(-6.f, 5.f, -2.f) * (4.f * (1.f - E));
+	}
+	if (Feel.bOrdinaryHold)
+	{
+		const float M = FMath::Clamp(Feel.Motion, 0.f, 1.f);
+		// walking the held hand comes down a little and swings with the steps: down at each step, a little side to side
+		// over the stride; standing it rises and falls with the breath
+		const float Ph = StepPhase * 2.f * PI;
+		const float Walk01 = HoldWalk * M;
+		Off += FVector(0.8f * FMath::Sin(Ph), 0.f, -2.5f - 1.2f * (0.5f - 0.5f * FMath::Cos(2.f * Ph))) * Walk01;
+		Off.Z += 0.45f * (Feel.Breath - 0.5f) * Feel.BreathDepth * M * (1.f - Walk01);
+		if (Feel.SwitchAge < HeroSwapDipSeconds)
+		{
+			// one held thing for another: down toward the pocket and back up again, not straight across
+			const float D = FMath::Sin(PI * FMath::Clamp(Feel.SwitchAge / HeroSwapDipSeconds, 0.f, 1.f));
+			Off += FVector(-4.f, -6.f, -22.f) * D;
+		}
+	}
+	if (Off.IsNearlyZero(0.01f))
+	{
+		return;
+	}
+	Reach.Palm += Off;
+	if (Reach.bHasShape && !Reach.Shape.IsEmpty())
+	{
+		// what the fingers close on goes with the palm (an inline array: nothing allocated)
+		Reach.Shape = Reach.Shape.Transformed(FTransform(Off));
+	}
+}
+
+void FHeroAnimProxy::ApplyBodyFeel(FCompactPose& Pose)
+{
+	const float M = FMath::Clamp(Feel.Motion, 0.f, 1.f);
+	const float Water = 1.f - FMath::Clamp(State.Swim, 0.f, 1.f);
+	// the shoulders rise with the breath in (as the residents' do, LyudBodyAnim), and pull up and tremble when he is cold:
+	// the clavicles only, so the head and the eyes (the camera) keep still. Left about +Y by minus, right by plus: up.
+	const float Breathe = 1.6f * (Feel.Breath - 0.5f) * Feel.BreathDepth * M;
+	const float Shiver = FMath::Clamp(Feel.Shiver, 0.f, 1.f) * Water;
+	const float Tremble = Shiver * M * (0.7f * FMath::Sin(ShiverClock * 2.f * PI * 9.3f) + 0.45f * FMath::Sin(ShiverClock * 2.f * PI * 13.7f + 1.3f));
+	const float Hunch = 4.f * Shiver;
+	const float Up = (Breathe + Hunch) * Water;
+	HeroFeelTurn(Pose, Bone(HB_ClavL), FVector::YAxisVector, -(Up + Tremble));
+	HeroFeelTurn(Pose, Bone(HB_ClavL + 1), FVector::YAxisVector, Up + Tremble * 0.9f);
+
+	// a free arm hangs behind a quick turn and catches up (ArmLag: + turning right). Turning right the left side (+X) goes
+	// forward, so the left hand trails back (-Y) and the right one forward: about +X a hanging arm swings to +Y
+	const bool bArmsTaken = Bike.Weight > 1e-3f || Ladder.Weight > 1e-3f || Table.Weight > 1e-3f || Seat.Weight > 1e-3f;
+	const float Free = Water * (1.f - FMath::Clamp(State.Sit, 0.f, 1.f));
+	if (bArmsTaken || Free < 1e-3f || FMath::Abs(ArmLag) < 0.02f)
+	{
+		return;
+	}
+	const float Lag = ArmLag * Free;
+	if (Reach.LeftWeight < 1e-3f && Reach.LeftFist < 1e-3f)
+	{
+		HeroFeelTurn(Pose, Bone(HB_UpperL), FVector::XAxisVector, -Lag);
+	}
+	if (!Reach.IsActive())
+	{
+		HeroFeelTurn(Pose, Bone(HB_UpperL + 1), FVector::XAxisVector, Lag);
+	}
 }
 
 void FHeroAnimProxy::KeepHandsOutsideClothes(FCompactPose& Pose)
@@ -213,6 +326,23 @@ void FHeroAnimProxy::PreUpdate(UAnimInstance* InAnimInstance, float DeltaSeconds
 	Ladder = Hero->Ladder;
 	Table = Hero->Table;
 	Seat = Hero->Seat;
+	Feel = Hero->Feel;
+
+	// the body's own motion (game thread, nothing allocated): the arms' lag behind a turn of the body, the shiver's clock,
+	// the step's phase and the hold's shape
+	const float Dt = FMath::Clamp(DeltaSeconds, 0.f, 0.1f);
+	const float M = FMath::Clamp(Feel.Motion, 0.f, 1.f);
+	if (const AActor* Body = InAnimInstance->GetOwningActor())
+	{
+		const float Yaw = (float)Body->GetActorRotation().Yaw;
+		const float Rate = bHasBodyYaw && Dt > 1e-4f ? FMath::FindDeltaAngleDegrees(LastBodyYaw, Yaw) / Dt : 0.f;
+		LastBodyYaw = Yaw;
+		bHasBodyYaw = true;
+		// a quick turn of ~330 deg/s leaves the hands ~6 degrees behind; they catch up without a bounce
+		ArmLag = LyudMotion::Damp(ArmLag, FMath::Clamp(Rate * 0.018f, -6.f, 6.f) * M, ArmLagVel, 0.16f, Dt);
+	}
+	ShiverClock = Feel.Shiver > 1e-3f ? FMath::Fmod(ShiverClock + Dt, 100.f) : 0.f;
+	ShapeReach(Dt);
 }
 
 bool FHeroAnimProxy::Evaluate(FPoseContext& Output)
@@ -367,6 +497,8 @@ bool FHeroAnimProxy::Evaluate(FPoseContext& Output)
 		Output.Pose[B].SetRotation(NewLocal);
 		ParentCS = ParentCS * NewLocal;
 	}
+	// the shoulders' breath and shiver, the free arms' lag (before the arms are sent anywhere: the reach's IK starts from them)
+	ApplyBodyFeel(Output.Pose);
 	if (Reach.IsActive())
 	{
 		HandReach::ApplyArm(Output.Pose, Reach, AnimPalm);

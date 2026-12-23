@@ -50,6 +50,18 @@ static TAutoConsoleVariable<int32> CVarAnimalsAnyMap(TEXT("lyud.Animals.AnyMap")
 	TEXT("1: allow the animal life in any game map, empty until lyud.Animals.SpawnNear; 2: the town's whole population in any map."));
 static TAutoConsoleVariable<int32> CVarAnimalsBodies(TEXT("lyud.Animals.Bodies"), 20,
 	TEXT("Most cats and dogs drawn as furred bodies (AAnimalActor) at once, the nearest first (graphics levels: View distance)."), ECVF_Scalability);
+// a body handed back waits hidden for the next animal of its breed; there was no end to them: every breed ever met kept
+// the most bodies it ever had in view at once, and with them its mesh, clips and coats (the breed's prefetch is let go
+// after lyud.Prefetch.ForgetFolderMinutes, but a spare body held it on) - docs/perfhunt/memory_bodies_1222.md
+static TAutoConsoleVariable<int32> CVarAnimalsSpareBodies(TEXT("lyud.Animals.SpareBodies"), 6,
+	TEXT("Hidden cat and dog bodies kept for reuse at most; past it the longest kept is destroyed (one a frame). Negative: no limit (old)."), ECVF_Default);
+static TAutoConsoleVariable<float> CVarAnimalsSpareSeconds(TEXT("lyud.Animals.SpareSeconds"), 120.f,
+	TEXT("A hidden cat or dog body not handed out again in this many seconds is destroyed (its breed's mesh and coats freed once no body ")
+	TEXT("uses them; a new one loads in the background). 0: kept (only lyud.Animals.SpareBodies)."), ECVF_Default);
+static TAutoConsoleVariable<int32> CVarAnimalsNewBodiesPerFrame(TEXT("lyud.Animals.NewBodiesPerFrame"), 2,
+	TEXT("At most this many new cat and dog bodies (AAnimalActor spawned) in one frame, the nearest first; the others wait a frame or\n")
+	TEXT("two undrawn, as one whose breed is still loading does (a teleport or a colony coming into reach made up to lyud.Animals.Bodies\n")
+	TEXT("in one frame). A spare body handed out again is not counted. 0 = no limit (as before)."), ECVF_Default);
 static TAutoConsoleVariable<float> CVarAnimalsDrawCat(TEXT("lyud.Animals.DrawDistance"), 110.f,
 	TEXT("Cats are drawn within this many metres of the camera (dogs within 1.6 times it; graphics levels: View distance)."), ECVF_Scalability);
 static TAutoConsoleVariable<int32> CVarAnimalsIgnorePlayer(TEXT("lyud.Animals.IgnorePlayer"), 0,
@@ -1213,7 +1225,14 @@ void AAnimalLifeRenderer::Draw(const LyudAnimals::FWorld& World, const FVector& 
 	}
 	DrawFrame++;
 	const float Dt = GetWorld()->GetDeltaSeconds();
+	const int32 NewCap = CVarAnimalsNewBodiesPerFrame.GetValueOnGameThread();
+	int32 NewMade = 0;
 	// Want is at most lyud.Animals.Bodies long (20): a look along it, not a set built every frame
+	const double Now = GetWorld()->GetRealTimeSeconds();
+	if (SpareSince.Num() != Spare.Num())
+	{
+		SpareSince.Init(Now, Spare.Num());
+	}
 	for (auto It = Bodies.CreateIterator(); It; ++It)
 	{
 		const int32 BodyId = It->Key;
@@ -1224,8 +1243,22 @@ void AAnimalLifeRenderer::Draw(const LyudAnimals::FWorld& World, const FVector& 
 				It->Value->SetActorHiddenInGame(true);
 				It->Value->SetActorTickEnabled(false);
 				Spare.Add(It->Value);
+				SpareSince.Add(Now);
 			}
 			It.RemoveCurrent();
+		}
+	}
+	// the longest kept spare goes past the cap or once kept a while (one a frame: no frame destroys a colony's worth)
+	const int32 SpareCap = CVarAnimalsSpareBodies.GetValueOnGameThread();
+	const float SpareSeconds = CVarAnimalsSpareSeconds.GetValueOnGameThread();
+	if (Spare.Num() > 0 && ((SpareCap >= 0 && Spare.Num() > SpareCap) || (SpareSeconds > 0.f && Now - SpareSince[0] > SpareSeconds)))
+	{
+		AAnimalActor* Old = Spare[0];
+		Spare.RemoveAt(0);
+		SpareSince.RemoveAt(0);
+		if (IsValid(Old))
+		{
+			Old->Destroy();
 		}
 	}
 	for (const auto& W : Want)
@@ -1259,6 +1292,7 @@ void AAnimalLifeRenderer::Draw(const LyudAnimals::FWorld& World, const FVector& 
 			{
 				Body = Spare[Pick];
 				Spare.RemoveAt(Pick);
+				SpareSince.RemoveAt(Pick);
 			}
 			const FTransform At(FRotator(0.f, FMath::RadiansToDegrees(A.Yaw), 0.f), LyudSimUnits::ToUE(World.RenderPos(A)));
 			if (!Body)
@@ -1269,6 +1303,12 @@ void AAnimalLifeRenderer::Draw(const LyudAnimals::FWorld& World, const FVector& 
 				{
 					continue;
 				}
+				// a spawn is a skeletal mesh, its anim instance, the collar, the eyes and the coat's materials: a few a frame
+				if (NewCap > 0 && NewMade >= NewCap)
+				{
+					continue;
+				}
+				++NewMade;
 				Body = GetWorld()->SpawnActorDeferred<AAnimalActor>(AAnimalActor::StaticClass(), At, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 				if (!Body)
 				{

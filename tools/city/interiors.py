@@ -70,6 +70,12 @@ SELLING = ("seller", "cashier", "barista", "waiter", "bartender", "bookseller", 
 SERVICE = ("cleaner", "janitor", "guard")
 DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 PUBLIC_KINDS_SKIP = ("residential", "square", "park", "pool")
+# places that are walked outdoors first (the pier and its lighthouse tower: the deck is the place, the tower a room on it):
+# their teleport is OUTSIDE_TP_M metres out in front of the street door, facing it, not inside it
+OUTSIDE_TP_KINDS = ("pier",)
+OUTSIDE_TP_M = 2.5
+# kinds out at sea with no street door (the cruise's motor ship, the Far Light's rock): their teleport stands aboard
+AFLOAT_KINDS = ("ship",)
 QUEST_EVENTS = ("do", "win", "visit", "get", "use", "have", "wear", "reach", "talk", "bird", "walk", "leave_computer", "ask",
                "round_start", "round_done", "photo")  # round_*: the bicycle rounds (ULyudRounds, docs/rounds.md); photo: the film camera
 # (photo <map place | maru | resident key>: a sharp developed frame taken there, or of the dog, or of that resident)
@@ -132,7 +138,11 @@ def flag_ok(v):
 WEATHER = ("rain", "snow", "fog", "cold", "warm", "clear", "wet", "dry")
 # the content sections a content file may have
 SECTIONS = ("acts", "shops", "rules", "defaults", "defaults_by_plot_kind", "quests", "collections", "closed_by", "regulars",
-            "texts", "topics", "topic_sets", "tones", "tone_by", "sound_alias", "stays", "tournaments", "rewards", "dev_points", "places", "piece_names")
+            "texts", "topics", "topic_sets", "tones", "tone_by", "sound_alias", "stays", "tournaments", "rewards", "dev_points", "places", "piece_names",
+            "after")
+# "after": {"<quest id>": [{"act": "<act id>" | "topic": "<topic id>", "k": "<line key>", "once": true?}]}: what the town
+# remembers of a finished quest (docs/city_interiors.md "After a quest"): each line is put at the end of that act's (or staff
+# topic's) lines with the condition "quest": "<quest id>.done", so a thing of the quest's place shows it once the quest is done
 # what a complete collection gives (docs/city_interiors.md "A complete set pays"): a reward's fields
 REWARD_FIELDS = ("name", "note", "pay", "item", "count", "item_from", "like", "free", "days")
 # the staff talk (docs/city_interiors.md "Staff talk"): a topic's fields besides its line conditions (when it is offered)
@@ -141,7 +151,7 @@ OPEN_SCREENS += ("barber", "clothes", "fitting")
 TOPIC_FIELDS = ("id", "k", "lines", "once", "gives", "everywhere")
 MAX_TOPICS = 8
 # room tones (docs/city_interiors.md "Room tones")
-TONE_FIELDS = ("loop", "volume", "shots", "every", "shot_volume", "closed", "weather", "windows", "floor", "about")
+TONE_FIELDS = ("loop", "volume", "shots", "every", "shot_volume", "closed", "weather", "night", "night_hours", "windows", "floor", "about")
 # what the hero's steps sound on in a room of the tone (ULyudSoundscapeSubsystem::SetIndoorFloor; no floor: linoleum)
 TONE_FLOORS = ("wood", "tile", "lino", "carpet")
 # the reading view (docs/city_interiors.md "The reading page"): what a text is, how long a page takes, the kinds a reading act is for
@@ -232,6 +242,30 @@ def world_yaw(plot_yaw, local_yaw):
     """Kit yaw (0 = toward the street, -y; 90 = +x) -> Unreal degrees, in (-180, 180]."""
     w = (plot_yaw - local_yaw) % 360.0
     return round(w - 360.0 if w > 180.0 else w, 1)
+
+
+PART_MOTIONS = ("swing", "tilt", "slide")
+
+
+def part_record(pl, q):
+    """A moving part of a thing (blender/city/moving_parts.py, the export's "parts") in Unreal terms: its mesh type
+    (/Game/City/Parts/SM_CityPart_<type>), the pivot (cm), the mesh's yaw (Unreal degrees: the building's yaw - 90 less
+    the kit yaw; the glTF import turns Blender y into Unreal -Y), the motion in the part's own frame (swing: degrees about
+    its Z, tilt: about its X, both of Unreal's sense; slide: cm along its +Y, the piece's front) and where the hand takes it
+    (cm). ULyudCityParts reads it."""
+    w = local_to_world(pl["front"], pl["yaw"], q["pos"])
+    y = (pl["yaw"] - 90.0 - q["yaw"]) % 360.0
+    out = {"type": q["type"], "ue": [round(v * 100, 1) for v in w], "yaw": round(y - 360.0 if y > 180.0 else y, 2)}
+    motions = [k for k in PART_MOTIONS if k in q]
+    if len(motions) != 1:
+        err("%s/%s: part %s needs one of swing, tilt, slide" % (pl["id"], q.get("thing"), q.get("id")))
+        return out
+    k = motions[0]
+    out[k] = round(q[k] * 100, 1) if k == "slide" else round(-q[k], 2)
+    if "grip" in q:
+        g = local_to_world(pl["front"], pl["yaw"], q["grip"])
+        out["grip"] = [round(v * 100, 1) for v in g]
+    return out
 
 
 def step(p, yaw, d):
@@ -362,7 +396,7 @@ def load_strings():
 
 CONTENT_EXTRA = {"places": {}, "collections": {}, "closed_by": {}, "quests": [], "regulars": {}, "texts": {}, "topics": {}, "topic_sets": {},
                  "tones": {}, "tone_by": {}, "sound_alias": {}, "stays": {}, "tournaments": {}, "rewards": {},
-                 "dev_points": {}, "piece_names": {}}
+                 "dev_points": {}, "piece_names": {}, "after": {}}
 
 
 def content_files():
@@ -406,6 +440,7 @@ def load_content():
                               ("sound_alias", CONTENT_EXTRA["sound_alias"]), ("stays", CONTENT_EXTRA["stays"]),
                               ("tournaments", CONTENT_EXTRA["tournaments"]), ("rewards", CONTENT_EXTRA["rewards"]),
                               ("dev_points", CONTENT_EXTRA["dev_points"]), ("piece_names", CONTENT_EXTRA["piece_names"]),
+                              ("after", CONTENT_EXTRA["after"]),
                               ("places", CONTENT_EXTRA["places"])):
             for k, v in (data.get(section) or {}).items():
                 if k.startswith("_doc"):
@@ -1321,6 +1356,86 @@ def build_topics(acts, strings):
             topics_of(ts, "topic set " + sid, strings)
 
 
+AFTER_FIELDS = ("act", "topic", "k", "once", "hide", "show")
+
+
+def apply_after(acts, strings):
+    """The "after" section: a line for a finished quest at the end of an act's or a staff topic's lines, shown while
+    "quest": "<quest>.done" holds (the quest itself is checked with the other quest conditions, QUEST_USED). Only an act that
+    shows its lines: not a game, a procedure, a reading view, a screen or another system's screen."""
+    for qid in sorted(CONTENT_EXTRA["after"]):
+        entries = CONTENT_EXTRA["after"][qid]
+        for e in entries if isinstance(entries, list) else [entries]:
+            where = "after %s" % qid
+            if not isinstance(e, dict) or not isinstance(e.get("k", ""), str) or bool(e.get("act")) == bool(e.get("topic")):
+                err("%s: an entry is {\"act\" or \"topic\": id, \"k\": line key, \"once\": true?}" % where)
+                continue
+            for k in e:
+                if k not in AFTER_FIELDS:
+                    err("%s: unknown field %s (%s)" % (where, k, ", ".join(AFTER_FIELDS)))
+            if e.get("k") and not has_string(e["k"], strings):
+                err("%s: line string %s is missing" % (where, e["k"]))
+            line = {"k": e.get("k", ""), "quest": qid + ".done"}
+            if e.get("once"):
+                line["once"] = True
+            QUEST_USED.append((where, line["quest"]))
+            if any(e.get(f) and (not e.get("act") or not isinstance(e[f], list)) for f in ("hide", "show")):
+                err("%s: hide and show are lists of the act's line keys (an act's entry only)" % where)
+                continue
+            if not e.get("k") and not e.get("show") and not e.get("hide"):
+                err("%s: an entry needs its own line (k), or lines of the act to show or hide" % where)
+                continue
+            if e.get("act"):
+                a = acts.get(e["act"])
+                if a is None:
+                    err("%s: no act %s" % (where, e["act"]))
+                    continue
+                if a.get("game") or a.get("proc") or a.get("read") or a.get("open") or a.get("screen"):
+                    err("%s: act %s does not show its lines (a game, procedure, reading view or screen)" % (where, e["act"]))
+                    continue
+                if e.get("k") and any(line_key(l) == e["k"] for l in a["lines"]):
+                    err("%s: act %s already has the line %s" % (where, e["act"], e["k"]))
+                    continue
+                # "hide": the act's lines that the quest made untrue (the clock that stood still, the empty saucer): shown
+                # only while the quest is not done
+                # "show": the act's lines of a running story that the quest's deed settles (the sandal back with its owner, the
+                # second fish in the tank): shown once the quest is done instead of on a day of the calendar ("after"/"before"
+                # are dropped), so the town answers what the hero did, not the date
+                for sk in e.get("show") or []:
+                    at = [i for i, l in enumerate(a["lines"]) if line_key(l) == sk]
+                    if not at:
+                        err("%s: act %s has no line %s to show" % (where, e["act"], sk))
+                    for i in at:
+                        l = a["lines"][i]
+                        if isinstance(l, dict) and "quest" in l:
+                            err("%s: line %s of act %s already has a quest condition" % (where, sk, e["act"]))
+                            continue
+                        c = {k: v for k, v in (l.items() if isinstance(l, dict) else []) if k not in ("k", "after", "before")}
+                        a["lines"][i] = dict({"k": sk}, **c, quest=qid + ".done")
+                for hk in e.get("hide") or []:
+                    at = [i for i, l in enumerate(a["lines"]) if line_key(l) == hk]
+                    if not at:
+                        err("%s: act %s has no line %s to hide" % (where, e["act"], hk))
+                    for i in at:
+                        l = a["lines"][i]
+                        if isinstance(l, dict) and "quest" in l:
+                            err("%s: line %s of act %s already has a quest condition" % (where, hk, e["act"]))
+                            continue
+                        a["lines"][i] = dict({"k": hk}, **{k: v for k, v in (l.items() if isinstance(l, dict) else []) if k != "k"},
+                                             quest="!" + qid + ".done")
+                if e.get("k"):
+                    a["lines"].append(line)
+            else:
+                t = TOPICS.get(e["topic"])
+                if t is None:
+                    err("%s: no staff topic %s" % (where, e["topic"]))
+                    continue
+                if not e.get("k"):
+                    err("%s: a topic's entry needs its line (k)" % where)
+                    continue
+                t["lines"].append(line)
+
+
 # ------------------------------------------------------------------ sounds and room tones
 
 def sound_registry():
@@ -1447,6 +1562,20 @@ def build_tones(plan_places, reg):
             if t["closed"] not in src:
                 err("%s: closed tone %s is not a tone" % (where, t["closed"]))
             rec["closed"] = t["closed"]
+        # the room at night (docs/audits/sound_places_1222.md): "night": tone id plays instead between "night_hours"
+        # [from, to] (default 23 .. 7): a neighbour's radio off, the house asleep
+        if t.get("night"):
+            if t["night"] not in src or t["night"] == tid:
+                err("%s: night tone %s is not another tone" % (where, t["night"]))
+            else:
+                rec["night"] = t["night"]
+                hours = t.get("night_hours", [23, 7])
+                if not (isinstance(hours, list) and len(hours) == 2 and all(isinstance(x, (int, float)) and 0 <= x <= 24 for x in hours)):
+                    err("%s: night_hours is [from, to] hours 0..24" % where)
+                    hours = [23, 7]
+                rec["night_hours"] = [float(hours[0]), float(hours[1])]
+        elif "night_hours" in t:
+            err("%s: night_hours without a night tone" % where)
         # the room in a weather (docs/indoor_weather.md): {"rain": tone id, ...} plays instead while open and so
         wx = t.get("weather") or {}
         if not isinstance(wx, dict):
@@ -1875,6 +2004,9 @@ def build_things(plan, rules, defaults, by_plot_kind, acts, strings=None, closed
             rec = {"id": tid, "plot": pl["id"], "kind": kind, "ue": [round(w[0] * 100, 1), round(w[1] * 100, 1), round(w[2] * 100, 1)],
                    "yaw": world_yaw(pl["yaw"], t["yaw"]), "props": {k: props[k] for k in sorted(props)}, "act": act,
                    "hours": list(hours), "days": days}
+            parts = [part_record(pl, q) for q in ex.get("parts") or [] if q.get("thing") == t["id"]]
+            if parts:
+                rec["parts"] = parts
             if auto:
                 rec["auto"] = 1
             if extra.get("collect"):
@@ -2395,6 +2527,65 @@ def thing_floor(t, floors):
     return min(near, key=lambda z: (abs(z - base), z)) if near else base
 
 
+# a teleport this high (m) over its building's ground stands on an upper storey: off its floor is a fall
+UPPER_TP_M = 1.5
+
+
+def dist_poly_edge(pt, poly):
+    """The distance to the outline (m), inside or out."""
+    best = 1e9
+    for i in range(len(poly)):
+        ax, ay = poly[i]
+        bx, by = poly[(i + 1) % len(poly)]
+        dx, dy = bx - ax, by - ay
+        k = max(0.0, min(1.0, ((pt[0] - ax) * dx + (pt[1] - ay) * dy) / ((dx * dx + dy * dy) or 1e-9)))
+        best = min(best, math.hypot(pt[0] - ax - k * dx, pt[1] - ay - k * dy))
+    return best
+
+
+def floor_marks(pls, things):
+    """Per plot: (x m, y m, floor cm) of every thing (where a storey's floor reaches), and its footprint in world metres."""
+    floors_of = {pl["id"]: spot_floors(pl) for pl in pls}
+    marks = collections.defaultdict(list)
+    for t in things:
+        marks[t["plot"]].append((t["ue"][0] / 100.0, t["ue"][1] / 100.0, thing_floor(t, floors_of.get(t["plot"], []))))
+    feet = {pl["id"]: [local_to_world(pl["front"], pl["yaw"], [p[0], p[1], 0.0])[:2] for p in (pl["export"] or {}).get("footprint") or []]
+            for pl in pls}
+    return marks, feet
+
+
+def stand_point(t, floor, d, pl, marks, feet):
+    """Where the hero stands to use thing t on an upper storey: d m in front of it (the caller's own spot) unless that is off
+    the storey's floor - outside the building's footprint, or farther out from the middle of the storey's things than the
+    farthest of them (a gallery bench facing the sea: 0.8 m in front was over the pier tower's rail; the lifeguard's
+    deck ring: in front of the cabin in mid-air) - then half as far, behind it, or toward the middle. [x, y, z m] and the
+    yaw facing the thing, or None: the caller's spot stands."""
+    if pl is None or floor / 100.0 - pl["front"][2] < UPPER_TP_M:
+        return None
+    x, y = t["ue"][0] / 100.0, t["ue"][1] / 100.0
+    fp = feet.get(pl["id"]) or []
+    same = [(mx, my) for mx, my, mf in marks.get(pl["id"], []) if abs(mf - floor) <= 100.0]
+    mid = reach = None
+    if len(same) >= 3:
+        mid = (sum(p[0] for p in same) / len(same), sum(p[1] for p in same) / len(same))
+        reach = max(math.dist(mid, p) for p in same)
+
+    def on_floor(p):
+        return (not fp or (inside_poly(p, fp) and dist_poly_edge(p, fp) >= 0.3)) and (mid is None or math.dist(mid, p) <= reach)
+
+    base = [x, y, floor / 100.0]
+    if on_floor(step(base, t["yaw"], d)[:2]):
+        return None
+    tries = [step(base, t["yaw"], d / 2.0) if d / 2.0 >= 0.5 else None, step(base, t["yaw"], -d)]
+    if mid is not None and math.dist(mid, (x, y)) > 0.1:
+        tries.append(step(base, math.degrees(math.atan2(mid[1] - y, mid[0] - x)), d))
+    for p in tries:
+        if p is not None and on_floor(p[:2]):
+            yaw = math.degrees(math.atan2(y - p[1], x - p[0]))
+            return p, round(yaw - 360.0 if yaw > 180.0 else yaw, 1)
+    return None
+
+
 def build_teleports(plan, things, strings, gen_strings):
     """One teleport per enterable building (inside its street door, facing in) and one per upper storey that has things."""
     tps = []
@@ -2402,6 +2593,7 @@ def build_teleports(plan, things, strings, gen_strings):
     for t in things:
         by_plot[t["plot"]].append(t)
     pf = plan["portal_face_y"] / 100.0
+    marks, feet = floor_marks(places(plan), things)
     for pl in places(plan):
         if (pl.get("unit") and not pl.get("variant")) or pl["kind"] in PUBLIC_KINDS_SKIP or not pl["export"]:
             continue
@@ -2422,14 +2614,24 @@ def build_teleports(plan, things, strings, gen_strings):
             continue
         ent = next((e for e in ex.get("entrances", []) if e.get("kind") == "street" and e.get("id") == "main"), None) or \
             next((e for e in ex.get("entrances", []) if e.get("kind") == "street"), None)
-        if ent:
+        if ent and pl["kind"] in OUTSIDE_TP_KINDS:
+            local = [ent["pos"][0], ent["pos"][1] - OUTSIDE_TP_M, ent["pos"][2]]
+        elif ent:
             local = [ent["pos"][0], ent["pos"][1] + 1.5, ent["pos"][2]]
         else:  # an open hall or a kiosk: in front of it, facing it
             local = [0.0, -2.0, 0.0]
+        yaw = world_yaw(pl["yaw"], 180.0)
+        board = sorted((sp for sp in ex.get("spots", []) if sp.get("kind") == "stand" and sp["pos"][2] >= 0.0),
+                       key=lambda sp: (sp["pos"][2], sp["id"])) if pl["kind"] in AFLOAT_KINDS and not ent else []
+        if board:
+            # no street door: 2 m "in front" was the open sea beside the hull or the rock (the cruise's launch fished him out
+            # as a man overboard); the lowest standing spot aboard or on the jetty instead
+            local = list(board[0]["pos"])
+            yaw = world_yaw(pl["yaw"], board[0].get("yaw", 180.0))
         w = local_to_world(pl["front"], pl["yaw"], local)
         tid = "city." + key
         tps.append({"id": tid, "group": "interiors", "name": "dev.tp." + tid, "x": round(w[0], 2), "y": round(w[1] - pf, 2),
-                    "z": round(w[2] * 100, 1), "yaw": world_yaw(pl["yaw"], 180.0)})
+                    "z": round(w[2] * 100, 1), "yaw": yaw})
         gen_strings["dev.tp." + tid] = {l: strings[name_key][l] for l in LANGS}
         ground = pl["front"][2] * 100
         storeys = collections.OrderedDict()
@@ -2450,10 +2652,13 @@ def build_teleports(plan, things, strings, gen_strings):
         for i, (h, t, floor) in enumerate(merged):
             n = i + 2
             # 1.2 m in front of the thing, 0.8 m in front of a seat (2.1 m off a gallery's bench was over the pier's void)
-            p = step([t["ue"][0] / 100.0, t["ue"][1] / 100.0, floor / 100.0], t["yaw"], 1.2 if t["kind"] != "seat" else 0.8)
+            d = 1.2 if t["kind"] != "seat" else 0.8
+            p = step([t["ue"][0] / 100.0, t["ue"][1] / 100.0, floor / 100.0], t["yaw"], d)
+            yaw = round(((t["yaw"] + 180.0) % 360.0) - (360.0 if (t["yaw"] + 180.0) % 360.0 > 180 else 0), 1)
+            p, yaw = stand_point(t, floor, d, pl, marks, feet) or (p, yaw)
             sid = "%s.%d" % (tid, n)
             tps.append({"id": sid, "group": "interiors", "name": "dev.tp." + sid, "x": round(p[0], 2), "y": round(p[1] - pf, 2),
-                        "z": round(floor, 1), "yaw": round(((t["yaw"] + 180.0) % 360.0) - (360.0 if (t["yaw"] + 180.0) % 360.0 > 180 else 0), 1)})
+                        "z": round(floor, 1), "yaw": yaw})
             gen_strings["dev.tp." + sid] = {l: "%s: %s" % (strings[name_key][l], storey_name(n, l)) if l != "ja"
                                             else "%s・%s" % (strings[name_key][l], storey_name(n, l)) for l in LANGS}
     return tps
@@ -2528,6 +2733,8 @@ def dev_points(points, things, plan, strings, gen_strings):
     pf = plan["portal_face_y"] / 100.0
     by_id = {t["id"]: t for t in things}
     floors_of = {pl["id"]: spot_floors(pl) for pl in places(plan)}
+    pl_of = {pl["id"]: pl for pl in places(plan)}
+    marks, feet = floor_marks(places(plan), things)
     tps = []
     for pid, pt in sorted(points.items()):
         if not isinstance(pt, dict) or not pt.get("thing") or not pt.get("name"):
@@ -2549,6 +2756,7 @@ def dev_points(points, things, plan, strings, gen_strings):
         else:
             p = step([t["ue"][0] / 100.0, t["ue"][1] / 100.0, floor / 100.0], t["yaw"], d)
             yaw = (t["yaw"] + 180.0) % 360.0
+            p, yaw = stand_point(t, floor, d, pl_of.get(t["plot"]), marks, feet) or (p, yaw)
         tid = "city.pt." + pid
         tp = {"id": tid, "group": "interiors", "name": "dev.tp." + tid, "x": round(p[0], 2), "y": round(p[1] - pf, 2),
               "z": round(floor, 1), "yaw": round(yaw - 360.0 if yaw > 180.0 else yaw, 1)}
@@ -2578,6 +2786,8 @@ def quest_dev(quests, things, acts, shops, plan, strings, gen_strings):
     for pl in places(plan):
         staff_of[pl["id"]] = {r[0] for r in pl["staff"]}
         floors_of[pl["id"]] = spot_floors(pl)
+    pl_of = {pl["id"]: pl for pl in places(plan)}
+    marks, feet = floor_marks(places(plan), things)
 
     def staffed(t):
         a = acts[t["act"]]
@@ -2648,9 +2858,11 @@ def quest_dev(quests, things, acts, shops, plan, strings, gen_strings):
             if first:
                 kind = first["kind"]
                 floor = thing_floor(first, floors_of.get(first["plot"], []))
-                p = step([first["ue"][0] / 100.0, first["ue"][1] / 100.0, floor / 100.0], first["yaw"], 1.2 if kind not in ("seat", "bed") else 0.9)
+                d = 1.2 if kind not in ("seat", "bed") else 0.9
+                p = step([first["ue"][0] / 100.0, first["ue"][1] / 100.0, floor / 100.0], first["yaw"], d)
                 tid = "city.q.%s.%d" % (q["id"], n)
                 yaw = (first["yaw"] + 180.0) % 360.0
+                p, yaw = stand_point(first, floor, d, pl_of.get(first["plot"]), marks, feet) or (p, yaw)
                 tps.append({"id": tid, "group": "interiors", "name": "dev.tp." + tid, "x": round(p[0], 2), "y": round(p[1] - pf, 2),
                             "z": round(floor, 1), "yaw": round(yaw - 360.0 if yaw > 180.0 else yaw, 1)})
                 if title in strings:
@@ -2766,6 +2978,7 @@ def main():
     texts = build_texts(CONTENT_EXTRA["texts"], strings)
     acts = build_acts(acts_src, shops_src, strings, items)
     build_topics(acts, strings)
+    apply_after(acts, strings)
     reg = sound_registry()
     unknown_sounds = resolve_sounds(acts, reg)
     for k, a in list(defaults.items()) + [(k, a) for d in by_plot_kind.values() for k, a in d.items()]:

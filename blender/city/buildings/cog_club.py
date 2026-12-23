@@ -32,6 +32,7 @@ from _cons_util import wall, win, hface, rect
 from _surrounds import add_surrounds
 import interior_kit as kit
 import _homekit as hk
+import _culturekit as ck
 import dress_kit as dk
 import night_kit as nk
 from furn_int3 import rod
@@ -232,6 +233,8 @@ def build(B):
     _wh.restore()
     _backboards(B)
     _dress(B)
+    _polish(B)
+    _leap(B)
     if os.environ.get("KIT_CHECK"):
         print("KITCHECK", kit.check(B))
     # ------------------------------------------------------------ footprint, height, surrounds
@@ -708,8 +711,12 @@ def _backboards(B):
                     side = sg
         if not side:
             continue
+        ya = math.radians(it["yaw"])                      # 2026-12-22: always behind the piece (against its facing)
+        side = 1 if (n[0] * -math.sin(ya) + n[1] * math.cos(ya)) > 0 else -1
         h = L / 2 + 0.02
-        d0, d1 = t / 2 - 0.004, t / 2 + 0.03
+        # 2026-12-22: start the board 2 mm BEHIND the piece's back plane: on a poster (4 mm thick) the old t / 2 - 0.004
+        # put the board's face in front of the paper, and four posters on the ribbon windows read as blank planks
+        d0, d1 = t / 2 + 0.002, t / 2 + 0.03
         poly = [(cx - e[0] * h + n[0] * side * d0, cy - e[1] * h + n[1] * side * d0),
                 (cx + e[0] * h + n[0] * side * d0, cy + e[1] * h + n[1] * side * d0),
                 (cx + e[0] * h + n[0] * side * d1, cy + e[1] * h + n[1] * side * d1),
@@ -745,8 +752,8 @@ def _foyer(B):
     sx, sy, syaw = _ring_pt(162, 5.9)
     kit.sign_plate(B, *P(162, 6.1), 0.0, yaw_at(P(162, 6.1), (CX, CY)), name="sign_cloakroom", w=1.3, zc=2.55)
     # plants
-    for a, r, kind, h in ((250, 5.5, "ficus", 1.7), (290, 5.5, "ficus", 1.7), (100, 5.7, "monstera", 1.4),
-                          (42, 5.7, "palm", 1.8)):
+    for a, r, kind, h in ((250, 5.5, "ficus", 1.7), (290, 5.5, "ficus", 1.7), (100, 5.35, "monstera", 1.4),
+                          (42, 5.25, "palm", 1.6)):
         x, y = P(a, r)
         kit.plant(B, x, y, 0.0, 0.0, kind=kind, pot="CT_PlasterRed" if a > 200 else "CT_TileWhite", h=h, seed=a)
     B.spot("foyer_stand1", "stand", (CX, CY - 4.2, 0.0), 180.0)
@@ -1027,7 +1034,7 @@ def _stack(B):
     c.wall_side(kit.poster, 11.8, -1, zc=1.8, name="poster_sun_2", w=1.0)
     c.wall_end(kit.banner, 0.0, zc=2.1, name="poster_cons_3", w=1.3)
     c.wall_side(kit.wall_clock, 7.0, -1, zc=3.0, face="clock_2")
-    c.put(kit.plant, 14.3, 1.9, kind="palm", pot="CT_PlasterBlue", h=1.9)
+    c.put(kit.plant, 14.0, 1.6, kind="palm", pot="CT_PlasterBlue", h=1.6)
     for a, lm in ((8.6, 650), (12.4, 520)):
         x, y = c.W(a, 0.0)
         kit.pendant(B, x, y, 4.0, drop=0.7, kind="green", light=True, lumens=lm, colour=WARM, radius=6.0)
@@ -1220,10 +1227,10 @@ def _studio(B):
     c.along(kit.table_football, 13.2, 0.0)
     x, y = c.W(13.2, 0.0)
     B.thing("table_football", "play", (x, y, z + 0.9), c.ang, what="table_football")
-    c.put(kit.arcade, 14.4, 2.1, face=(-1, -1), screen="screen_arcade_0")
+    c.put(kit.arcade, 14.32, 2.0, face=(-1, -1), screen="screen_arcade_0")   # 2026-12-22: out of the wall (the thing stays)
     x, y = c.W(14.4, 2.1)
     B.thing("arcade_1", "machine", (x, y, z + 1.2), c.fy(-1, -1), what="arcade")
-    c.put(kit.jukebox, 14.4, -2.1, face=(-1, 1))
+    c.put(kit.jukebox, 14.36, -2.05, face=(-1, 1))
     x, y = c.W(14.4, -2.1)
     B.thing("jukebox", "machine", (x, y, z + 1.2), c.fy(-1, 1), what="jukebox")
     c.put(kit.tv_set, 7.1, 1.5, face=(1, -0.2))
@@ -1336,3 +1343,86 @@ def _dress(B):
 
 def _lamps_misc(B):
     pass
+
+
+def _polish(B):
+    """Looks pass (2026-12-22). The drum stops being a bare ring round the stair: a border of alternating tiles by the
+    walls, two museum vitrines flanking the tower passage (the model-makers' steamer, the club's cups), a newspaper stand
+    by the bench, red and white drapes hanging in the stair well; up the stair the blank facets of the ring floors get the
+    club's honour board, its wall newspaper, the trophy cabinet and a row of pennants. The buffet gets saucer pendants
+    over its tables, a coat stand and trays. No things, no spots, no lamps."""
+    det = B.detail
+    # ---- drum floor: a ring of alternating tiles inside the dark band
+    for k in range(40):
+        a0 = 9.0 * k
+        ck.annulus(det, "CT_TileWhite" if k % 2 else "CT_ConcreteDark", CX, CY, 5.3, 5.68, a0, a0 + 9.0, 0.008, n=1)
+    # ---- vitrines either side of the tower passage (90 deg), fronts to the middle
+    for a, what in ((72, "ship"), (108, "cups")):
+        x, y, yw = _ring_pt(a, 4.55)
+        ck.vitrine(B, x, y, 0.0, yw, w=1.0, d=0.5, contents=what, seed=a)
+    x, y, yw = _ring_pt(300, 4.3)
+    ck.news_rack(B, x, y, 0.0, yw, n=4, w=1.0)
+    # ---- drapes in the stair well, under the roof, over the top ring floor's headroom
+    for k, a in enumerate((18, 90, 162, 234, 306)):
+        x, y = P(a, 2.45)
+        ck.drape(B, x, y, ZROOF - 0.45, ZS[2] + 2.6, yaw_at((x, y), (CX, CY)) + 90.0, w=0.75,
+                 mat="CT_PlasterRed" if k % 2 == 0 else "CT_PlasterBlue")
+    # ---- ring floors: the blank facets of the wings' side walls
+    z1, z2 = ZS[1], ZS[2]
+    x, y, yw = _ring_pt(36, 6.1)
+    ck.trophy_cabinet(B, x, y, z1, yw, w=1.2, seed=4)
+    x, y, yw = _ring_pt(72, 6.1)
+    ck.honour_board(B, x, y, z1, yw, w=1.6, h=1.15, zc=1.75, cols=5, rows=2, seed=11)
+    x, y, yw = _ring_pt(108, 6.1)
+    ck.wall_newspaper(B, x, y, z1, yw, w=1.7, h=1.0, zc=1.6, seed=5, cells=("news_0", "paper_typed", "notice_2"))
+    x, y, yw = _ring_pt(144, 6.1)
+    ck.pennant_row(B, x, y, z1, yw, zt=2.7, n=4, w=0.3, seed=2)
+    ck.sconce(B, x, y, z1, yw, zc=1.9, kind="globe")
+    x, y, yw = _ring_pt(36, 6.1)
+    ck.pennant_row(B, x, y, z2, yw, zt=2.6, n=4, w=0.3, seed=4)
+    x, y, yw = _ring_pt(72, 6.1)
+    ck.vitrine(B, *_ring_pt(72, 5.55)[:2], z2, yw, w=0.9, d=0.45, contents="medals", seed=9)
+    ck.wall_newspaper(B, x, y, z2, yw, w=1.4, h=0.8, zc=2.0, seed=8, cells=("paper_letter", "news_1"), mast="CT_PlasterBlue")
+    for a in (252, 288):
+        x, y, yw = _ring_pt(a, 6.1)
+        ck.sconce(B, x, y, z2, yw, zc=2.1, kind="tulip")
+    # ---- buffet: saucer pendants over the four tables, a coat stand at the door, trays on the counter
+    c = Ctx(B, "buffet")
+    for a, p_ in ((8.8, -1.4), (8.8, 1.4), (11.4, -1.4), (11.4, 1.4)):
+        x, y = c.W(a, p_)
+        ck.pendant_saucer(B, x, y, 4.2, drop=1.35, style="saucer" if p_ < 0 else "dome",
+                          mat="CT_PlasterYellow" if a < 10 else "CT_SteelWhite")
+    c.put(kit.hat_stand, 6.7, 2.25)
+
+
+def _leap(B):
+    """Round 3 (2026-12-22): the rotunda as a room, not a ring of white facets. Every solid ground facet (the wings'
+    walls) gets a wood dado and its own panel of the mosaic frieze (sun, gear, waves, stars, the town's skyline) between
+    two tulip sconces; the floor between the red ring and the tile border becomes a terrazzo star of twenty pale and grey
+    rays with a brass line round it. All on the walls and flat on the floor: the townsfolk's ways stay as they are. No
+    things, no spots, no lamps."""
+    det = B.detail
+    rc = (R * math.cos(math.radians(9)) - WT) / math.cos(math.radians(9))      # the inner corners of the facets
+    solid = {0: False, 2: False, 4: False, 6: False, 8: False, 10: False, 12: False, 18: False,
+             3: True, 7: True, 11: True, 19: True}                              # facet: has the wing's door in the middle
+    for k, door in sorted(solid.items()):
+        a, b = P(18 * k - 9, rc), P(18 * k + 9, rc)
+        L = math.dist(a, b)
+        gaps = [(L / 2 - 0.7, L / 2 + 0.7)] if door else []
+        ck.wainscot(det, a, b, 0.0, h=0.95, mat=ck.WOOD, rail=ck.WOODL, pitch=0.95, gaps=gaps)
+        ck.frieze(det, a, b, 2.78, 3.72, seed=100 + k)
+        for u in (0.2, L - 0.2):                                                    # sconces at the facet's ends
+            x = a[0] + (b[0] - a[0]) * u / L
+            y = a[1] + (b[1] - a[1]) * u / L
+            ck.sconce(B, x, y, 0.0, yaw_at((x, y), (CX, CY)), zc=2.25, kind="tulip")
+    ck.annulus(det, "CT_TileWhite", CX, CY, 3.52, 5.28, 0.0, 360.0, 0.005, n=40)   # the terrazzo star: a pale field
+    for k in range(20):                                                             # and twenty rays out of the red ring
+        a = math.radians(18.0 * k)
+        h = math.radians(8.2)
+        r1 = 5.1 if k % 2 == 0 else 4.45
+        pts = [(CX + 3.55 * math.cos(a - h), CY + 3.55 * math.sin(a - h), 0.0058),
+               (CX + r1 * math.cos(a), CY + r1 * math.sin(a), 0.0058),
+               (CX + 3.55 * math.cos(a + h), CY + 3.55 * math.sin(a + h), 0.0058)]
+        ck._ft(det, "CT_PlasterRed" if k % 2 == 0 else "CT_ConcreteDark", pts, (0.0, 0.0, 1.0))
+    ck.annulus(det, "CT_Brass", CX, CY, 5.22, 5.28, 0.0, 360.0, 0.0065, n=40)
+

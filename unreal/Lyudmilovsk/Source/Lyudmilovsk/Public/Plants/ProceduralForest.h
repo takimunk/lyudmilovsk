@@ -56,6 +56,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Forest", meta = (ClampMin = "50")) float Spacing = 450.f;
 	/** Trees of a kind are baked in this many seeds, so no two neighbours are twins. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Forest", meta = (ClampMin = "1", ClampMax = "8")) int32 Variants = 3;
+	/** How much the trees' sizes spread about their age's: each is scaled by 1 +- half of this (0.16: 0.92..1.08). A wood of
+	 *  uneven age (the North's ridge and groves) takes more, so its two baked ages read as many; no extra bake or instance. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Forest", meta = (ClampMin = "0", ClampMax = "0.8")) float ScaleSpread = 0.16f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Forest") bool bSnapToGround = true;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Forest", meta = (ClampMin = "0", ClampMax = "1")) float MinSlopeNormalZ = 0.75f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Forest") float MinWorldZ = -100000.f;
@@ -123,6 +126,12 @@ public:
 	int32 QualityWindDistance() const;
 	/** A forest whose trees are all farther than this from the camera casts no shadow, cm (lyud.Forest.ShadowDistance); 0 everywhere. */
 	float QualityShadowDistance() const;
+	/** lyud.Forest.ShadowRigid: the kinds' shadows ignore their wind (the virtual shadow map keeps them cached). */
+	bool QualityShadowRigid() const;
+	/** The per-instance wind distance put on the kinds for a level's WindCm (lyud.Forest.StillTiles caps an unlimited 0). */
+	int32 InstanceWindDistance(int32 WindCm) const;
+	/** lyud.Forest.StillTiles: a tile whose trees' feet are all farther than this from the camera evaluates no wind, cm; 0 off. */
+	double StillReach(int32 WindCm) const;
 	UFUNCTION() TArray<FName> GetSpeciesNames() const;
 
 	virtual void OnConstruction(const FTransform& Transform) override;
@@ -172,7 +181,10 @@ private:
 	void UpdateLive(const FVector& Camera);
 	bool Interactive(FName Species) const;
 	void SetHidden(FTree& T, bool bHidden);
-	/** lyud.Forest.ShadowDistance: the kinds' shadows on or off as the camera comes near or goes away (with hysteresis, a few forests a frame). */
+	/**
+	 * lyud.Forest.ShadowDistance: the kinds' shadows on or off as the camera comes near or goes away; lyud.Forest.StillTiles:
+	 * their wind likewise (both with hysteresis, a few forests a frame).
+	 */
 	void UpdateShadowDistance(const FVector& Camera);
 
 	FVector LastCamera = FVector::ZeroVector;
@@ -196,6 +208,9 @@ private:
 	float AppliedDraw = -1.f;
 	int32 AppliedShadows = -1;
 	int32 AppliedWind = -1;
+	int32 AppliedRigid = -1;
+	/** lyud.Forest.StillTiles: out of the wind's reach, the kinds evaluate no world position offset (bEvaluateWorldPositionOffset off). */
+	bool bWindStill = false;
 	/**
 	 * Within lyud.Forest.ShadowDistance of the camera (or that knob 0): the kinds cast shadows when the level's
 	 * AppliedShadows does too. Starts false in a game with a distance set (the near forests turn theirs on in the first frames).

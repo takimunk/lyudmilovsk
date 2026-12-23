@@ -7,7 +7,9 @@ import random
 import dress_kit as drs
 import furn_int3 as fu
 import interior_kit as kit
+import _homes3kit as h3
 import _homekit as hk
+import moving_parts as mp
 from citykit import box, prism, ring, DOOR_W, DOOR_H
 from _surrounds import add_surrounds
 
@@ -255,7 +257,7 @@ def _lobby(B, lob, cores):
     nb3 = f(kit.notice_board, -1.2, 6.6, 90.0, w=0.9, zc=1.5, seed=13)
     f(kit.poster, -1.2, 7.8, 90.0, name="poster_cons_1", w=0.6, zc=1.6)
     f(kit.fire_extinguisher, -1.2, 9.3, 90.0)
-    f(kit.plant, -0.8, 10.2, 0.0, kind="palm", pot="CT_PlasterGreen", h=1.4, seed=6)
+    f(kit.plant, -0.55, 10.2, 0.0, kind="fern", pot="CT_PlasterGreen", h=0.9, seed=6)      # 2026-12-22: a fern (the palm filled the corridor wall to wall)
     f(kit.wall_clock, -1.2, 8.7, 90.0, zc=2.1, face="clock_2")
 
     B.spot("lobby_bench", "bench", bn["seats"][0][:2] + (0.0,), bn["seats"][0][3]) if bn["seats"] else \
@@ -685,11 +687,29 @@ def _capsule_more(B):
 def _deepen(B, lob, cores):
     _lobby_more(B, lob, cores)
     _capsule_more(B)
+    _homes3_capsule(B)
     _stops(B, cores)
     _round3(B, lob)
     _dress(B, lob)
     for w in kit.check(B):
         print("capsule_tower kit.check:", w)
+
+
+# ================================================================================================ homes2 look pass (2026-12-22)
+def _homes3_capsule(B):
+    """The caretaker's capsule tells its man (or student) at a glance: a throw on the bed, slippers beside it, a mug and
+    a thermos left on the desk, a pot on the shelf by the door. Looks only: no thing, spot or lamp added or moved."""
+    radio = RESIDENT == "radio"
+    h3.throw(B, 6.43, 3.72, 0.53, 0.0, w=1.04, d=0.42, mat="CT_PlasterRed" if radio else "CT_PlasterBlue",
+             stripe="CT_ShipCream")
+    h3.slippers(B, 5.85, 4.05, 0.03, 250.0, mat="CT_Leather" if radio else "CT_PlasterBlue")
+    if radio:
+        h3.thermos(B, 5.85, 2.62, 0.75, 0.0, mat="CT_PlasterGreen")
+        h3.spectacles(B, 5.3, 2.95, 0.75, 15.0)
+    else:
+        h3.stacked_paper(B, 5.35, 2.95, 0.75, -8.0, n=4, seed=3)
+        h3.mug(B, 5.85, 2.62, 0.75, 0.0, mat="CT_PlasterBlue")
+    h3.doormat(B, 4.45, 4.45, 0.02, 90.0, w=0.8, d=0.45)
 
 
 # ================================================================================================ lived-in dressing
@@ -759,8 +779,9 @@ def _bed_drawer(B, x, y0, y1, z=0.0):
     p = kit._P(B, x, (y0 + y1) / 2, z, 270.0, "bed_drawer")
     p.kind = "wall"
     h = (y1 - y0) / 2
-    p.box("CT_WoodLight", -h, h, -0.02, 0.0, 0.06, 0.3, f="xXyZz")
-    p.box("CT_Steel", -0.12, 0.12, -0.04, -0.02, 0.17, 0.19, f="xXyZz")
+    with p.group("front"):              # it slides out (moving_parts.drawer, _round3)
+        p.box("CT_WoodLight", -h, h, -0.02, 0.0, 0.06, 0.3, f="xXyZz")
+        p.box("CT_Steel", -0.12, 0.12, -0.04, -0.02, 0.17, 0.19, f="xXyZz")
     return p.done()
 
 
@@ -828,6 +849,10 @@ def _round3(B, lob):
     # the drawer in the bed's side
     _bed_drawer(B, 5.955, 3.9, 4.7)
     B.thing("capsule_drawer", "board", (5.8, 4.3, 0.35), 270.0, topic="drawer")
+    it = mp.find_piece(B, "bed_drawer", 5.955, 4.3, 0.0, 270.0)
+    if it is not None:                  # the drawer slides out while its page is up (moving_parts.py)
+        mp.drawer(B, "capsule_drawer", it, "front", (0.0, 0.0, 0.0), 0.8, 0.45, 0.06, 0.3,
+                  contents="CT_PlasterGreen" if radio else "CT_PlasterPink", grip=(0.0, -0.04, 0.18))
     # the photo on the bookshelf's top, the note of the day on the fold-down table
     hk.photo_frame(B, "capsule_photo", ix0 + 0.16, 3.2, 90.0, top=1.9, side=0.0)
     hk.note_left(B, "capsule_note", 6.14, 2.6, 0.75, 10.0)

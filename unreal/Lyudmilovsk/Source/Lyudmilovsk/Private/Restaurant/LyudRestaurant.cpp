@@ -35,6 +35,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "People/PeopleLife.h"
+#include "Photo/LyudPhoto.h"
 #include "Plants/GameCalendar.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -1587,9 +1588,16 @@ void ALyudRestaurant::OpenMenu()
 	}
 	UI->Lock(true);
 	UI->SetExternalScreen(this);
-	if (const AHeroCharacter* H = LyudPlayer::PawnHero(GetWorld()))
+	if (AHeroCharacter* H = LyudPlayer::PawnHero(GetWorld()))
 	{
-		Effect(TEXT("rest_menu"), H->EyeLocation() + H->GetActorForwardVector() * 40.f, 0.6f);
+		// the hand goes to the card on the table as it is opened (it opened with the hand idle in the lap); none when the
+		// hand is taken or the card is out of reach (TouchToward says so)
+		const AStaticMeshActor* Card = Tables.IsValidIndex(HeroTableIx) ? Tables[HeroTableIx].MenuCard.Get() : nullptr;
+		if (UHeroReachComponent* Reach = Card && !H->IsHandTaken() ? UHeroReachComponent::Get(H) : nullptr)
+		{
+			Reach->TouchToward(Card->GetActorLocation() + FVector(0.f, 0.f, 1.f), 0.6f, 0.45f, this, 85.f);
+		}
+		Effect(TEXT("rest_menu"), Card ? Card->GetActorLocation() : H->EyeLocation() + H->GetActorForwardVector() * 40.f, 0.6f);
 	}
 	UE_LOG(LogTemp, Display, TEXT("RESTTEST menu open (%d dishes, festival %d)"), Menu().Num(), IsFestival(this) ? 1 : 0);
 }
@@ -1612,6 +1620,12 @@ void ALyudRestaurant::CloseMenu()
 	{
 		UI->SetExternalScreen(nullptr);
 		UI->Lock(false);
+	}
+	// the card put back down on the table: its paper heard, as it was opening it
+	const AStaticMeshActor* Card = Tables.IsValidIndex(HeroTableIx) ? Tables[HeroTableIx].MenuCard.Get() : nullptr;
+	if (Card && HeroSeatIx >= 0)
+	{
+		Effect(TEXT("rest_menu"), Card->GetActorLocation(), 0.4f);
 	}
 	UE_LOG(LogTemp, Display, TEXT("RESTTEST menu closed"));
 }
@@ -2014,6 +2028,9 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 		}
 	}
 	const AStaticMeshActor* Card = Tables[HeroTableIx].MenuCard.Get();
+	// the left button is the shutter's while the film camera is at the eye (one click took the picture and began the meal or
+	// opened the card under it), as the fork's and the rod's are
+	const bool bClick = PC->WasInputKeyJustPressed(EKeys::LeftMouseButton) && !ULyudPhoto::IsUp(World);
 	const bool bCard = !Dish && Card && Looked(Card->GetActorLocation(), 0.94f);
 	const bool bBill = !Dish && !bCard && BillFolder && Looked(BillFolder->GetActorLocation(), 0.94f);
 	// a language switch: the remembered dish / tab line was built in the old one, build it again
@@ -2034,7 +2051,7 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 			SetPrompt(D.IsCup() ? TEXT("ui.rest.drink_prompt") : TEXT("ui.rest.eat_prompt"), { FStringFormatArg(ULyudInventory::ItemName(D.Id).ToString()) });
 			PromptDish = Dish;
 		}
-		if (PC->WasInputKeyJustPressed(EKeys::LeftMouseButton))
+		if (bClick)
 		{
 			SetPrompt(FString());
 			Dish->StartEating();
@@ -2043,7 +2060,7 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 	else if (bCard)
 	{
 		SetPrompt(TEXT("ui.rest.menu_prompt"));
-		if (PC->WasInputKeyJustPressed(EKeys::LeftMouseButton))
+		if (bClick)
 		{
 			OpenMenu();
 		}

@@ -22,6 +22,7 @@
 #include "HeroSeat.h"
 #include "HeroShadowMesh.h"
 #include "LyudMath.h"
+#include "LyudMotion.h"
 #include "LyudInventory.h"
 #include "Sailing/LyudDinghy.h"
 #include "Sea/LyudSwim.h"
@@ -40,6 +41,30 @@ namespace
 {
 	TAutoConsoleVariable<float> CVarHeroViewBehind(TEXT("lyud.Hero.ViewBehind"), 0.f,
 		TEXT("Pulls the camera this many cm back from the eyes and shows the head (checks of the body: swimming, crouching)."));
+	// the view's feel on foot (AHeroCharacter::FeelCamera; docs/audits/hero_camera_feel_1222.md): live tuning on the Mac
+	TAutoConsoleVariable<float> CVarHeroCamBob(TEXT("lyud.Camera.Bob"), 0.6f,
+		TEXT("Share of the walk clip's up-and-down head bob the view keeps at full camera motion (1 the bare eyes, 0 none)."));
+	TAutoConsoleVariable<float> CVarHeroCamSway(TEXT("lyud.Camera.Sway"), 0.4f,
+		TEXT("Share of the walk clip's side-to-side head sway the view keeps at full camera motion (1 the bare eyes, 0 none)."));
+	TAutoConsoleVariable<float> CVarHeroCamBobFilter(TEXT("lyud.Camera.BobFilter"), 0.2f,
+		TEXT("Seconds: the low pass that tells the eyes' slow movement (a crouch, a bend) from a step's bob. Longer keeps less bob."));
+	TAutoConsoleVariable<float> CVarHeroCamSwayFilter(TEXT("lyud.Camera.SwayFilter"), 0.45f,
+		TEXT("Seconds: the same for the side's sway (it comes once a stride, half the bob's rate)."));
+	TAutoConsoleVariable<float> CVarHeroCamStep(TEXT("lyud.Camera.StepSmooth"), 0.1f,
+		TEXT("Seconds: a stair's step or a kerb is taken in a glide of the view this long (0: the eyes jump with the capsule)."));
+	TAutoConsoleVariable<float> CVarHeroCamStepMax(TEXT("lyud.Camera.StepMax"), 14.f,
+		TEXT("cm: the most the view lags a step-up or a step-down (it stays inside the hidden head)."));
+	TAutoConsoleVariable<float> CVarHeroCamLand(TEXT("lyud.Camera.Land"), 1.f,
+		TEXT("Scale of the landing's dip (about 2 cm after a jump on the flat, 5 cm off 2 m, at most lyud.Camera.LandMax)."));
+	TAutoConsoleVariable<float> CVarHeroCamLandMax(TEXT("lyud.Camera.LandMax"), 8.f, TEXT("cm: the deepest landing dip."));
+	TAutoConsoleVariable<float> CVarHeroCamLandTime(TEXT("lyud.Camera.LandTime"), 0.16f,
+		TEXT("Seconds: the landing's and the stop's spring (the dip bottoms out in half of it and is gone in about three times it)."));
+	TAutoConsoleVariable<float> CVarHeroCamSettle(TEXT("lyud.Camera.Settle"), 1.2f, TEXT("cm: the view's settle as he stops from full speed (a run's is about 0.7 cm, a walk's 0.3)"));
+	TAutoConsoleVariable<float> CVarHeroCamRung(TEXT("lyud.Camera.LadderRhythm"), 0.3f,
+		TEXT("A ladder's rhythm: the climb's pace swells and eases this much within each rung (0 a steady glide; below 1 it never goes back)."));
+	TAutoConsoleVariable<float> CVarHeroCamSwim(TEXT("lyud.Camera.SwimSmooth"), 0.25f,
+		TEXT("Seconds: the water's rise and fall under the swimmer and the way in and out of it, smoothed for the view."));
+	TAutoConsoleVariable<int32> CVarHeroCamDebug(TEXT("lyud.Camera.Debug"), 0, TEXT("1: the view's feel on screen (bob kept, step glide, dip, weight)."));
 	TAutoConsoleVariable<int32> CVarHeroDebugBones(TEXT("lyud.HeroDebugBones"), 0, TEXT("Draws the hero's leg bones over the body (checks of the crouch and the skin)"));
 	const FName EyeL(TEXT("eye_l"));
 	const FName EyeR(TEXT("eye_r"));
@@ -92,6 +117,9 @@ AHeroCharacter::AHeroCharacter()
 	Move->MaxWalkSpeedCrouched = CrouchSpeed;
 	// leaving a crouch under a low ceiling waits (the engine's own check), it never pops through
 	Move->bCanWalkOffLedgesWhenCrouching = true;
+	// the step and the slope every public stair is checked against (CharacterStandard.h, tools/check_stairs.py)
+	Move->MaxStepHeight = LyudmilovskCharacter::PlayerMaxStepHeight;
+	Move->SetWalkableFloorAngle(LyudmilovskCharacter::PlayerWalkableFloorDeg);
 
 	USkeletalMeshComponent* Body = GetMesh();
 	Body->SetRelativeLocationAndRotation(FVector(0.f, 0.f, -LyudmilovskCharacter::PlayerCapsuleHalfHeight + SoleDrop), FRotator(0.f, -90.f, 0.f));
@@ -833,6 +861,8 @@ void AHeroCharacter::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
 		StandEyeT = IsSeated() ? 1.f : FMath::Min(1.f, StandEyeT + DeltaTime / 0.35f);
 		OutResult.Location += StandEyeJump * (1.f - FMath::SmoothStep(0.f, 1.f, StandEyeT));
 	}
+	// the feel of walking in him: a calm part of the step's bob, stairs in a glide, a landing's weight, a ladder's rungs
+	FeelCamera(DeltaTime, OutResult);
 	const float Behind = CVarHeroViewBehind.GetValueOnGameThread();
 	if ((Behind > 0.f) != bHeadShown && GetMesh()->GetSkeletalMeshAsset())
 	{
@@ -852,6 +882,159 @@ void AHeroCharacter::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
 	ViewZoom = FMath::FInterpTo(ViewZoom, ViewZoomTarget, DeltaTime, 2.f);
 	// the player's field of view from the Graphics page, else the hero's own (tests and the benchmark keep the hero's)
 	OutResult.FOV = (LyudGraphics::HeroFov(Fov) + FovLookDownExtra * FMath::SmoothStep(40.f, 80.f, Down)) * ViewZoom;
+}
+
+void AHeroCharacter::FeelCamera(float DeltaTime, FMinimalViewInfo& OutResult)
+{
+	const UWorld* ViewWorld = GetWorld();
+	const double Now = ViewWorld ? ViewWorld->GetTimeSeconds() : 0.0;
+	// the first view, back from another view target (a bird, the side camera) or after a pause: nothing carried over
+	const bool bFresh = FeelTime < 0.0 || Now < FeelTime || Now - FeelTime > 0.25;
+	FeelTime = Now;
+	const float Dt = FMath::Clamp(DeltaTime, 0.f, 0.1f);
+	const UCharacterMovementComponent* Moves = GetCharacterMovement();
+	const float HalfH = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	// the feet, not the capsule's middle: a crouch moves the middle (and the eyes over it), never the feet
+	const FVector Feet = GetActorLocation() - FVector(0.f, 0.f, HalfH);
+	const FVector Vel = GetVelocity();
+	const float Speed2D = float(Vel.Size2D());
+	const uint8 NowMode = Moves ? static_cast<uint8>(Moves->MovementMode.GetValue()) : static_cast<uint8>(MOVE_None);
+	const uint8 WasMode = FeelMode;
+	const float WasVelZ = FeelVelZ;
+	const float DZ = float(Feet.Z - FeelFeetZ);
+	FeelMode = NowMode;
+	FeelVelZ = float(Vel.Z);
+	FeelFeetZ = Feet.Z;
+	// a crouch keeps the feet where they are on the ground; should the capsule's change ever move them, it is no step
+	const bool bResized = !FMath::IsNearlyEqual(HalfH, FeelHalfH, 0.1f);
+	FeelHalfH = HalfH;
+	// a teleport, a load, a door's link: a cut, not a glide
+	const bool bCut = bFresh || FMath::Abs(DZ) > 80.f;
+	const ULyudLadderClimber* Climb = FindClimber();
+	// on his own feet: not seated or getting up (SitGlide, StandGlide and StandEyeJump ease those), not on a bicycle (its
+	// SmoothEye), not taking to a ladder or leaving it (its rhythm is below)
+	const bool bFoot = !IsSeated() && !bSeatHeld && StandGlideT >= 1.f && StandEyeT >= 1.f && !IsOnBike()
+		&& !(Climb && Climb->GetWeight() > 0.f);
+	const float Motion = LyudMotion::CameraMotion();
+	const FVector Eye = OutResult.Location;
+
+	// 1. the step's bob: the eyes over the feet in the body's frame, split by a low pass into the slow movement (kept
+	// whole: a crouch, a bend, a look down) and the bob (kept in part); only while walking, so a look round standing still
+	// is the bare eyes
+	const FQuat BodyQuat = GetActorQuat();
+	const FVector Rel = BodyQuat.UnrotateVector(Eye - Feet);
+	const FVector2D Raw(Rel.Y, Rel.Z);
+	if (bCut || FVector2D::DistSquared(FeelLow, Raw) > FMath::Square(40.f))
+	{
+		FeelLow = Raw;
+		FeelLowVel = FVector2D::ZeroVector;
+	}
+	else
+	{
+		// the side's sway comes once a stride (half the bob's rate): its low pass is slower
+		FeelLow.X = LyudMotion::Damp(FeelLow.X, Raw.X, FeelLowVel.X, FMath::Max(0.02f, CVarHeroCamSwayFilter.GetValueOnGameThread()), Dt);
+		FeelLow.Y = LyudMotion::Damp(FeelLow.Y, Raw.Y, FeelLowVel.Y, FMath::Max(0.02f, CVarHeroCamBobFilter.GetValueOnGameThread()), Dt);
+	}
+	const float WantWeight = bFoot ? FMath::SmoothStep(20.f, 150.f, Speed2D) : 0.f;
+	FeelWeight = bCut ? WantWeight : FMath::FInterpConstantTo(FeelWeight, WantWeight, Dt, 3.f);
+	const float KeepUp = FMath::Lerp(1.f, FMath::Clamp(CVarHeroCamBob.GetValueOnGameThread(), 0.f, 1.f) * Motion, FeelWeight);
+	const float KeepSide = FMath::Lerp(1.f, FMath::Clamp(CVarHeroCamSway.GetValueOnGameThread(), 0.f, 1.f) * Motion, FeelWeight);
+	const float BobSide = FMath::Clamp(float(FeelLow.X - Raw.X) * (1.f - KeepSide), -4.f, 4.f);
+	const float BobUp = FMath::Clamp(float(FeelLow.Y - Raw.Y) * (1.f - KeepUp), -5.f, 5.f);
+	OutResult.Location += BodyQuat.RotateVector(FVector(0.f, BobSide, BobUp));
+
+	// 2. a stair's step, a kerb: the capsule jumps up (or snaps down) in one frame, the view glides after it. Only what a
+	// slope's steady climb can't explain is taken; in the water all of the rise and fall under him (and the way in and out
+	// of it) is smoothed
+	if (!bFoot || bCut)
+	{
+		FloorOffset = 0.f;
+		FloorOffsetVel = 0.f;
+	}
+	else
+	{
+		const bool bWater = NowMode == MOVE_Swimming || WasMode == MOVE_Swimming;
+		const float StepTime = FMath::Max(0.f, CVarHeroCamStep.GetValueOnGameThread());
+		if (bWater)
+		{
+			FloorOffset -= DZ;
+		}
+		else if (NowMode == MOVE_Walking && WasMode == MOVE_Walking && StepTime > 0.f && !bResized)
+		{
+			const float Allow = 2.5f + 0.25f * Speed2D * Dt;
+			FloorOffset -= DZ - FMath::Clamp(DZ, -Allow, Allow);
+		}
+		const float MaxLag = bWater ? 8.f : FMath::Max(0.f, CVarHeroCamStepMax.GetValueOnGameThread());
+		FloorOffset = FMath::Clamp(FloorOffset, -MaxLag, MaxLag);
+		FloorOffset = LyudMotion::Damp(FloorOffset, 0.f, FloorOffsetVel, bWater ? CVarHeroCamSwim.GetValueOnGameThread() : StepTime, Dt);
+	}
+	OutResult.Location.Z += FloorOffset;
+
+	// 3. weight: a landing dips the view by the fall's speed (about 2 cm after a jump on the flat, 5 off two metres, into
+	// water a little less) and a stop from a run settles it a centimetre; a critically damped spring, so it bottoms out
+	// quickly and comes back without a bounce
+	const float LandTime = FMath::Max(0.03f, CVarHeroCamLandTime.GetValueOnGameThread());
+	// the spring's kick whose dip bottoms out at 1 cm (x = v t e^(-2t/T): deepest v T / 2e)
+	const float Kick = 2.f / LandTime * 2.7182818f;
+	const float LandMax = FMath::Max(0.f, CVarHeroCamLandMax.GetValueOnGameThread());
+	if (!bFoot || bCut)
+	{
+		FeelDip = 0.f;
+		FeelDipVel = 0.f;
+		bFeelSettleArmed = false;
+		FeelRecentSpeed = Speed2D;
+	}
+	else
+	{
+		if (WasMode == MOVE_Falling && (NowMode == MOVE_Walking || NowMode == MOVE_Swimming))
+		{
+			const float Depth = FMath::Min(FMath::Max(0.f, (-WasVelZ - 250.f) / 80.f) * CVarHeroCamLand.GetValueOnGameThread(), LandMax);
+			FeelDipVel -= Depth * (NowMode == MOVE_Swimming ? 0.6f : 1.f) * Motion * Kick;
+			bFeelSettleArmed = false;
+		}
+		// the speed he had a moment ago (falls slower than he brakes)
+		FeelRecentSpeed = FMath::Max(Speed2D, FeelRecentSpeed - 900.f * Dt);
+		if (NowMode == MOVE_Walking && Speed2D > 150.f)
+		{
+			bFeelSettleArmed = true;
+		}
+		else if (bFeelSettleArmed && NowMode == MOVE_Walking && Speed2D < 15.f)
+		{
+			bFeelSettleArmed = false;
+			FeelDipVel -= CVarHeroCamSettle.GetValueOnGameThread() * FMath::Clamp((FeelRecentSpeed - 60.f) / 440.f, 0.f, 1.f) * Motion * Kick;
+		}
+		FeelDip = FMath::Max(LyudMotion::Damp(FeelDip, 0.f, FeelDipVel, LandTime, Dt), -(LandMax + 2.f));
+	}
+	OutResult.Location.Z += FeelDip;
+	// the head nods with it a little (0.6 degrees at 5 cm)
+	OutResult.Rotation.Pitch += FeelDip * 0.12f;
+
+	// 4. a ladder: the climb swells and eases within each rung (hand over hand), never backwards (the climber's feet rise
+	// steadily); taking hold and letting go blend it in and out with the body
+	if (Climb && Climb->IsPlayerClimbing())
+	{
+		if (const ULyudLadderComponent* Rungs = Climb->GetLadder(); Rungs && Rungs->RungSpacing > 1.f)
+		{
+			const float Phase = (Climb->GetFeetZ() - Rungs->FirstRungZ) / Rungs->RungSpacing;
+			const float Amp = Rungs->RungSpacing / UE_TWO_PI * FMath::Clamp(CVarHeroCamRung.GetValueOnGameThread(), 0.f, 0.9f) * Motion
+				* FMath::SmoothStep(0.f, 1.f, Climb->GetWeight());
+			OutResult.Location.Z -= Amp * FMath::Sin(UE_TWO_PI * FMath::Frac(Phase));
+		}
+	}
+
+	// 5. a low ceiling, a door's lintel: nothing above lifts the view out of the capsule's top
+	const double Top = GetActorLocation().Z + HalfH - 8.0;
+	if (OutResult.Location.Z > Eye.Z && OutResult.Location.Z > Top)
+	{
+		OutResult.Location.Z = FMath::Max(Eye.Z, Top);
+	}
+
+	if (CVarHeroCamDebug.GetValueOnGameThread() != 0 && GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(int32(0x4CA3), 0.f, FColor::Cyan, FString::Printf(
+			TEXT("Camera feel  motion %.2f  weight %.2f  bob side %.2f up %.2f  step %.1f  dip %.2f  mode %d  speed %.0f  (cm)"),
+			Motion, FeelWeight, BobSide, BobUp, FloorOffset, FeelDip, int32(NowMode), Speed2D));
+	}
 }
 
 // --- dev commands for headless checks (offscreen -game runs): reach for a test item, sit down ---

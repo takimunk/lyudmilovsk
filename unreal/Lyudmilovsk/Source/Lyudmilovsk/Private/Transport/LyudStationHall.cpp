@@ -13,6 +13,7 @@
 #include "FrontDoor.h"
 #include "SLyudFrontDoorWidgets.h"
 #include "StationLife.h"
+#include "HallWalk.h"
 #include "../People/PeopleManners.h"
 #include "People/CounterService.h"
 #include "People/PeopleLife.h"
@@ -27,6 +28,7 @@
 #include "LyudText.h"
 
 #include "Camera/PlayerCameraManager.h"
+#include "DrawDebugHelpers.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -50,6 +52,10 @@ static TAutoConsoleVariable<int32> CVarHallPeople(TEXT("lyud.Transport.HallPeopl
 static TAutoConsoleVariable<int32> CVarHallBodiesPerFrame(TEXT("lyud.Transport.HallBodiesPerFrame"), 1,
 	TEXT("How many of a station hall's people get their body in one frame, each once its model is loaded in the background ")
 	TEXT("(docs/perfhunt/hall_1222.md); 0: all at once with a synchronous load (the old way, A/B)."));
+static TAutoConsoleVariable<int32> CVarHallWalk(TEXT("lyud.Transport.HallWalk"), 1,
+	TEXT("1: the station halls' walkers go round the stairwell, the furniture and the people (HallWalk.h); 0: the old straight walks (compare)."));
+static TAutoConsoleVariable<int32> CVarHallWalkDebug(TEXT("lyud.Transport.HallWalkDebug"), 0,
+	TEXT("1: the station halls' walkers' routes drawn (green), held up: red; the bodies they keep off (circles, MinSep)."));
 
 namespace
 {
@@ -134,6 +140,36 @@ namespace
 		}
 		const FString Name = FPaths::GetCleanFilename(Path);
 		return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("%s.%s"), *Path, *Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	}
+}
+
+namespace LyudHallWalkUE
+{
+	/** Content/Transport/<Name> as UTF-8 text, read once (the walkers' floor is made of halls.json and vestibules.json). */
+	const std::string& HallWalkText(const TCHAR* Name, std::string& Cache, bool& bRead)
+	{
+		if (!bRead)
+		{
+			bRead = true;
+			FString Text;
+			if (FFileHelper::LoadFileToString(Text, *FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Transport"), Name)))
+			{
+				Cache = TCHAR_TO_UTF8(*Text);
+			}
+		}
+		return Cache;
+	}
+
+	/** A world point in the hall's frame (the station frame of halls.json), on the floor's plane. */
+	inline LyudHallWalk::FV2 HallLocal(const FTransform& Frame, const FVector& World)
+	{
+		const FVector L = Frame.InverseTransformPosition(World);
+		return LyudHallWalk::FV2((float)L.X, (float)L.Y);
+	}
+
+	inline FVector HallWorld(const FTransform& Frame, const LyudHallWalk::FV2& P, float LocalZ)
+	{
+		return Frame.TransformPosition(FVector(P.X, P.Y, LocalZ));
 	}
 }
 
@@ -228,6 +264,23 @@ void ALyudStationHall::Setup(ALyudCableway* InWay, int32 InStation, const FStrin
 		}
 	}
 	Middle = C.TransformPosition(Lights.Num() ? FVector(Sum.X / Lights.Num(), Sum.Y / Lights.Num(), 150.f) : FVector(0, 0, 150.f));
+	// the walkers' floor (HallWalk.h): the room, the stairwell, the furniture, from the hall's own data
+	{
+		static std::string HallsText, VestText;
+		static bool bHallsRead = false, bVestRead = false;
+		LyudHallWalk::FLayout Floor;
+		std::string FloorError;
+		if (LyudHallWalk::LoadLayout(LyudHallWalkUE::HallWalkText(TEXT("halls.json"), HallsText, bHallsRead),
+			LyudHallWalkUE::HallWalkText(TEXT("vestibules.json"), VestText, bVestRead), TCHAR_TO_UTF8(*InStyle.ToLower()), Floor, FloorError))
+		{
+			Nav = MakePimpl<LyudHallWalk::FNav>();
+			Nav->Build(Floor);
+		}
+		else
+		{
+			UE_LOG(LogTemp, Warning, TEXT("Transport: hall %d (%s): no walkers' floor: %s"), InStation, *InStyle, UTF8_TO_TCHAR(FloorError.c_str()));
+		}
+	}
 	// the passengers' places
 	auto AddSlots = [&](const TCHAR* Field, bool bSeat)
 	{
@@ -251,6 +304,17 @@ void ALyudStationHall::Setup(ALyudCableway* InWay, int32 InStation, const FStrin
 				const FString K = O->HasField(TEXT("kind")) ? O->GetStringField(TEXT("kind")) : FString();
 				S.Kind = K == TEXT("counter") ? 2 : K == TEXT("rail") ? 3 : K == TEXT("window") ? 4 : K == TEXT("diagram") ? 5
 					: K == TEXT("read") ? 6 : 7;
+				// a standing place by another (Mayak's railing spot 36 cm from its diagram's) or in the furniture (Zenit's
+				// railing spot in the attendant's desk): left out, two people stood in each other there (tools/hallwalk)
+				bool bNearPlace = false;
+				for (const FSlot& Placed : Slots)
+				{
+					bNearPlace = bNearPlace || FVector::Dist2D(Placed.At, S.At) < 50.f;
+				}
+				if (bNearPlace || (S.Kind != 2 && Nav && Nav->Clearance(LyudHallWalkUE::HallLocal(Frame, S.At)) < 10.f))
+				{
+					continue;
+				}
 			}
 			Slots.Add(S);
 		}
@@ -389,7 +453,8 @@ int32 ALyudStationHall::PickSlot(const FString& Key, int32 Age, bool bOut, const
 		P.Kind = (LyudTransport::EHallSpot)S.Kind;
 		P.bTaken = S.Who >= 0;
 		P.Queue = S.Line > 0 ? S.Line : 0;
-		P.bOpen = !P.bTaken && S.Kind != (uint8)LyudTransport::EHallSpot::Queue && Unseen(S.At);   // the line fills by itself
+		// (the line fills by itself; nobody appears where a walker is passing)
+		P.bOpen = !P.bTaken && S.Kind != (uint8)LyudTransport::EHallSpot::Queue && Unseen(S.At) && !WalkerNear(S.At, 90.f);
 		Places.push_back(P);
 	}
 	return LyudTransport::HallPick(Places, TCHAR_TO_UTF8(*Key), Age, bOut, Mood(), Salt);
@@ -968,6 +1033,12 @@ void ALyudStationHall::ClearPeople()
 	// the models asked for and not made into a body (gone while pending, foreseen and never shown) were held for the
 	// world's lifetime; the bodies just destroyed held their own
 	ReleaseAskedModels();
+	if (Nav)
+	{
+		// every walker let go (none marked)
+		Nav->BeginMarks();
+		Nav->EndMarks();
+	}
 	for (FSlot& S : Slots)
 	{
 		S.Who = -1;
@@ -1243,7 +1314,7 @@ void ALyudStationHall::SyncLife(const FVector& Cam, const FVector& Look)
 			LineState(State);
 			const std::vector<int> V(State.GetData(), State.GetData() + State.Num());
 			const int J = LyudFrontDoor::JoinSpot(V);
-			if (J >= 0 && Unseen(Slots[LineSlots[J]].At))
+			if (J >= 0 && Unseen(Slots[LineSlots[J]].At) && !WalkerNear(Slots[LineSlots[J]].At, 90.f))
 			{
 				K = LineSlots[J];
 			}
@@ -1721,7 +1792,7 @@ void ALyudStationHall::Tick(float DeltaTime)
 		ChurnTimer = 40.f + (float)((Seed + (uint32)Clock) % 50);
 		Churn(Cam, PC->PlayerCameraManager->GetCameraRotation().Vector());
 	}
-	TickWalks(DeltaTime);
+	TickWalks(DeltaTime, Cam, PC->PlayerCameraManager->GetCameraRotation().Vector());
 	TickPrompt(DeltaTime);
 	TickBarks(DeltaTime, Cam);
 }
@@ -1869,7 +1940,7 @@ void ALyudStationHall::BuildLine()
 		while (N < LyudHallFront::LineMax)
 		{
 			const FVector P = Customer + Ways[W] * LyudHallFront::LineGap * (N + 1);
-			if (!FarFromPlaces(P) || !Clear(P, 28.f))
+			if (!FarFromPlaces(P) || !Clear(P, 28.f) || (Nav && Nav->Clearance(LyudHallWalkUE::HallLocal(Frame, P)) < 28.f))
 			{
 				break;
 			}
@@ -1975,6 +2046,18 @@ void ALyudStationHall::BuildFrontDoor()
 	{
 		return;
 	}
+	if (Nav)
+	{
+		// the walkers keep off it (its back and sides: 34 x 92 cm)
+		LyudHallWalk::FObstacle Rack;
+		Rack.bBox = true;
+		Rack.At = LyudHallWalkUE::HallLocal(Frame, ShelfAt - Fwd * 2.f);
+		Rack.Yaw = Desk->Yaw - (float)Frame.Rotator().Yaw;
+		Rack.HalfX = 19.f;
+		Rack.HalfY = 48.f;
+		Rack.Why = "lost and found";
+		Nav->AddObstacle(Rack);
+	}
 	const TCHAR* Wood = TEXT("#6B4A2E");
 	PropBox(ShelfAt - Fwd * 16.f + FVector(0, 0, 75.f), Facing, FVector(3.f, 92.f, 150.f), Wood, true);
 	for (const float Y : { -45.f, 45.f })
@@ -2024,9 +2107,98 @@ void ALyudStationHall::LineState(TArray<int32>& Out) const
 	}
 }
 
+FVector ALyudStationHall::WalkEnd(int32 K, float Scale) const
+{
+	// to a seat: up to where the sit-down clip stands (30 cm in front of the seat's point, ANpcBody::Drive), not through the
+	// chair onto the seat; there the clip sits them down
+	if (!Slots.IsValidIndex(K))
+	{
+		return FVector::ZeroVector;
+	}
+	const FSlot& S = Slots[K];
+	return S.SeatHeight > 0.f ? S.At + FRotator(0.f, S.Yaw, 0.f).Vector() * (30.f * Scale) : S.At;
+}
+
+void ALyudStationHall::FillWalkBodies()
+{
+	// everyone in the hall as the walkers see them, in the hall's frame: the walkers where they are now, the others at
+	// their places (a seated one's knees too), the hero. Nav's own scratch (reserved): nothing allocated per frame
+	std::vector<LyudHallWalk::FBody>& Out = Nav->Scratch;
+	Out.clear();
+	for (FPerson& P : People)
+	{
+		P.WalkBody = -1;
+		if (!P.Body.IsValid() || (int32)Out.size() >= LyudHallWalk::MaxBodies - 2)
+		{
+			continue;
+		}
+		LyudHallWalk::FBody B;
+		const LyudHallWalk::FWalker* W = P.bWalking ? Nav->Walker(P.Walk) : nullptr;
+		B.At = W ? W->Pos : LyudHallWalkUE::HallLocal(Frame, P.bWalking ? FMath::Lerp(P.WalkFrom, P.At, FMath::Clamp(P.WalkT, 0.f, 1.f)) : P.At);
+		B.Vel = W ? W->Vel : LyudHallWalk::FV2();
+		B.Walker = W ? P.Walk : -1;
+		P.WalkBody = (int32)Out.size();
+		Out.push_back(B);
+		if (!P.bWalking && P.SeatHeight > 0.f)
+		{
+			LyudHallWalk::FBody Knee;
+			Knee.At = LyudHallWalkUE::HallLocal(Frame, P.At + FRotator(0.f, P.Yaw, 0.f).Vector() * 30.f);
+			Knee.Sep = LyudHallWalk::KneeSep;
+			Knee.bKnee = true;
+			Out.push_back(Knee);
+		}
+	}
+	// the hero in the hall: kept off as anybody standing (he walks where he likes: only the walkers give way)
+	if (const APawn* Hero = UGameplayStatics::GetPlayerPawn(GetWorld(), 0); Hero && !Hero->IsHidden() && (int32)Out.size() < LyudHallWalk::MaxBodies)
+	{
+		const FVector H = Hero->GetActorLocation();
+		if (FVector::Dist2D(H, Middle) < 1500.f && FMath::Abs(H.Z - Middle.Z) < 300.f)
+		{
+			LyudHallWalk::FBody B;
+			B.At = LyudHallWalkUE::HallLocal(Frame, H);
+			Out.push_back(B);
+		}
+	}
+}
+
+bool ALyudStationHall::CanWalkTo(const FPerson& P, int32 K)
+{
+	if (!Nav || !Nav->IsBuilt() || CVarHallWalk.GetValueOnGameThread() == 0 || !Slots.IsValidIndex(K))
+	{
+		return true;
+	}
+	FillWalkBodies();
+	const ANpcBody* B = P.Body.Get();
+	const LyudHallWalk::FWalker* W = P.bWalking ? Nav->Walker(P.Walk) : nullptr;
+	const LyudHallWalk::FV2 From = W ? W->Pos : LyudHallWalkUE::HallLocal(Frame, P.At);
+	return Nav->CanReach(From, LyudHallWalkUE::HallLocal(Frame, WalkEnd(K, B ? B->GetBodyScale() : 1.f)), Nav->Scratch.data(), (int)Nav->Scratch.size(), P.WalkBody);
+}
+
+bool ALyudStationHall::WalkerNear(const FVector& At, float R) const
+{
+	for (const FPerson& P : People)
+	{
+		if (!P.bWalking || !P.Body.IsValid())
+		{
+			continue;
+		}
+		const LyudHallWalk::FWalker* W = Nav ? Nav->Walker(P.Walk) : nullptr;
+		const FVector Now = W ? LyudHallWalkUE::HallWorld(Frame, W->Pos, 0.f) : FMath::Lerp(P.WalkFrom, P.At, FMath::Clamp(P.WalkT, 0.f, 1.f));
+		if (FVector::Dist2D(Now, At) < R)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 void ALyudStationHall::StartWalk(FPerson& P, const FVector& To, float Yaw, uint8 Pose)
 {
-	P.WalkFrom = P.bWalking ? FMath::Lerp(P.WalkFrom, P.At, FMath::Clamp(P.WalkT, 0.f, 1.f)) : P.At;
+	// on the way already (one more step up the line): on from where they are
+	const LyudHallWalk::FWalker* Was = P.bWalking && Nav ? Nav->Walker(P.Walk) : nullptr;
+	const float WasLocalZ = (float)Frame.InverseTransformPosition(P.WalkFrom).Z;
+	P.WalkFrom = Was ? LyudHallWalkUE::HallWorld(Frame, Was->Pos, WasLocalZ + ((float)Frame.InverseTransformPosition(P.At).Z - WasLocalZ) * FMath::Clamp(Was->Total > 1.f ? Was->Travelled / Was->Total : 1.f, 0.f, 1.f))
+		: P.bWalking ? FMath::Lerp(P.WalkFrom, P.At, FMath::Clamp(P.WalkT, 0.f, 1.f)) : P.At;
 	P.At = To;
 	P.Yaw = Yaw;
 	P.BaseYaw = Yaw;
@@ -2037,34 +2209,164 @@ void ALyudStationHall::StartWalk(FPerson& P, const FVector& To, float Yaw, uint8
 	P.SeatHeight = 0.f;
 	P.TalkLeft = 0.f;
 	P.SitLeft = 0.f;
+	P.StuckLeft = LyudHallWalk::FNav::StuckSeconds;
+	// the walker (HallWalk.h): a route round the stairwell, the furniture and the people, then kept off everyone on the way
+	if (Nav && Nav->IsBuilt() && CVarHallWalk.GetValueOnGameThread() != 0)
+	{
+		FillWalkBodies();
+		const ANpcBody* B = P.Body.Get();
+		const bool bSeat = Slots.IsValidIndex(P.Slot) && Slots[P.Slot].SeatHeight > 0.f;
+		const LyudHallWalk::FV2 End = LyudHallWalkUE::HallLocal(Frame, bSeat ? WalkEnd(P.Slot, B ? B->GetBodyScale() : 1.f) : To);
+		const LyudHallWalk::FV2 Seat = LyudHallWalkUE::HallLocal(Frame, To);
+		const float LocalYaw = Yaw - (float)Frame.Rotator().Yaw;
+		if (LyudHallWalk::FWalker* W = Nav->Walker(P.Walk))
+		{
+			W->Self = P.WalkBody;
+			W->Pos = LyudHallWalkUE::HallLocal(Frame, P.WalkFrom);
+			Nav->Retarget(P.Walk, End, Nav->Scratch.data(), (int)Nav->Scratch.size(), bSeat, Seat, LocalYaw);
+		}
+		else
+		{
+			P.Walk = Nav->StartWalk(LyudHallWalkUE::HallLocal(Frame, P.WalkFrom), End, P.WalkBody, Nav->Scratch.data(), (int)Nav->Scratch.size(), bSeat, Seat, LocalYaw);
+		}
+	}
+	else
+	{
+		if (Nav)
+		{
+			Nav->EndWalk(P.Walk);
+		}
+		P.Walk = -1;
+	}
 }
 
-void ALyudStationHall::TickWalks(float DeltaTime)
+void ALyudStationHall::TickWalks(float DeltaTime, const FVector& Cam, const FVector& Look)
 {
-	for (FPerson& P : People)
+	const bool bNav = Nav && Nav->IsBuilt();
+	const bool bDebug = CVarHallWalkDebug.GetValueOnGameThread() != 0;
+	if (bNav)
 	{
+		// the walkers of people gone (the churn, the station life) let go; the rest stepped in turn, each seeing where the
+		// ones before it went this frame
+		Nav->BeginMarks();
+		for (const FPerson& P : People)
+		{
+			if (P.bWalking && P.Body.IsValid())
+			{
+				Nav->Mark(P.Walk);
+			}
+		}
+		Nav->EndMarks();
+		FillWalkBodies();
+	}
+	const FRotator FrameRot = Frame.Rotator();
+	// one held-up walker's search for another place a frame (each is up to five routes, ~0.1-0.25 ms apiece): two stuck
+	// on the same frame (usually face to face) take turns, a frame apart
+	bool bStuckSearched = false;
+	for (int32 I = 0; I < People.Num(); I++)
+	{
+		FPerson& P = People[I];
 		ANpcBody* B = P.Body.Get();
 		if (!P.bWalking || !B)
 		{
 			continue;
 		}
-		// to a seat: up to where the sit-down clip stands (30 cm in front of the seat's point, ANpcBody::Drive), not through the
-		// chair onto the seat; there the clip sits them down (they dropped from the walk straight into the seated loop)
 		const bool bToSeat = Slots.IsValidIndex(P.Slot) && Slots[P.Slot].SeatHeight > 0.f;
-		const FVector End = bToSeat ? P.At + FRotator(0.f, P.Yaw, 0.f).Vector() * (30.f * B->GetBodyScale()) : P.At;
-		const float Len = FVector::Dist(P.WalkFrom, End);
-		P.WalkT = Len < 1.f ? 1.f : P.WalkT + DeltaTime * LyudHallFront::WalkSpeed / Len;
-		if (P.WalkT >= 1.f)
+		LyudHallWalk::FWalker* W = bNav ? Nav->Walker(P.Walk) : nullptr;
+		if (W)
 		{
-			P.bWalking = false;
-			P.Pose = P.WalkPose;
-			P.SeatHeight = Slots.IsValidIndex(P.Slot) ? Slots[P.Slot].SeatHeight : 0.f;
-			P.SitLeft = bToSeat ? ANpcBody::SitSeconds : 0.f;
-			DriveBody(P, B, P.At, P.Yaw, (EPersonPose)P.Pose, 0.f, P.SeatHeight, DeltaTime, false);
-			continue;
+			W->Self = P.WalkBody;
+			const bool bThere = Nav->Step(P.Walk, Nav->Scratch.data(), (int)Nav->Scratch.size(), DeltaTime);
+			if (!bThere)
+			{
+				// the floor's heights: from where they set off to the place, by the way gone
+				const float Z0 = (float)Frame.InverseTransformPosition(P.WalkFrom).Z, Z1 = (float)Frame.InverseTransformPosition(P.At).Z;
+				const float F = FMath::Clamp(W->Total > 1.f ? W->Travelled / W->Total : 1.f, 0.f, 1.f);
+				const FVector Now = LyudHallWalkUE::HallWorld(Frame, W->Pos, Z0 + (Z1 - Z0) * F);
+				const float Speed = FMath::Sqrt(W->Vel.X * W->Vel.X + W->Vel.Y * W->Vel.Y);
+				DriveBody(P, B, Now, W->Yaw + (float)FrameRot.Yaw, Speed > 8.f ? EPersonPose::Walk : EPersonPose::Stand, Speed, 0.f, DeltaTime, false);
+				if (bDebug)
+				{
+					FVector Prev = Now + FVector(0, 0, 5.f);
+					for (int32 K = W->Next; K < W->NumPath; K++)
+					{
+						const FVector Q = LyudHallWalkUE::HallWorld(Frame, W->Path[K], Z1 + 5.f);
+						DrawDebugLine(GetWorld(), Prev, Q, W->BlockedFor > 0.5f ? FColor::Red : FColor::Green, false, -1.f, 0, 2.f);
+						Prev = Q;
+					}
+					DrawDebugCircle(GetWorld(), Now + FVector(0, 0, 3.f), LyudHallWalk::MinSep * 0.5f, 16, FColor::Yellow, false, -1.f, 0, 1.f, FVector(0, 1, 0), FVector(1, 0, 0), false);
+				}
+				// held up for good: another free place they can get to (the counter's line and its front excepted); none
+				// for long, out to the platform when nobody sees (as the churn sends passengers)
+				P.StuckLeft -= DeltaTime;
+				if (!bStuckSearched && W->BlockedFor > LyudHallWalk::FNav::StuckSeconds && P.StuckLeft <= 0.f && P.Role == TEXT("passenger"))
+				{
+					P.StuckLeft = LyudHallWalk::FNav::StuckSeconds;
+					const bool bInLine = Slots.IsValidIndex(P.Slot) && (Slots[P.Slot].Kind == 2 || Slots[P.Slot].Kind == 8);
+					bStuckSearched = !bInLine;
+					int32 Other = -1;
+					for (int32 K = 0, Tries = 0; K < Slots.Num() && Other < 0 && !bInLine && Tries < 4; K++)
+					{
+						const FSlot& S = Slots[K];
+						if (S.Who < 0 && S.Kind != 2 && S.Kind != 8)
+						{
+							Tries++;        // (a route looked for each: four at most, once in StuckSeconds)
+							Other = CanWalkTo(P, K) ? K : -1;
+						}
+					}
+					if (Other >= 0)
+					{
+						if (Slots.IsValidIndex(P.Slot) && Slots[P.Slot].Who == I)
+						{
+							Slots[P.Slot].Who = -1;
+						}
+						Slots[Other].Who = I;
+						P.Slot = Other;
+						const FSlot& S = Slots[Other];
+						StartWalk(P, S.At, S.Yaw, (uint8)(S.Kind == 1 ? EPersonPose::Eat : S.SeatHeight > 0.f ? EPersonPose::Sit : EPersonPose::Stand));
+					}
+					else if (!bInLine && P.Run < 0 && W->BlockedFor > 2.f * LyudHallWalk::FNav::StuckSeconds)
+					{
+						const FVector D = Now + FVector(0, 0, 100.f) - Cam;
+						if (FVector::DotProduct(D.GetSafeNormal(), Look) < 0.35f || D.Size() > 2500.f)
+						{
+							if (Slots.IsValidIndex(P.Slot) && Slots[P.Slot].Who == I)
+							{
+								Slots[P.Slot].Who = -1;
+							}
+							Nav->EndWalk(P.Walk);
+							P.Walk = -1;
+							P.bWalking = false;
+							P.Body->Destroy();
+							P.Body = nullptr;
+							Unpresent(P);
+						}
+					}
+				}
+				continue;
+			}
+			Nav->EndWalk(P.Walk);
+			P.Walk = -1;
 		}
-		const FVector Now = FMath::Lerp(P.WalkFrom, End, P.WalkT);
-		DriveBody(P, B, Now, (P.At - P.WalkFrom).Rotation().Yaw, EPersonPose::Walk, LyudHallFront::WalkSpeed, 0.f, DeltaTime, false);
+		else
+		{
+			// no floor for the walkers (or lyud.Transport.HallWalk 0): the old straight walk
+			const FVector End = bToSeat ? WalkEnd(P.Slot, B->GetBodyScale()) : P.At;
+			const float Len = FVector::Dist(P.WalkFrom, End);
+			P.WalkT = Len < 1.f ? 1.f : P.WalkT + DeltaTime * LyudHallFront::WalkSpeed / Len;
+			if (P.WalkT < 1.f)
+			{
+				const FVector Now = FMath::Lerp(P.WalkFrom, End, P.WalkT);
+				DriveBody(P, B, Now, (P.At - P.WalkFrom).Rotation().Yaw, EPersonPose::Walk, LyudHallFront::WalkSpeed, 0.f, DeltaTime, false);
+				continue;
+			}
+		}
+		// there: the pose of the place (a seat: the sit-down clip from the point in front of it)
+		P.bWalking = false;
+		P.Pose = P.WalkPose;
+		P.SeatHeight = Slots.IsValidIndex(P.Slot) ? Slots[P.Slot].SeatHeight : 0.f;
+		P.SitLeft = bToSeat ? ANpcBody::SitSeconds : 0.f;
+		DriveBody(P, B, P.At, P.Yaw, (EPersonPose)P.Pose, 0.f, P.SeatHeight, DeltaTime, false);
 	}
 }
 
@@ -2140,21 +2442,34 @@ void ALyudStationHall::StepLine(const FVector& Cam, const FVector& Look)
 	{
 		return;
 	}
+	// the nearest free place, a table first, that can be got to now (round the furniture and the people: a chair between
+	// two sitters facing a desk 60 cm off is not, tools/hallwalk); the first three tried
 	int32 Best = -1;
-	float BestD = 2000.f;
-	for (int32 I = 0; I < Slots.Num(); I++)
+	int32 Tried[3] = { -1, -1, -1 };
+	for (int32 Try = 0; Try < 3 && Best < 0; Try++)
 	{
-		const FSlot& S = Slots[I];
-		if (S.Who >= 0 || S.Kind == 2 || S.Kind == 8 || S.Kind == 5 || S.Kind == 6)
+		int32 Cand = -1;
+		float BestD = 2000.f;
+		for (int32 I = 0; I < Slots.Num(); I++)
 		{
-			continue;
+			const FSlot& S = Slots[I];
+			if (S.Who >= 0 || S.Kind == 2 || S.Kind == 8 || S.Kind == 5 || S.Kind == 6 || I == Tried[0] || I == Tried[1])
+			{
+				continue;
+			}
+			const float D = FVector::Dist(S.At, P.At) * (S.Kind == 1 || S.Kind == 7 ? 0.6f : 1.f);   // a table first
+			if (D < BestD)
+			{
+				BestD = D;
+				Cand = I;
+			}
 		}
-		const float D = FVector::Dist(S.At, P.At) * (S.Kind == 1 || S.Kind == 7 ? 0.6f : 1.f);   // a table first
-		if (D < BestD)
+		if (Cand < 0)
 		{
-			BestD = D;
-			Best = I;
+			break;
 		}
+		Tried[Try] = Cand;
+		Best = CanWalkTo(P, Cand) ? Cand : -1;
 	}
 	if (Best < 0)
 	{
@@ -2305,10 +2620,19 @@ FString ALyudStationHall::Report() const
 	const FString FrontWords = FString::Printf(TEXT("; front door: %s, counter %s, line [%s], punch %s, board %s (%d flips), shelf %s"),
 		bFront ? TEXT("yes") : TEXT("no"), CounterKey.IsEmpty() ? TEXT("-") : *CounterKey, *LineWords, PunchAt.IsZero() ? TEXT("no") : TEXT("yes"),
 		Board ? TEXT("yes") : TEXT("no"), FlapBoard.IsValid() ? FlapBoard->Flips() : 0, ShelfAt.IsZero() ? TEXT("no") : TEXT("yes"));
-	return FString::Printf(TEXT("hall %d %s: dressing %s, cores %s, %d lamps (%s), %d places, staff %d/%d, passengers %d (%d riders of the station life, %d in the hall by it, filler want %d)%s; open %s%s%s"),
+	int32 Walking = 0;
+	for (const FPerson& P : People)
+	{
+		Walking += P.bWalking && P.Body.IsValid() ? 1 : 0;
+	}
+	const FString WalkWords = Nav && Nav->IsBuilt()
+		? FString::Printf(TEXT("; walkers: %d walking, %d routes (%d none), %d stepped aside, floor %d furniture"), Walking, (int32)Nav->PlansMade,
+			(int32)Nav->PlansFailed, (int32)Nav->Asides, (int32)Nav->Layout().Obstacles.size())
+		: FString::Printf(TEXT("; walkers: %d walking, no floor (straight walks)"), Walking);
+	return FString::Printf(TEXT("hall %d %s: dressing %s, cores %s, %d lamps (%s), %d places, staff %d/%d, passengers %d (%d riders of the station life, %d in the hall by it, filler want %d)%s; open %s%s%s%s"),
 		Station, *Style, Detail ? TEXT("yes") : TEXT("no"), Cores ? TEXT("yes") : TEXT("no"), Lights.Num(), bLightsOn ? TEXT("on") : TEXT("off"),
 		Slots.Num(), Staff, StaffPlan.Num(), Pass, Riders, (int32)Here.size(), WantPassengers(), *Who, LifeOpen() ? TEXT("yes") : TEXT("no"),
-		Tr && Tr->GetLife() ? *FString::Printf(TEXT(", %s"), UTF8_TO_TCHAR(Tr->GetLife()->Report(*Tr->GetNet()).c_str())) : TEXT(""), *FrontWords);
+		Tr && Tr->GetLife() ? *FString::Printf(TEXT(", %s"), UTF8_TO_TCHAR(Tr->GetLife()->Report(*Tr->GetNet()).c_str())) : TEXT(""), *FrontWords, *WalkWords);
 }
 
 static FAutoConsoleCommandWithWorldAndArgs GTransportHall(TEXT("Transport.Hall"),

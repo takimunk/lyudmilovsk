@@ -35,7 +35,17 @@ public:
 	float FallS = 1.5f;
 	float GetupS = 1.1f;
 	float Side = 1.f;
+	/** On his feet on the ice: how near a hard turn is to throwing him (0..1, a sway that grows), his speed against the top
+	 *  (0..1, the view widens a little; 0 while the camera is raised), and a crack's jolt (1 at the crack, dying away). */
+	float Wobble = 0.f;
+	float SpeedShare = 0.f;
+	float Jolt = 0.f;
 	virtual bool ModifyCamera(float DeltaTime, struct FMinimalViewInfo& InOutPOV) override;
+
+private:
+	float SwayT = 0.f;
+	float WobbleEased = 0.f;
+	float SpeedEased = 0.f;
 };
 
 /**
@@ -160,6 +170,10 @@ private:
 	void LeaveIce(AHeroCharacter* Hero);
 	void ShowBlades(AHeroCharacter* Hero, bool bShow);
 	bool HeroOnPondIce(const AHeroCharacter* Hero) const;
+	/** A skater of the town within 15 m of At says the event's line (a fall, a record glide): false when nobody is there. */
+	bool BarkNearRink(const FVector& At, const TCHAR* InEvent);
+	/** Off the ice after a skate: its distance and longest glide, and the diary's skating day. */
+	void EndSkate();
 
 	// the banya and the cold water
 	void TickBanya(AHeroCharacter* Hero, float Dt);
@@ -212,6 +226,15 @@ private:
 	bool bLastFeet = false;
 	float SkatedM = 0.f;
 	bool bFirstGlide = false, bLongGlide = false;
+	/** This time on the ice (since he stepped on in skates): metres, the longest glide, the record before the glide that runs. */
+	float SessionM = 0.f, SessionBestGlide = 0.f, RecordBefore = 0.f;
+	/** WorldTime of the last fall (a second one soon after brings the tip), the tips and the how-to said this visit to the town. */
+	double LastFallTime = -1000.0;
+	bool bHowToSaid = false, bTipTurnSaid = false, bTipCrackSaid = false;
+	/** The blade's skid heard once a hard turn's sway passes half. */
+	bool bSkidHeard = false;
+	/** The rink's activities (skate, skate_busy) in the people's table, -2 until looked up. */
+	int32 SkateActs[2] = { -2, -2 };
 
 	// the banya
 	bool bInSteam = false;
@@ -233,6 +256,8 @@ private:
 	/** The right hand: down into the snow and packing it while he scoops, up behind the shoulder, then over and forward
 	 *  with the throw (the hand's override); let go once the throw is through. */
 	void SnowArm(AHeroCharacter* Hero, float Dt);
+	/** The packed ball on the right palm (bShow), or put away; moved only while shown. */
+	void HandBall(const AHeroCharacter* Hero, bool bShow);
 	float Splat = 0.f;
 	int32 Rolling = -1;            // the snowman whose next ball is being rolled (-1: none)
 	float RollR = 0.f;
@@ -274,6 +299,8 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> BallPool;
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> PuffPool;
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> RollPart;
+	/** The snowball in the right fist from the packing to the throw (the flying ball's mesh, kept on the palm by SnowArm). */
+	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> HandBallPart;
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> ManParts;
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> Glide;
 	UPROPERTY(Transient) TObjectPtr<ULyudIceFallCamera> FallCam;

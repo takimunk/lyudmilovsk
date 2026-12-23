@@ -32,6 +32,8 @@
  "line.yard.goal.m": "Гол!",
  "line.yard.hero_join.f": "Давай с нами! Прячься скорей!",
  "line.yard.hero_join.m": "Давай с нами! Прячься скорей!",
+ "line.yard.hero_left.f": "Эй, ты куда? Мы же ещё не доиграли!",
+ "line.yard.hero_left.m": "Эй, ты куда? Мы же ещё не доиграли!",
  "line.yard.miss.hopscotch.f": "Ой, на черту наступила!",
  "line.yard.miss.hopscotch.m": "Ой, на черту наступил!",
  "line.yard.miss.rope.f": "Сбилась! Моя очередь крутить.",

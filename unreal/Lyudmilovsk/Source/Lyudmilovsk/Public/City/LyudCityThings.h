@@ -22,6 +22,7 @@ class SLyudCityProc;
 class SLyudCityPage;
 class USceneComponent;
 struct FLyudCityLoad;
+struct FLyudCityPartDef;
 namespace LyudCity { class FModel; class FCups; struct FGameState; struct FPageTurn; struct FProcState; }
 
 /** A club tournament as the town paper prints it (ULyudCityThings::GetCupNews): its name, venue and first round (keys, minutes
@@ -326,6 +327,17 @@ public:
 	/** A thing is in view with its prompt up (others who use E, the park's benches, step aside). */
 	bool HasThingInView() const { return Picked >= 0; }
 
+	// --- moving parts (docs/city_interiors.md "Doors, drawers and sashes that move"; ULyudCityParts places and moves them)
+
+	/** Goes up each time the data is taken (interiors.json read): ULyudCityParts asks GetParts again. */
+	int32 PartsVersion() const { return PartsDataVersion; }
+	/** Every moving part of every thing (a wardrobe's leaves, a cupboard's door, a window's sash, a drawer), appended to Out.
+	 *  A pass over all things: once per PartsVersion. */
+	void GetParts(TArray<FLyudCityPartDef>& Out) const;
+	/** Is the thing open now: a window opened on this visit (FModel::IsWindowOpen; shut behind him as he leaves the plot), or
+	 *  the thing whose page is up (a wardrobe, a cupboard, a drawer: open while what is inside is read). Not saved. */
+	bool IsThingOpen(int32 Thing) const;
+
 	// --- room tones
 
 	/** "tone cafe_room (loop rest_room, 0.30) at P-CAFE" or "silence": logs and returns it. */
@@ -613,6 +625,10 @@ private:
 	/** The page shown: its thing, lines left to show this time ("E — next"), where the hero stood. */
 	TSharedPtr<SLyudCityPage> Page;
 	int32 PageThing = -1;
+	/** PartsVersion: up by one at every AdoptLoaded. */
+	int32 PartsDataVersion = 0;
+	/** The page up is PageThing's own act (false: a shut plot's words), so its leaves open (IsThingOpen). */
+	bool bPageOpensThing = false;
 	int32 PageLeft = 0;
 	FVector PageFrom = FVector::ZeroVector;
 	FText PageTitle;
@@ -699,6 +715,13 @@ private:
 	FName GameDoEvent;
 	FString GameDoTarget;
 	int32 GameBeatShown = -1;
+	/** A duel: the opponent's look is on the panel (their pause to think is over); turns lost in a row; the moves' cycle is
+	 *  shown (the first games of an act, or once two turns in a row are lost). */
+	bool bGameTellUp = false;
+	int32 GameLostRun = 0;
+	bool bGameCycle = false;
+	/** The opponent has been beaten before (their win stamp is there): which of the rematch greetings they say (0: none). */
+	int32 GameRematch = 0;
 	FText GameTitle;
 	FText GameOpponent;
 	/** The procedure being played (Def < 0: none; made once), its panel (made once, collapsed between scenes), where the hero
@@ -743,6 +766,8 @@ private:
 	int32 SleepThing = -1;
 	FString SleepLine;
 	FText SleepTitle;
+	/** The language the hour chooser was written in (a switch in the menu while it is up writes it again). */
+	FString SleepChoiceLang;
 	bool bSleeping = false;
 	/** A paid bed's act and the roubles it took (Run), given back with its day's use when the chooser is left without sleep. */
 	int32 SleepPaidAct = -1;

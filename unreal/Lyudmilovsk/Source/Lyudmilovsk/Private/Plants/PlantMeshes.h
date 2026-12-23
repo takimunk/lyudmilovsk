@@ -22,6 +22,15 @@ namespace PlantMeshes
 	                       uint32 Seed = 0, UTexture2D** OutScarMask = nullptr);
 
 	/**
+	 * BuildWood in two halves, for a re-shape off the game thread. PrepareWood is pure data (the vertices, the mesh
+	 * description and, with bMarks, the mark mask's pixels): any thread. FinishWood makes the mesh and the mask from it on
+	 * the game thread, the same as BuildWood(.., OutScarMask) would have (Prep is consumed).
+	 */
+	struct FWoodPrep;
+	TSharedPtr<FWoodPrep, ESPMode::ThreadSafe> PrepareWood(const TArray<FPlantSkeleton::FTube>& Tubes, const FPlantBark& Bark, float Age, uint32 Seed, bool bMarks);
+	UStaticMesh* FinishWood(UObject* Outer, UStaticMesh* Mesh, FWoodPrep& Prep, UTexture2D** OutScarMask);
+
+	/**
 	 * A cluster of the species' leaves about the origin (a short twig along Z, blades facing up),
 	 * real size, one-sided (the material is two-sided).
 	 */

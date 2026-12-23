@@ -224,10 +224,10 @@ THANKS_LINES = [
 
 CORRESPONDENTS = [
     dict(id="h_holm", home="P-T1H2", shelf="P-T1H2/flat_books_sea", person="",
-         name=T("letters.who.holm", "Виктор Сергеевич Холм", "Viktor Sergeyevich Holm", "ヴィクトル・セルゲーエヴィチ・ホルム"),
+         name=T("letters.who.holm", "Виктор Сергеевич Хольм", "Viktor Sergeyevich Holm", "ヴィクトル・セルゲーエヴィチ・ホルム"),
          replies=[
              T("letters.home.holm.1",
-               "Молодой человек!\n\nВаша открытка «{0}» принята на борт и поставлена между лоциями, где ей и место. Консьержка говорит, это вы записали мне прогноз в журнал. Почерк у вас, извините, как у юнги, но ветер записан верно.\n\nВ. С. Холм, штурман дальнего плавания",
+               "Молодой человек!\n\nВаша открытка «{0}» принята на борт и поставлена между лоциями, где ей и место. Консьержка говорит, это вы записали мне прогноз в журнал. Почерк у вас, извините, как у юнги, но ветер записан верно.\n\nВ. С. Хольм, штурман дальнего плавания",
                "Young man,\n\nYour postcard \"{0}\" has been taken aboard and stood between the pilot books, where it belongs. The concierge says it was you who wrote the forecast in my log. Your handwriting, forgive me, is a ship's boy's, but the wind is written down right.\n\nV. S. Holm, master mariner",
                "若者へ\n\n君のはがき「{0}」は乗船を許され、水路誌のあいだに立ててある。そこが似合いの場所だ。管理人の話では、航海日誌に天気予報を書いてくれたのは君だそうだね。字は見習い水夫だが、風向きは正しく書けている。\n\n遠洋航海士　V・S・ホルム"),
              T("letters.home.holm.2",
@@ -236,7 +236,7 @@ CORRESPONDENTS = [
                "見習い水夫くん\n\n二枚目のはがき「{0}」。これでもう文通だ。文通というものを私は尊重する。ムルマンスクの古い友人とは、四十年はがきでチェスを指している。君にも郵便での一局を申し込もう。私の手：e2–e4。手で答えなくていい、天気で答えなさい。\n\nV・S・H"),
          ],
          invite=T("letters.home.holm.invite",
-                  "Юнга!\n\nПриглашаю на флотский чай. Дверь у меня, как известно, не заперта: на судне каюты не запирали. Приходите вечером, покажу, как пишется настоящий вахтенный журнал, и расскажу про Бискай в семьдесят четвёртом. Сахар не обещаю, обещаю сухари.\n\nВ. С. Холм",
+                  "Юнга!\n\nПриглашаю на флотский чай. Дверь у меня, как известно, не заперта: на судне каюты не запирали. Приходите вечером, покажу, как пишется настоящий вахтенный журнал, и расскажу про Бискай в семьдесят четвёртом. Сахар не обещаю, обещаю сухари.\n\nВ. С. Хольм",
                   "Ship's boy,\n\nI invite you to navy tea. My door, as you know, isn't locked: on board ship we never locked the cabins. Come in the evening: I'll show you how a real watch log is kept and tell you about Biscay in seventy-four. I don't promise sugar; I promise ship's biscuit.\n\nV. S. Holm",
                   "見習い水夫くん\n\n海軍式のお茶に招待しよう。ご存じのとおり、うちのドアに鍵はかかっていない。船では船室に鍵をかけなかったからね。夕方に来なさい。本物の航海日誌の書き方を見せて、七十四年のビスケー湾の話をしよう。砂糖は約束しないが、乾パンは約束する。\n\nV・S・ホルム"),
          shelf_note=T("letters.shelf.holm", "Между лоциями стоит моя открытка. Рядом с открыткой от «К.» из Мурманска.",

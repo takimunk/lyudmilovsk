@@ -8,8 +8,12 @@ Writes per type:
                                       (window cards: UV0 over the pane, UV1 = the light texel; CT_Window outside,
                                       CT_WindowIn the room side)
                                       SM_<type>_Dress_<id>: one mesh per swappable dressing set (B.dress, no collision)
+    blender/export/city/parts/<part type>.glb   SM_CityPart_<part type>: a leaf, door, drawer or sash that moves, in its
+                                      own frame (pivot at the origin), one per part TYPE shared by every building
+                                      (moving_parts.py; the json's "parts" place them)
     blender/export/city/<type>.json   footprint, entrances, spots, flats, windows (the life thread's contract), tris,
-                                      dress (id, when, tris, bounds: docs/city_dress.md)
+                                      dress (id, when, tris, bounds: docs/city_dress.md), parts (moving parts: thing,
+                                      type, pivot, yaw, swing/tilt/slide, grip) and part_types
     renders/city/<type>_day.jpg, <type>_night.jpg   preview renders (unless --no-render)
 and prints a lint (triangles, UV stretch, degenerate faces, coplanar fights fixed).
 """
@@ -30,6 +34,7 @@ sys.path.insert(0, os.path.join(HERE, "buildings"))
 import citykit  # noqa: E402
 import citymats  # noqa: E402
 import geom  # noqa: E402
+import moving_parts  # noqa: E402
 
 EXPORT = os.path.join(ROOT, "blender", "export", "city")
 RENDERS = os.path.join(ROOT, "renders", "city")
@@ -260,7 +265,7 @@ def material(slot, night=False):
         nt.links.new(lp.outputs["Is Camera Ray"], st.inputs[0])
         nt.links.new(st.outputs[0], bsdf.inputs["Emission Strength"])
         nt.links.new(_round_alpha(nt), bsdf.inputs["Alpha"])
-    if slot == "CT_Opal":
+    if slot in ("CT_Opal", "CT_OpalOut"):
         bsdf.inputs["Emission Color"].default_value = lin
         bsdf.inputs["Emission Strength"].default_value = 3.0
     if slot == "CT_Neon" and night:
@@ -296,11 +301,42 @@ def to_object(name, m, slots=None, lit=None, night=False):
             for li in p.loop_indices:
                 uv1.data[li].uv = t
             litattr.data[p.index].value = 1.0 if (lit and s in lit) else 0.0
+    nrm = getattr(m, "nrm", None)
+    loops = None
+    if nrm:     # smooth-shaded corners (geom.Mesh.face nrm): custom normals, every other corner keeps its face's normal
+        loops = [None] * len(me.loops)
+        for p, (_, idx, _) in zip(me.polygons, m.faces):
+            fn = tuple(p.normal)
+            for k, li in enumerate(p.loop_indices):
+                loops[li] = nrm.get(idx[k], fn)
     me.validate()
+    if loops and len(loops) == len(me.loops):      # validate dropped nothing (else the corners no longer line up: flat)
+        me.normals_split_custom_set(loops)
     me.update()
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
     return ob
+
+
+PARTS = os.path.join(EXPORT, "parts")
+
+
+def export_part(ptype, m):
+    """blender/export/city/parts/<type>.glb: SM_CityPart_<type>, the part in its own frame (pivot at the origin). The
+    same type is the same geometry (its name holds the hash), so a later build of another building writes the same file."""
+    os.makedirs(PARTS, exist_ok=True)
+    keep = set(bpy.data.objects)
+    ob = to_object("SM_CityPart_" + ptype, m)
+    bpy.ops.object.select_all(action="DESELECT")
+    ob.select_set(True)
+    path = os.path.join(PARTS, ptype + ".glb")
+    bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_format="GLB", export_yup=True,
+                              export_apply=False, export_materials="EXPORT", export_image_format="NONE",
+                              export_attributes=False)
+    for o in list(bpy.data.objects):
+        if o not in keep:
+            bpy.data.objects.remove(o, do_unlink=True)
+    return path
 
 
 def export(type_id, obs):
@@ -440,7 +476,14 @@ def build_one(type_id, variant=None):
         out_id = type_id
     B = citykit.Building(type_id)
     mod.build(B)
+    roofs = 0
+    if getattr(mod, "ROOF_CLUTTER", True):          # vents, hatches and TV masts on the flat roofs (roofkit.py)
+        import roofkit
+        roofs = roofkit.dress_roofs(B, out_id)
+    B.cut_parts()                  # the moving parts' faces out of the detail (moving_parts.py)
     report = lint(B)
+    if roofs:
+        report.append("roof clutter: %d items" % roofs)
     info = getattr(mod, "INFO", {})
     os.makedirs(EXPORT, exist_ok=True)
     with open(os.path.join(EXPORT, out_id + ".json"), "w") as f:
@@ -460,6 +503,12 @@ def build_one(type_id, variant=None):
             obs.append(to_object("SM_%s_Dress_%s" % (out_id, d["id"]), d["mesh"], night=night))
         if not night:
             results["glb"] = export(out_id, obs)
+            for ptype, pm in sorted(B.part_meshes.items()):     # one small mesh per part type, shared by the town
+                export_part(ptype, pm)
+            if B.part_meshes:
+                results["parts"] = os.path.join(EXPORT, "parts")
+        if B.parts and DO_RENDER:      # the previews show the moving parts shut, where they are in the game
+            to_object("Parts_%s" % out_id, moving_parts.posed(B, 0.0), night=night)
         if DO_RENDER:
             results["night" if night else "day"] = render(out_id, B, night)
     print("CITY %s" % out_id)

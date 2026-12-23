@@ -66,6 +66,17 @@ localization/voice.json  (speakers: voice + direction, per-line directions, TTS 
   `python3 tools/gen_voice.py --lang ru --stale` (one line: add its key and `--force`), the same for `en` and `ja`, then
   `unreal/scripts/import_voice.py`; all at once: `tools/voice/voice_all.sh` (`--cost` = the estimate, free; `gen_voice.py --design`
   designs the missing MiniMax voices, $3 each; a speaker with `skip` is left unvoiced). Cost: about 0.1 $ per 1000 characters, the whole NPC set (83 lines, about 20 000 characters with the direction tags) is roughly 2 $ for all three languages.
+* **Voiced speakers stay voiced.** A speaker with at least one take in the current language (`/Game/Voice/<lang>`) is voiced
+  there; a new line of theirs written before its take exists would leave them silent every few talks. So the people's everyday
+  talk (`again` exchanges and `sun.<state>` words of `npc_dialogue.txt`, `UNpcDialogueSubsystem::StartTalk`) passes over an
+  exchange while one of its lines is a voiced speaker's with no take in that language: the turn goes round the voiced exchanges,
+  a sun word is left for the exchange in turn. The hero's lines count only in a talk with a voiced person (with the campers,
+  the ranger or the ship's people his words are text, as theirs are). Never held back: quest and aside talk, the first
+  conversation, a pool with no voiced exchange at all (then everything is said as written). Speakers who never had a take keep
+  all their lines. The index comes from the asset registry once per language and level start (`IndexVoices`, nothing loaded),
+  so a line imported later comes in by itself. What is waiting for a voice run, with characters per language and the price:
+  `python3 tools/unvoiced_lines.py` (`docs/audits/unvoiced_lines_1222.md`). Write new lines for a voiced speaker freely, but
+  they are heard only after `gen_voice.py` + `import_voice.py` for every language.
 * Money, dates and numbers in text: pass as arguments, format per language in the string (`{0} руб.` / `{0} rub.` / `{0}ルーブル`).
 
 ## 4. What not to do

@@ -3,10 +3,12 @@
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "Templates/PimplPtr.h"
 #include "World/LyudFrontEnd.h"
 #include "LyudBirdGuide.generated.h"
 
 class SWidget;
+class FLyudHeldProp;
 
 /** One live bird as the guide shows it (map metres, as ULyudQuests::Frame). */
 struct FLyudGuideBird
@@ -82,4 +84,12 @@ private:
 	TSharedPtr<SWidget> Page;
 	uint64 OpenedFrame = 0;
 	void Lock(bool bLock);
+	/** The guide in both hands under its page while it is open (as a library book is read, ULyudBookScreen::HoldBook):
+	 *  it comes up from the hip as the page opens and goes back down after it shuts. */
+	void HoldGuide(float DeltaTime);
+	TPimplPtr<FLyudHeldProp> GuideHands;
+	float GuideUp = 0.f;
+	/** The level is going: the page is taken down in silence. */
+	bool bGoing = false;
+	void PlayGuideSound(FName Pool) const;
 };

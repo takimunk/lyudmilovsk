@@ -637,6 +637,12 @@ void ULyudWinterPlay::BuildBallMeshes()
 			PuffPool.Add(C);
 		}
 	}
+	// the ball being packed in the fist, until it leaves the hand with the throw
+	HandBallPart = MakePart(BallMesh, TEXT("SnowballInHand"), false, FTransform::Identity, 3000.f, true);
+	if (HandBallPart)
+	{
+		HandBallPart->SetVisibility(false);
+	}
 	RollPart = MakePart(SnowSphere, TEXT("RolledBall"), false, FTransform::Identity, 12000.f, true);
 	if (RollPart)
 	{

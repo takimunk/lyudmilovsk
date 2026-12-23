@@ -1,7 +1,9 @@
 #include "LyudGameMenu.h"
 
 #include "AtonComputer.h"
+#include "AtonLab.h"
 #include "Audio/LyudSoundscape.h"
+#include "City/LyudCityThings.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -292,6 +294,25 @@ bool ULyudGameMenuSubsystem::HandleKey(const FKey& Key)
 	{
 		return false;
 	}
+	// at one of the lab's terminals (ATON OS on a desk, no chair: only «Встать» left it) Esc and Tab get up from it. The
+	// key is taken here, before the OS and the game see it, so the same press neither opens this menu nor the diary. Esc
+	// closes the OS start menu first, and in the editor it still stops PIE.
+	if (!bOpen && (Key == EKeys::Escape || Key == EKeys::Tab) && GameHasFocus() && !LyudWorld::IsFrontEnd(World))
+	{
+		for (TActorIterator<ALyudLabTerminal> It(World); It; ++It)
+		{
+			if (!It->IsActive())
+			{
+				continue;
+			}
+			if (Key == EKeys::Escape && (It->IsOSMenuOpen() || World->WorldType == EWorldType::PIE))
+			{
+				return false;
+			}
+			It->StopUsing();
+			return true;
+		}
+	}
 	// the gamepad's B steps back like Esc, but only inside the open menu (in the game B is the game's)
 	const bool bEsc = Key == EKeys::Escape || Key == EKeys::Android_Back || (bOpen && Key == EKeys::Gamepad_FaceButton_Right);
 	const bool bToggle = Key == EKeys::F10 || Key == EKeys::Gamepad_Special_Right;
@@ -324,8 +345,9 @@ bool ULyudGameMenuSubsystem::HandleKey(const FKey& Key)
 		// read by the page itself; taken here it opened the menu over the page instead. F10 still opens the menu.
 		if (Key == EKeys::Escape)
 		{
-			if (const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World); UI && UI->IsOpen())
+			if (const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World); UI && (UI->IsOpen() || UI->CanPutDrinkDown()))
 			{
+				// a drink from the pocket: Esc puts the bottle down (ULyudInventoryUI::TickDrink), the next Esc opens the menu
 				return false;
 			}
 			// a talk going on: Esc is its "leave" (the talk box says so; ANpcTalkDirector reads it), the next Esc opens the menu
@@ -335,6 +357,14 @@ bool ULyudGameMenuSubsystem::HandleKey(const FKey& Key)
 				{
 					return false;
 				}
+			}
+			// Lying on a bed or a bench (the sleep's fade, the ceiling after it, a nap): Esc gets him up (TickLie reads it),
+			// as it does in the editor, where Esc never reaches the menu. F10 still opens the menu.
+			// A procedure (pouring, a breath, a sip: SLyudCityProc) holds no screen, but Esc ends it without a result
+			// (TickProcedure reads it), as in the editor; taken here it paused the game over the half-poured glass instead.
+			if (const ULyudCityThings* Things = ULyudCityThings::Get(World); Things && (Things->IsLyingOnThing() || Things->IsInProc()))
+			{
+				return false;
 			}
 		}
 		for (TActorIterator<AAtonComputer> It(World); It; ++It)
@@ -349,29 +379,38 @@ bool ULyudGameMenuSubsystem::HandleKey(const FKey& Key)
 	return true;
 }
 
-void ULyudGameMenuSubsystem::OpenSettings()
+void ULyudGameMenuSubsystem::OpenSettings(const FString& Row)
 {
 	Open(false);
 	if (Menu && bOpen)
 	{
 		Menu->Push(SLyudGameMenu::EScreen::Settings);
+		if (!Row.IsEmpty())
+		{
+			Menu->FocusRow(Row);
+		}
 	}
 }
 
-void ULyudGameMenuSubsystem::OpenGraphics()
+void ULyudGameMenuSubsystem::OpenGraphics(const FString& Row)
 {
 	OpenSettings();
 	if (Menu && bOpen)
 	{
 		Menu->Push(SLyudGameMenu::EScreen::Graphics);
+		if (!Row.IsEmpty())
+		{
+			Menu->FocusRow(Row);
+		}
 	}
 }
 
-static FAutoConsoleCommandWithWorldAndArgs GLyudMenuCmd(TEXT("lyud.Menu"), TEXT("lyud.Menu pause|main|settings|graphics|close: opens a page of the game menu (headless checks)."),
+static FAutoConsoleCommandWithWorldAndArgs GLyudMenuCmd(TEXT("lyud.Menu"), TEXT("lyud.Menu pause|main|settings [row]|graphics [row]|close: opens a page of the game menu; settings / graphics with a row id (hints, sail_help, fov... docs/ui.md) focus that row and scroll to it (headless checks, shots)."),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
 		ULyudGameMenuSubsystem* Menu = World ? World->GetSubsystem<ULyudGameMenuSubsystem>() : nullptr;
 		const FString Page = Args.Num() ? Args[0] : TEXT("pause");
+		const FString Row = Args.Num() > 1 ? Args[1] : FString();
 		if (!Menu)
 		{
 			return;
@@ -382,11 +421,11 @@ static FAutoConsoleCommandWithWorldAndArgs GLyudMenuCmd(TEXT("lyud.Menu"), TEXT(
 		}
 		else if (Page == TEXT("settings"))
 		{
-			Menu->OpenSettings();
+			Menu->OpenSettings(Row);
 		}
 		else if (Page == TEXT("graphics"))
 		{
-			Menu->OpenGraphics();
+			Menu->OpenGraphics(Row);
 		}
 		else
 		{

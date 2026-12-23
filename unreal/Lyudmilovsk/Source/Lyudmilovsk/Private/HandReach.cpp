@@ -170,6 +170,95 @@ namespace
 		}
 		Out = Pos;
 	}
+
+	/**
+	 * Closes one finger: folded about Axis0 (its sign the one that brings the tip toward Toward) until its skin meets Shape,
+	 * Closing at most; without a shape (nullptr) 0.9 of Closing. Either hand: the right one's ApplyArm, the left one's
+	 * ApplyLeftArm.
+	 */
+	void HandReachCloseFinger(FCompactPose& Pose, const FBoneContainer& Bones, const FFingerDef& F, const FVector& Axis0, const FVector& Toward,
+		const FVector& FingerDir, const FReachShape* Shape, float Closing)
+	{
+		TArray<FCompactPoseBoneIndex, TInlineAllocator<3>> Idx;
+		for (FName N : F.Bones)
+		{
+			Idx.Add(HandReachFind(Bones, N));
+			if (!Idx.Last().IsValid())
+			{
+				return;
+			}
+		}
+		// the sign of the axis: the one that brings the tip toward the palm side
+		TArray<FVector, TInlineAllocator<4>> A, B;
+		FingerPoints(Pose, F, Idx, Axis0, 0.f, FingerDir, A);
+		FingerPoints(Pose, F, Idx, Axis0, 0.5f, FingerDir, B);
+		const FVector Axis = (B.Last() - Toward).SizeSquared() < (A.Last() - Toward).SizeSquared() ? Axis0 : -Axis0;
+		float Amount = 0.9f * Closing;
+		if (Shape)
+		{
+			Amount = 1.f;
+			// the points already on the shape with the finger open (food lying across the palm over the fingers' roots) do not
+			// stop it: counted, they held every finger flat under a braid or a cob in the carry pose
+			TArray<bool, TInlineAllocator<24>> Start;
+			TArray<FVector, TInlineAllocator<4>> Pts;
+			auto TouchAt = [&](float At, bool bRecordStart) -> bool
+			{
+				FingerPoints(Pose, F, Idx, Axis, At, FingerDir, Pts);
+				bool bTouch = false;
+				int32 N = 0;
+				for (int32 K = 1; K < Pts.Num() && !bTouch; ++K)
+				{
+					// along each bone, not only at the joints: a ~3 cm bone steps over a thin board (a book's cover) between them
+					for (const float S : { 0.25f, 0.5f, 0.75f, 1.f })
+					{
+						const bool bOn = DistanceToShape(*Shape, FMath::Lerp(Pts[K - 1], Pts[K], S)) <= HandReachFingerSkin;   // the bone line is FingerSkin inside the finger's skin
+						if (bRecordStart)
+						{
+							Start.Add(bOn);
+						}
+						else
+						{
+							bTouch |= bOn && !(Start.IsValidIndex(N) && Start[N]);
+						}
+						++N;
+					}
+				}
+				return bTouch;
+			};
+			TouchAt(0.f, true);
+			constexpr float FoldStep = 0.04f;
+			for (float T = FoldStep; T <= 1.f; T += FoldStep)
+			{
+				if (TouchAt(T, false))
+				{
+					// the first touch lies within this step: halved three times, the skin stops on the surface (within ~0.005
+					// of a fold) instead of anywhere up to a whole step inside it (~9 degrees of a long finger's three joints,
+					// a centimetre at its tip: the fingertips sank into an apple or a reel's handle)
+					float Lo = T - FoldStep, Hi = T;
+					for (int32 Half = 0; Half < 3; ++Half)
+					{
+						const float Mid = 0.5f * (Lo + Hi);
+						if (TouchAt(Mid, false))
+						{
+							Hi = Mid;
+						}
+						else
+						{
+							Lo = Mid;
+						}
+					}
+					// a touch firm on the surface, not hovering at it
+					Amount = Hi + 0.01f;
+					break;
+				}
+			}
+			Amount = FMath::Min(Amount, Closing);
+		}
+		for (int32 J = 0; J < Idx.Num(); ++J)
+		{
+			RotateBone(Pose, Idx[J], FQuat(Axis, FMath::DegreesToRadians(F.MaxFold[J] * Amount)));
+		}
+	}
 }
 
 float FReachPrim::Distance(const FVector& P) const
@@ -567,6 +656,16 @@ namespace HandReach
 		FVector Pn = FQuat::Slerp(FQuat::Identity, FQuat::FindBetweenNormals(AnimPn, Reach.LeftPalmNormal.GetSafeNormal()), Ease).RotateVector(AnimPn);
 		Fd = Fd.GetSafeNormal();
 		Pn = (Pn - Fd * FVector::DotProduct(Pn, Fd)).GetSafeNormal();
+		// the palm's skin kept on what it holds, never in it (as the right hand's)
+		const FReachShape* LeftHeld = Reach.bHasLeftShape && !Reach.LeftShape.IsEmpty() ? &Reach.LeftShape : nullptr;
+		if (LeftHeld)
+		{
+			const float D = DistanceToShape(*LeftHeld, Palm + Pn * HandReachPalmSkin);
+			if (D < 0.f)
+			{
+				Palm -= Pn * (-D);
+			}
+		}
 		// the wrist where the palm minus the half-palm is; the elbow out and down (the right arm's, mirrored)
 		const float PalmReach = 0.6f * (float)(Loc(Pose, Knuckle) - Loc(Pose, Wrist)).Size();
 		const FVector WristAt = Palm - Fd * PalmReach;
@@ -583,6 +682,27 @@ namespace HandReach
 		const FVector P1 = (Pn1 - Fd * FVector::DotProduct(Pn1, Fd)).GetSafeNormal();
 		const float Roll = FMath::Atan2((float)FVector::DotProduct(FVector::CrossProduct(P1, Pn), Fd), (float)FVector::DotProduct(P1, Pn));
 		RotateBone(Pose, Wrist, FQuat(Fd, Roll) * Q1);
+
+		// the fingers close on what the hand holds, each until its skin meets it, the thumb round the other side (the right
+		// hand's closing, on the left palm's frame as the hand is now, out of the palm the side the hold asked for)
+		const float LeftClosing = FMath::Clamp(Reach.LeftCurl, 0.f, 1.f);
+		if (LeftHeld && LeftClosing > 0.001f)
+		{
+			FVector NowPalm, NowFd, NowPn;
+			PalmNow(NowPalm, NowFd, NowPn);
+			if (FVector::DotProduct(NowPn, Pn) < 0.f)
+			{
+				NowPn = -NowPn;
+			}
+			const FVector CurlAxis = FVector::CrossProduct(NowFd, NowPn).GetSafeNormal();
+			const TArray<FFingerDef>& LeftDefs = FingersL();
+			for (int32 LeftFinger = 0; LeftFinger < LeftDefs.Num(); ++LeftFinger)
+			{
+				const bool bThumb = LeftFinger == LeftDefs.Num() - 1;
+				HandReachCloseFinger(Pose, Bones, LeftDefs[LeftFinger], bThumb ? NowPn : CurlAxis,
+					bThumb ? NowPalm + NowPn * 3.f - NowFd * 2.f : NowPalm + NowPn * 6.f, NowFd, LeftHeld, LeftClosing);
+			}
+		}
 	}
 
 	void ApplyArm(FCompactPose& Pose, const FHeroReachPose& Reach, const FPalmFrame& AnimPalm)
@@ -642,76 +762,14 @@ namespace HandReach
 		// fingers: close each until it touches the shape, thumb across the palm
 		const float Closing0 = FMath::Clamp(Reach.Curl, 0.f, 1.f);
 		const FVector Curl = FVector::CrossProduct(Cur.FingerDir, Cur.PalmNormal).GetSafeNormal();
-		auto Fold = [&](const FFingerDef& F, const FVector& Axis0, const FVector& Toward, bool bContact, float Closing)
-		{
-			TArray<FCompactPoseBoneIndex, TInlineAllocator<3>> Idx;
-			for (FName N : F.Bones)
-			{
-				Idx.Add(HandReachFind(Bones, N));
-				if (!Idx.Last().IsValid())
-				{
-					return;
-				}
-			}
-			// the sign of the axis: the one that brings the tip toward the palm side
-			TArray<FVector, TInlineAllocator<4>> A, B;
-			FingerPoints(Pose, F, Idx, Axis0, 0.f, Cur.FingerDir, A);
-			FingerPoints(Pose, F, Idx, Axis0, 0.5f, Cur.FingerDir, B);
-			const FVector Axis = (B.Last() - Toward).SizeSquared() < (A.Last() - Toward).SizeSquared() ? Axis0 : -Axis0;
-			float Amount = 0.55f * Closing;           // loose, half-closed
-			if (Reach.bHasShape && bContact)
-			{
-				Amount = 1.f;
-				// the points already on the shape with the finger open (food lying across the palm over the fingers' roots) do not
-				// stop it: counted, they held every finger flat under a braid or a cob in the carry pose
-				TArray<bool, TInlineAllocator<24>> Start;
-				for (float T = 0.f; T <= 1.f; T += 0.04f)
-				{
-					TArray<FVector, TInlineAllocator<4>> Pts;
-					FingerPoints(Pose, F, Idx, Axis, T, Cur.FingerDir, Pts);
-					bool bTouch = false;
-					int32 N = 0;
-					for (int32 K = 1; K < Pts.Num() && !bTouch; ++K)
-					{
-						// along each bone, not only at the joints: a ~3 cm bone steps over a thin board (a book's cover) between them
-						for (const float S : { 0.25f, 0.5f, 0.75f, 1.f })
-						{
-							const bool bOn = DistanceToShape(Reach.Shape, FMath::Lerp(Pts[K - 1], Pts[K], S)) <= HandReachFingerSkin;   // the bone line is FingerSkin inside the finger's skin
-							if (T == 0.f)
-							{
-								Start.Add(bOn);
-							}
-							else
-							{
-								bTouch |= bOn && !(Start.IsValidIndex(N) && Start[N]);
-							}
-							++N;
-						}
-					}
-					if (bTouch)
-					{
-						Amount = T * 1.04f;
-						break;
-					}
-				}
-				Amount = FMath::Min(Amount, Closing);
-			}
-			else if (!Reach.bHasShape)
-			{
-				Amount = 0.9f * Closing;
-			}
-			for (int32 J = 0; J < Idx.Num(); ++J)
-			{
-				RotateBone(Pose, Idx[J], FQuat(Axis, FMath::DegreesToRadians(F.MaxFold[J] * Amount)));
-			}
-		};
+		const FReachShape* Shape = Reach.bHasShape ? &Reach.Shape : nullptr;
 		const FVector TowardPalm = Cur.Palm + Cur.PalmNormal * 6.f;
 		// the ring and little fingers (the last two) may close by their own amount (a cigarette's V: those two tucked in)
 		const float OuterClosing = Reach.OuterCurl >= 0.f ? FMath::Clamp(Reach.OuterCurl, 0.f, 1.f) : Closing0;
 		const TArray<FFingerDef>& Defs = Fingers();
 		for (int32 D = 0; D < Defs.Num(); ++D)
 		{
-			Fold(Defs[D], Curl, TowardPalm, true, D >= 2 ? OuterClosing : Closing0);
+			HandReachCloseFinger(Pose, Bones, Defs[D], Curl, TowardPalm, Cur.FingerDir, Shape, D >= 2 ? OuterClosing : Closing0);
 		}
 		// thumb: swings across the palm (about the palm normal), then folds a little
 		{
@@ -722,7 +780,7 @@ namespace HandReach
 			}
 			Th.MaxFold = { 50.f, 40.f, 35.f };
 			Th.TipLength = 2.4f;
-			Fold(Th, Cur.PalmNormal, Cur.Palm + Cur.PalmNormal * 3.f - Cur.FingerDir * 2.f, true, Closing0);
+			HandReachCloseFinger(Pose, Bones, Th, Cur.PalmNormal, Cur.Palm + Cur.PalmNormal * 3.f - Cur.FingerDir * 2.f, Cur.FingerDir, Shape, Closing0);
 		}
 	}
 }

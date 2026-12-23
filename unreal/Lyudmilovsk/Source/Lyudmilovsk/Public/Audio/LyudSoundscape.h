@@ -13,6 +13,7 @@ class USoundConcurrency;
 class UReverbEffect;
 class ULyudAmbienceSynth;
 class ALyudSea;
+class UPrimitiveComponent;
 struct FStreamableHandle;
 namespace LyudAudio { struct FAmbienceParams; }
 namespace LyudWeather { struct FWeatherState; }
@@ -131,6 +132,15 @@ public:
 	/** The floor of the room the player is in (ULyudCityThings, from its room tone): 1 wooden boards, 2 tiles or stone,
 	 *  3 linoleum, 4 carpet; 0 not known (indoors the steps then sound on linoleum). */
 	UFUNCTION(BlueprintCallable, Category = "Sound") void SetIndoorFloor(int32 Floor);
+	/** The place the player is in when it is not one of the town's rooms (the hero's room, a cable car station's hall, a
+	 *  cabin, the diner; docs/sound.md "Indoors"): Floor what the steps sound on (as SetIndoorFloor: 1 boards .. 4 carpet),
+	 *  Space how it rings (0 as its floor; 5 a small hard box: a cabin, a lift), Windows the glass round the player 0..1
+	 *  (rain ticks on it), Hush 0..1 how far the club's own room and people are behind a wall. A town room's tone
+	 *  (SetIndoorFloor) wins over it. Owner: the place, called while the player is in it; Floor 0 lets go (only Owner's own). */
+	void SetPlace(const UObject* Owner, int32 Floor, int32 Space = 0, float Windows = 0.f, float Hush = 0.f);
+	/** A place the player only passes through (a station's hall and lift, a cabin): while Owner holds it the music's mood
+	 *  stays as it was outside, so a walk through a hall to the platform neither ends the cue nor starts the club's. */
+	void SetPassage(const UObject* Owner, bool bOn);
 	/** An umbrella over the player 0..1 (rain drums on it; equipment calls this). */
 	UFUNCTION(BlueprintCallable, Category = "Sound") void SetUmbrella(float Amount);
 	/** Windows near the player indoors 0..1 (rain ticks on the glass; a place that knows it has them calls this). */
@@ -166,7 +176,8 @@ private:
 	 * groups heard in the first seconds (the club, the diary, the far sounds, the animals, the cable car) at once and first,
 	 * the rest of the town's after them, and a group of a place or a pastime the player may never reach (the yacht school,
 	 * the ship, Europa, winter play...) by the first Pick that asks for one of its pools (the whole group then follows).
-	 * A one-shot of a pool still loading plays nothing; a loop's first start waits for its own pool (RequirePool).
+	 * A one-shot of a town pool still loading plays nothing; a lazy pool's first take and a loop's first start wait for
+	 * their own pool (RequirePool).
 	 */
 	struct FPool
 	{
@@ -282,6 +293,20 @@ private:
 	/** Water under the listener (a pier's deck, a boat, swimming out): the surf is where the waves break toward the beach,
 	 *  and the water slops round the piles below (UpdateSurf). */
 	bool bOverWater = false;
+	/** The ground underfoot outdoors (LyudAudio::EGround: the steps' sound; UpdateGround), and the built thing it was last
+	 *  found on with what that is made of (worked out once per thing, not per step). */
+	int32 Ground = 0;
+	TWeakObjectPtr<const UPrimitiveComponent> GroundComp;
+	int32 GroundItem = INDEX_NONE;
+	int32 GroundBuilt = -1;
+	void UpdateGround();
+	static int32 BuiltGroundOf(const UPrimitiveComponent* Comp, int32 Item);
+	/** People out of doors where the town gathers (UpdateCrowds): the promenade's summer evening stroll, the market's
+	 *  morning. One loop each at the nearest point of the place, faded in and out. */
+	struct FCrowdLoop { TWeakObjectPtr<UAudioComponent> Loop; float Level = 0.f; double FadeEnds = 0.0; };
+	FCrowdLoop PromCrowd, MarketCrowd;
+	void UpdateCrowds(float Rain, float DayOfYearNow, float HourNow, int32 DayOfWeek);
+	void DriveCrowd(FCrowdLoop& Crowd, float Level, const FVector& At);
 	/** The town's murmur: when its fade-in ends (no level change cuts into it), and its slow wander (a loop of 20 s heard
 	 *  all day: its level drifts a little, so the loop's shape is not what is heard). */
 	double TownFadeInEnds = 0.0;
@@ -301,6 +326,22 @@ private:
 	FVector Lighthouse = FVector::ZeroVector;
 	/** SetIndoorFloor's (0 not known). */
 	int32 IndoorFloor = 0;
+	/** SetPlace's: whose it is (weak: a place gone lets go by itself), its floor, space, windows and hush. */
+	TWeakObjectPtr<const UObject> PlaceOwner;
+	int32 PlaceFloor = 0, PlaceSpace = 0;
+	float PlaceWindows = 0.f, PlaceHush = 0.f;
+	/** What the steps sound on indoors now (a town room's floor, else the place's, else linoleum) and the room's ring. */
+	int32 FloorNow() const;
+	int32 SpaceNow() const;
+	/** SetPassage's holders. */
+	TArray<TWeakObjectPtr<const UObject>> Passages;
+	/** The club's people: each one's pool (a new take every burst), when the next burst may start, its level; the room
+	 *  tone's slow wander and when its fade-in ends (no level change cuts into it). */
+	TArray<FName> ClubPools;
+	TArray<double> ClubNext;
+	double ClubToneFadeInEnds = 0.0;
+	float ClubToneDrift = 1.f;
+	double ClubToneDriftNext = 0.0;
 	float StrideLeft = 0.3f;
 	bool bLeftFoot = false;
 	bool bBirdFlying = false;

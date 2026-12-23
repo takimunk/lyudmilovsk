@@ -4,6 +4,7 @@
 #include "LyudPlayer.h"
 
 #include "Animals/AnimalLife.h"
+#include "Async/Async.h"
 #include "Audio/LyudSoundscape.h"
 #include "Birds/BirdBook.h"
 #include "Birds/BirdLife.h"
@@ -31,14 +32,17 @@
 #include "HeroCharacter.h"
 #include "IImageWrapper.h"
 #include "IImageWrapperModule.h"
+#include "ImageCore.h"
 #include "ImageUtils.h"
 #include "Kismet/GameplayStatics.h"
+#include "Kite/LyudKite.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Guid.h"
 #include "Misc/Paths.h"
 #include "Modules/ModuleManager.h"
+#include "NpcDialogue.h"
 #include "People/PeopleLife.h"
 #include "Photo/PhotoContestModel.h"
 #include "Photo/PhotoModel.h"
@@ -50,6 +54,7 @@
 #include "Sea/LyudSea.h"
 #include "Sea/LyudSwim.h"
 #include "Styling/CoreStyle.h"
+#include "Tasks/Task.h"
 #include "TimerManager.h"
 #include "TextureResource.h"
 #include "UI/LyudDiaryStyle.h"
@@ -77,6 +82,8 @@ namespace LyudPhotoDetail
 	constexpr float RaiseSpeed = 4.f;
 	/** How long the finder stays dark after the shutter, seconds. */
 	constexpr float ShutterSeconds = 0.35f;
+	/** From the shutter to the next frame wound on: the finder opens again, then the thumb's stroke of the lever. */
+	constexpr float WindSeconds = 0.7f;
 	/** Subjects further than this are dots on a 50 mm frame, cm. */
 	constexpr float BirdReach = 2500.f, AnimalReach = 3000.f, PersonReach = 1500.f;
 	/** A bird fills the same share of the frame at a distance that grows with its wings: BirdReach holds for a
@@ -463,6 +470,10 @@ void ULyudPhoto::Deinitialize()
 		}
 	}
 	ReleaseCamera();
+	if (CameraHands.IsValid())
+	{
+		CameraHands->Destroy(GetWorld(), this);
+	}
 	Finder.Reset();
 	Album.Reset();
 	PagePrints.Reset();
@@ -485,8 +496,19 @@ void ULyudPhoto::StartOver()
 	Contest() = PhotoContest::FState();
 	// a new life gets a folder of its own; the old pictures stay on the disk with their save
 	GameId.Reset();
-	bRaised = false;
+	DropCamera();
+	WindLeft = 0.f;
+	if (Album.IsValid())
+	{
+		CloseAlbum();
+	}
+	if (Bath >= 0)
+	{
+		LockHero(false);
+	}
 	Bath = -1;
+	DryingLeft = 0.f;
+	FreeTray();
 }
 
 void ULyudPhoto::OnGameSaving_Implementation()
@@ -497,6 +519,21 @@ void ULyudPhoto::OnGameSaving_Implementation()
 
 void ULyudPhoto::OnGameLoaded_Implementation()
 {
+	// a game loaded over the camera at the eye, the album or a bath (the pause menu's load): the loaded game starts with
+	// the camera down and the view's angle its own, no page up, no darkroom running on a film that may not be in it
+	DropCamera();
+	WindLeft = 0.f;
+	if (Album.IsValid())
+	{
+		CloseAlbum();
+	}
+	if (Bath >= 0)
+	{
+		Bath = -1;
+		DryingLeft = 0.f;
+		FreeTray();
+		LockHero(false);
+	}
 	PhotoModel::FState Loaded;
 	if (!Saved.IsEmpty() && Loaded.Restore(LyudPhotoDetail::Utf8(Saved)))
 	{
@@ -572,6 +609,27 @@ bool ULyudPhoto::HasFilm() const
 float ULyudPhoto::DarkroomIdeal() const
 {
 	return Bath >= 0 ? PhotoModel::BathIdeal(Bath) : 0.f;
+}
+
+float ULyudPhoto::TrayDensityNow() const
+{
+	return Bath < 0 ? 0.f : PhotoModel::TrayDensity(Bath == 0 ? BathSeconds : BathTimes[0]);
+}
+
+const FSlateBrush* ULyudPhoto::TrayImage() const
+{
+	return TrayPrint && TrayBrush.IsValid() ? TrayBrush.Get() : nullptr;
+}
+
+float ULyudPhoto::TrayQuality() const
+{
+	// the baths still to come count as good ones: the tone shows what has gone wrong so far
+	float Times[PhotoModel::Baths];
+	for (int32 I = 0; I < PhotoModel::Baths; ++I)
+	{
+		Times[I] = I < Bath ? BathTimes[I] : PhotoModel::BathIdeal(I);
+	}
+	return PhotoModel::DarkroomQuality(Times);
 }
 
 void ULyudPhoto::Say(const TCHAR* Key, const TArray<FStringFormatArg>& Args)
@@ -670,7 +728,11 @@ void ULyudPhoto::EnsureOverlay()
 			// the darkroom: the red lamp over everything, the bath and its seconds
 			SNew(SBorder)
 			.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-			.BorderBackgroundColor(FLinearColor(0.16f, 0.f, 0.f, 0.86f))
+			// the red lamp; on the drying line the plain light comes on
+			.BorderBackgroundColor_Lambda([Self]
+			{
+				return FSlateColor(Self.IsValid() && Self->IsDrying() ? FLinearColor(0.1f, 0.09f, 0.08f, 0.86f) : FLinearColor(0.16f, 0.f, 0.f, 0.86f));
+			})
 			.HAlign(HAlign_Center).VAlign(VAlign_Center)
 			.Visibility_Lambda([Self] { return Self.IsValid() && Self->InDarkroom() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
 			[
@@ -697,12 +759,53 @@ void ULyudPhoto::EnsureOverlay()
 						return Cache->Text;
 					})
 				]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 14, 0, 0)
+				[
+					// the tray: the paper under the red lamp, the frame coming up on it as the developer works (darker past
+					// its time), held through the stop and the fixer; on the line it shows the film's real tone
+					SNew(SBorder)
+					.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+					.Padding(FMargin(10.f))
+					.BorderBackgroundColor_Lambda([Self]
+					{
+						const bool bLine = Self.IsValid() && Self->IsDrying();
+						return FSlateColor(bLine ? FLinearColor(0.86f, 0.84f, 0.8f) : FLinearColor(0.72f, 0.34f, 0.3f));
+					})
+					[
+						SNew(SBox).WidthOverride(360.f).HeightOverride(240.f)
+						[
+							SNew(SImage)
+							.Image_Lambda([Self]() -> const FSlateBrush*
+							{
+								const FSlateBrush* Print = Self.IsValid() ? Self->TrayImage() : nullptr;
+								return Print ? Print : FCoreStyle::Get().GetBrush("WhiteBrush");
+							})
+							.ColorAndOpacity_Lambda([Self]
+							{
+								if (!Self.IsValid())
+								{
+									return FSlateColor(FLinearColor::Transparent);
+								}
+								const float D = Self->TrayDensityNow();
+								// a lost picture comes up as a grey sheet
+								const float Grey = Self->TrayImage() ? 1.f : 0.45f;
+								if (Self->IsDrying())
+								{
+									const float Tone = FMath::Lerp(0.5f, 1.f, FMath::Clamp(Self->TrayQuality(), 0.f, 1.f)) * Grey;
+									return FSlateColor(FLinearColor(Tone, Tone, Tone, FMath::Clamp(D, 0.f, 1.f)));
+								}
+								const float Deep = (1.f - 0.6f * FMath::Clamp(D - 1.f, 0.f, 1.f)) * Grey;
+								return FSlateColor(FLinearColor(1.f * Deep, 0.55f * Deep, 0.48f * Deep, FMath::Clamp(D, 0.f, 1.f)));
+							})
+						]
+					]
+				]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 14)
 				[
 					SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Mono", 40)).ColorAndOpacity(FLinearColor(1.f, 0.55f, 0.42f))
 					.Text_Lambda([Self, Cache = MakeShared<LyudPhotoDetail::FFinderTextCache>()]
 					{
-						if (!Self.IsValid() || !Self->InDarkroom())
+						if (!Self.IsValid() || !Self->InDarkroom() || Self->IsDrying())
 						{
 							return FText::GetEmpty();
 						}
@@ -727,15 +830,18 @@ void ULyudPhoto::EnsureOverlay()
 					SNew(STextBlock).Font(Font).ColorAndOpacity(FLinearColor(1.f, 0.42f, 0.3f, 0.85f))
 					.Text_Lambda([Self, Cache = MakeShared<LyudPhotoDetail::FFinderTextCache>()]
 					{
-						if (!Self.IsValid() || !Self->InDarkroom())
+						if (!Self.IsValid() || !Self->InDarkroom() || Self->IsDrying())
 						{
 							return FText::GetEmpty();
 						}
+						// each bath's own line, looked up again only when the bath or the language changes
+						const int32 Bath = Self->DarkroomBath();
 						const FString& Lang = LyudText::Language();
-						if (!Cache->bValid || Cache->Lang != Lang)
+						if (!Cache->bValid || Cache->FocusKey != Bath || Cache->Lang != Lang)
 						{
-							Cache->Text = LyudText::Get(TEXT("ui.photo.dark.hint"));
+							Cache->Text = LyudText::Get(FString::Printf(TEXT("ui.photo.dark.hint.%d"), Bath));
 							Cache->bValid = true;
+							Cache->FocusKey = Bath;
 							Cache->Lang = Lang;
 						}
 						return Cache->Text;
@@ -775,6 +881,8 @@ void ULyudPhoto::SetRaised(bool bUp)
 	if (Inv && !State().HasFilm() && Inv->Count(FilmId) > 0 && Inv->Remove(FilmId) && State().LoadFilm())
 	{
 		Say(TEXT("ui.photo.loaded"));
+		// the film's carton opened and the cassette clicked in (it went in in silence)
+		PlayPhotoSound(TEXT("pack_open"), 0.4f);
 	}
 }
 
@@ -809,6 +917,8 @@ void ULyudPhoto::Tick(float DeltaTime)
 		if (PC->WasInputKeyJustPressed(EKeys::P) || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Q)
 			|| PC->WasInputKeyJustPressed(EKeys::Tab))
 		{
+			// the album's cover shut (it opened and shut in silence while its leaves were heard)
+			PlayPhotoSound(TEXT("diary_close"), 0.45f);
 			CloseAlbum();
 		}
 		else
@@ -851,15 +961,45 @@ void ULyudPhoto::Tick(float DeltaTime)
 
 	if (Bath >= 0)
 	{
+		if (IsDrying())
+		{
+			// the print hangs on its line a moment, under the plain light, before the prints are given over (E or Esc hurries it)
+			DryingLeft -= DeltaTime;
+			if (DryingLeft <= 0.f || PC->WasInputKeyJustPressed(EKeys::E) || PC->WasInputKeyJustPressed(EKeys::Escape))
+			{
+				FinishDarkroom();
+			}
+			return;
+		}
+		// Esc or Tab: out of the darkroom with the film undeveloped (the screen is ours: it closes itself)
+		if (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Tab))
+		{
+			CancelDarkroom();
+			return;
+		}
 		// the bath runs; E takes the film out (not the very press that began it)
 		BathSeconds += DeltaTime;
+		if (!bBathClicked && BathSeconds >= PhotoModel::BathIdeal(Bath))
+		{
+			// the darkroom timer's soft click at the bath's time (the picture in the tray says the same to a watching eye)
+			bBathClicked = true;
+			PlayPhotoSound(TEXT("jukebox_click"), 0.3f);
+		}
 		if (BathSeconds > 0.4f && PC->WasInputKeyJustPressed(EKeys::E))
 		{
 			BathTimes[Bath] = BathSeconds;
 			BathSeconds = 0.f;
+			bBathClicked = false;
 			if (++Bath >= PhotoModel::Baths)
 			{
-				FinishDarkroom();
+				// out of the fixer and pegged on the line
+				DryingLeft = 1.8f;
+				PlayPhotoSound(TEXT("sail_cleat_snap"), 0.5f);
+			}
+			else
+			{
+				// lifted dripping and slid into the next bath
+				PlayPhotoSound(TEXT("sail_wave_slap_small"), 0.3f);
 			}
 		}
 		return;
@@ -870,10 +1010,13 @@ void ULyudPhoto::Tick(float DeltaTime)
 	// on a bicycle or leading one (the hands on the bars), on a ladder's rungs or in the water the camera stays down (asked only
 	// while it is up or V goes); seated (a bench, a cabin, a boat) it works
 	const bool bAskBody = Hero && (bRaised || PC->WasInputKeyJustPressed(EKeys::V));
-	const bool bBodyBusy = bAskBody && Hero->IsHandTaken();
+	// a talk going on (E in front of somebody started one while the camera was up): it comes down for the talk, eased, and
+	// V does not raise it over one (the narrowed view and the frame lines stayed over the whole conversation)
+	const bool bBodyBusy = bAskBody && (Hero->IsHandTaken() || InTalk());
 	if (!bFree || bBodyBusy)
 	{
-		bRaised = false;
+		// down for whatever took him (the strap's buckle heard as it goes down, as V lowers it)
+		SetRaised(false);
 	}
 	else
 	{
@@ -889,6 +1032,17 @@ void ULyudPhoto::Tick(float DeltaTime)
 		}
 	}
 
+	if (WindLeft > 0.f)
+	{
+		// the film wound on to the next frame: the lever's ratchet as the finder opens again (the shot was followed by
+		// silence); wound whether or not the camera stays up
+		WindLeft = FMath::Max(0.f, WindLeft - DeltaTime);
+		if (!bWindHeard && WindLeft <= LyudPhotoDetail::WindSeconds - LyudPhotoDetail::ShutterSeconds)
+		{
+			bWindHeard = true;
+			PlayPhotoSound(TEXT("reel_click"), 0.32f);
+		}
+	}
 	const float Before = Raise;
 	Raise = FMath::FInterpConstantTo(Raise, bRaised ? 1.f : 0.f, DeltaTime, LyudPhotoDetail::RaiseSpeed);
 	HoldCamera(Hero);
@@ -946,7 +1100,8 @@ void ULyudPhoto::HoldCamera(AHeroCharacter* Hero)
 	// the right hand already has something on it (the rod, food or a cigarette riding on its bone would come up to the eye
 	// with it), or it is on the bars or the rungs: the camera is raised without the hands
 	const ULyudHandUse* InHand = ULyudHandUse::Get(this);
-	if (!Hero || Raise <= 0.f || Hero->IsHandTaken() || ULyudFishing::HasHand(this) || (InHand && InHand->IsHolding()))
+	// (or the kite's reel: its hold would be taken over by the camera's hands while the kite flies on from nothing)
+	if (!Hero || Raise <= 0.f || Hero->IsHandTaken() || ULyudFishing::HasHand(this) || ULyudKiteFlying::HasHand(this) || (InHand && InHand->IsHolding()))
 	{
 		ReleaseCamera();
 		return;
@@ -979,9 +1134,33 @@ void ULyudPhoto::HoldCamera(AHeroCharacter* Hero)
 	Pose.Right.BlendTime = 0.22f;
 	Pose.Left.Pos = Pose.Prop.TransformPosition(FVector(7.6f, -0.8f, 0.f));
 	FLyudHeldProp::Square(Pose.Left, Top * 0.6f - Back * 0.8f, -Left);
-	Pose.Left.Curl = 0.6f;
+	// (enough to reach round the front: the left fingers now stop on the body, and at 0.6 the middle, ring and little ones
+	// stopped short of it, ~1 cm off the front)
+	Pose.Left.Curl = 0.85f;
 	Pose.Left.BlendTime = 0.22f;
 	CameraHands->Hold(Hero, Pose, this, EHeroHoldPriority::Grip);
+}
+
+bool ULyudPhoto::InTalk()
+{
+	const UWorld* World = GetWorld();
+	if (!TalkDirector.IsValid())
+	{
+		// one director in the level: looked for only while the camera is asked about (raised, or V), then kept; a level
+		// without one is looked at again only every few seconds
+		if (!World || World->GetTimeSeconds() < TalkSearchAt)
+		{
+			return false;
+		}
+		TalkSearchAt = World->GetTimeSeconds() + 5.0;
+		TActorIterator<ANpcTalkDirector> It(World);
+		if (!It)
+		{
+			return false;
+		}
+		TalkDirector = *It;
+	}
+	return TalkDirector->IsTalking();
 }
 
 void ULyudPhoto::ReleaseCamera()
@@ -1014,9 +1193,17 @@ bool ULyudPhoto::Rewind()
 	PlayPhotoSound(TEXT("reel_click"), 0.5f);
 	// the next film, if the pocket has one
 	ULyudInventory* Inv = ULyudInventory::Get(this);
-	if (Inv && Inv->Count(FilmId) > 0 && Inv->Remove(FilmId))
+	if (Inv && Inv->Count(FilmId) > 0 && Inv->Remove(FilmId) && State().LoadFilm())
 	{
-		State().LoadFilm();
+		// its carton opened and the cassette clicked in, once the crank has wound the old one back
+		if (UWorld* World = GetWorld())
+		{
+			FTimerHandle Loaded;
+			World->GetTimerManager().SetTimer(Loaded, FTimerDelegate::CreateWeakLambda(this, [this]()
+			{
+				PlayPhotoSound(TEXT("pack_open"), 0.4f);
+			}), 0.8f, false);
+		}
 	}
 	return true;
 }
@@ -1026,7 +1213,7 @@ bool ULyudPhoto::Shoot()
 	UWorld* World = GetWorld();
 	APlayerController* PC = nullptr;
 	AHeroCharacter* Hero = LyudPlayer::FirstHero(World, &PC);
-	if (!Hero || !PC || !PC->PlayerCameraManager || !bRaised || Raise < 0.9f || Dark > 0.f)
+	if (!Hero || !PC || !PC->PlayerCameraManager || !bRaised || Raise < 0.9f || Dark > 0.f || WindLeft > 0.f)
 	{
 		return false;
 	}
@@ -1066,7 +1253,13 @@ bool ULyudPhoto::Shoot()
 	UE_LOG(LogTemp, Display, TEXT("PHOTO frame %d: sharp %.2f, %d subjects, %d left"), Frame, Sharp, Subjects, S.FramesLeft());
 	if (S.FramesLeft() <= 0)
 	{
+		// the lever stops short at the film's end: nothing to wind
 		Say(TEXT("ui.photo.film_end"));
+	}
+	else
+	{
+		WindLeft = LyudPhotoDetail::WindSeconds;
+		bWindHeard = false;
 	}
 	return true;
 }
@@ -1627,6 +1820,52 @@ void ULyudPhoto::UseStudio()
 	}
 }
 
+static TAutoConsoleVariable<int32> CVarPhotoAsyncTray(TEXT("lyud.Photo.AsyncTray"), 1,
+	TEXT("1: the darkroom's tray print (a 720x480 JPEG) is read and decoded on a worker and shows in the tray a few frames after the darkroom opens. ")
+	TEXT("0: read and decoded on the game thread as the darkroom opens (2-5 ms), as before."));
+
+void ULyudPhoto::ShowTray()
+{
+	if (!TrayPrint)
+	{
+		return;
+	}
+	if (!TrayBrush.IsValid())
+	{
+		TrayBrush = MakeShared<FSlateBrush>();
+		TrayBrush->ImageSize = FVector2D(360, 240);
+		TrayBrush->DrawAs = ESlateBrushDrawType::Image;
+	}
+	TrayBrush->SetResourceObject(TrayPrint);
+}
+
+void ULyudPhoto::LoadTrayAsync(const FString& File)
+{
+	// the module on the game thread (loaded already: the prints are written with it); a worker reads the file and decodes it
+	// as FImageUtils::ImportFileAsTexture2D does (IImageWrapperModule::DecompressImage), the texture is made back here from
+	// the same image (FImageUtils::CreateTexture2DFromImage): the same picture
+	IImageWrapperModule* Wrappers = &FModuleManager::LoadModuleChecked<IImageWrapperModule>(TEXT("ImageWrapper"));
+	const uint32 Want = ++TrayLoad;
+	const TWeakObjectPtr<ULyudPhoto> Weak(this);
+	UE::Tasks::Launch(UE_SOURCE_LOCATION, [Weak, Want, File, Wrappers]()
+	{
+		TSharedPtr<FImage, ESPMode::ThreadSafe> Decoded = MakeShared<FImage, ESPMode::ThreadSafe>();
+		TArray64<uint8> Bytes;
+		const bool bDecoded = FFileHelper::LoadFileToArray(Bytes, *File) && Wrappers->DecompressImage(Bytes.GetData(), Bytes.Num(), *Decoded);
+		AsyncTask(ENamedThreads::GameThread, [Weak, Want, Decoded, bDecoded]()
+		{
+			// the darkroom left (or opened again) meanwhile, or the subsystem gone: dropped
+			ULyudPhoto* Self = Weak.Get();
+			if (!Self || !bDecoded || Self->TrayLoad != Want || !Self->InDarkroom())
+			{
+				return;
+			}
+			Self->TrayPrint = FImageUtils::CreateTexture2DFromImage(*Decoded);
+			Self->ShowTray();
+		});
+	});
+}
+
 void ULyudPhoto::StartDarkroom()
 {
 	if (Bath >= 0)
@@ -1641,14 +1880,68 @@ void ULyudPhoto::StartDarkroom()
 	DropCamera();
 	// the panel lives in the finder's overlay
 	EnsureOverlay();
+	// the film's sharpest frame comes up in the tray: loaded once here, freed when the darkroom ends
+	FreeTray();
+	if (const PhotoModel::FRoll* Roll = State().NextToDevelop())
+	{
+		const PhotoModel::FShot* Best = nullptr;
+		for (const PhotoModel::FShot& Shot : Roll->Shots)
+		{
+			if (!Best || Shot.Sharp > Best->Sharp)
+			{
+				Best = &Shot;
+			}
+		}
+		const FString File = Best ? PhotoFile(Roll->Id, Best->Frame) : FString();
+		if (!File.IsEmpty() && CVarPhotoAsyncTray.GetValueOnGameThread() != 0)
+		{
+			// (TrayImage gives none till it is ready: the tray is empty for those few frames)
+			LoadTrayAsync(File);
+		}
+		else
+		{
+			TrayPrint = !File.IsEmpty() && FPaths::FileExists(File) ? FImageUtils::ImportFileAsTexture2D(File) : nullptr;
+			ShowTray();
+		}
+	}
 	Bath = 0;
 	BathSeconds = 0.f;
+	DryingLeft = 0.f;
+	bBathClicked = false;
 	LockHero(true);
+	// the paper slides into the developer
+	PlayPhotoSound(TEXT("rest_pour"), 0.45f);
+}
+
+void ULyudPhoto::FreeTray()
+{
+	// a decode still on its way is dropped when it lands
+	++TrayLoad;
+	if (TrayBrush.IsValid())
+	{
+		TrayBrush->SetResourceObject(nullptr);
+	}
+	TrayPrint = nullptr;
+}
+
+void ULyudPhoto::CancelDarkroom()
+{
+	if (Bath < 0)
+	{
+		return;
+	}
+	Bath = -1;
+	DryingLeft = 0.f;
+	FreeTray();
+	LockHero(false);
+	Say(TEXT("ui.photo.dark.cancel"));
 }
 
 void ULyudPhoto::FinishDarkroom()
 {
 	Bath = -1;
+	DryingLeft = 0.f;
+	FreeTray();
 	LockHero(false);
 	const float Quality = PhotoModel::DarkroomQuality(BathTimes);
 	const PhotoModel::FDeveloped Got = State().DevelopSelf(Quality);
@@ -1664,6 +1957,15 @@ void ULyudPhoto::FinishDarkroom()
 	else
 	{
 		Say(Quality < 0.6f ? TEXT("ui.photo.dark.pale") : TEXT("ui.photo.dark.done"), { FStringFormatArg(Got.Prints) });
+		// the diary's photo day (Content/UI/daylog.json: do photo_*)
+		ULyudQuests::Notify(this, TEXT("do"), TEXT("photo_darkroom"));
+	}
+	// a film that came out short of its best: one tip, naming the bath that spoilt it and which way
+	bool bLong = false;
+	const int32 Worst = Quality < 1.f ? PhotoModel::WorstBath(BathTimes, bLong) : -1;
+	if (Worst >= 0)
+	{
+		Say(*FString::Printf(TEXT("ui.photo.dark.tip.%d.%s"), Worst, bLong ? TEXT("long") : TEXT("short")));
 	}
 }
 
@@ -1682,6 +1984,7 @@ void ULyudPhoto::ToggleAlbum()
 {
 	if (Album.IsValid())
 	{
+		PlayPhotoSound(TEXT("diary_close"), 0.45f);
 		CloseAlbum();
 		return;
 	}
@@ -1697,6 +2000,8 @@ void ULyudPhoto::OpenPages(int32 Mode)
 	AlbumPage = MAX_int32 / 2;
 	LockHero(true);
 	ShowAlbumPage();
+	// the album's hard cover swung open
+	PlayPhotoSound(TEXT("diary_open"), 0.45f);
 }
 
 void ULyudPhoto::ShowWall()
@@ -1772,6 +2077,7 @@ void ULyudPhoto::PickPrint(int32 Index)
 	int32 Year = 0, Month = 0, Day = 0;
 	Today(Year, Month, Day);
 	const bool bEntered = Contest().Enter(Year, Month, Day, *Shots[(size_t)At]);
+	PlayPhotoSound(TEXT("diary_close"), 0.45f);
 	CloseAlbum();
 	if (bEntered)
 	{

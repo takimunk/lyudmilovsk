@@ -11,6 +11,7 @@ class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class UPointLightComponent;
+class UPrimitiveComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
 class AProceduralForest;
@@ -52,6 +53,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "City") FString DebugReport() const;
 	/** Instances of a prop kind (tests). */
 	UFUNCTION(BlueprintCallable, Category = "City") int32 CountProps(const FString& Kind) const;
+	/** What a block of the paving is made of (its skin: "deck" the promenade's slabs, "square", "granite", "gravel",
+	 *  "basin", "rubber", "boards") from a hit on the blocks' collision (the hit's Item is the block); NAME_None for any
+	 *  other component. The soundscape's footsteps (ULyudSoundscapeSubsystem::BuiltGroundOf). */
+	FName GetBlockSkin(const UPrimitiveComponent* Comp, int32 Item) const;
 
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
@@ -65,10 +70,18 @@ private:
 		TWeakObjectPtr<UInstancedStaticMeshComponent> Comp;      // held by Comps (UPROPERTY)
 	};
 	TArray<FGroup> Groups;
+	/** The blocks' collision (one instance a block, in the layout's order) and each block's skin (GetBlockSkin). */
+	TWeakObjectPtr<UInstancedStaticMeshComponent> BlocksColl;
+	TArray<FName> BlockSkins;
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMesh>> Meshes;
 	UPROPERTY(Transient) TArray<TObjectPtr<UInstancedStaticMeshComponent>> Comps;
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Parts;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> GlowMid;
+	/** The far lamps' fake pools of light on the paving (M_City_LampPool, additive quads; faded out near the camera,
+	 *  where the pooled lights do the work; docs/city_night.md). Null without the material. */
+	UPROPERTY(Transient) TObjectPtr<UInstancedStaticMeshComponent> FakePools;
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> FakePoolMid;
+	bool bFakePoolsWanted = true;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInterface> PropMaterial;
 	UPROPERTY(Transient) TArray<TObjectPtr<UPointLightComponent>> Pool;
 	/** The hi3d props' instanced sets (Content/City/hi3d_props.json), hidden by lyud.City.Hi3d 0 for A/B. */

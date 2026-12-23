@@ -52,7 +52,8 @@ MEADOW_SITE = (35.0, 60)            # its radius m and capacity: few big meadows
 # mouth (the bars are widest and barest there; the upper river is narrow and shaded)
 BAR_STEP = (42.0, 34.0)
 BAR_KEEP = (0.12, 0.35)             # share kept at the source .. at the mouth
-CANOPY_NORTH = {"gallery": 12.0, "riverbar": 2.5}   # crown heights of the river's woods (chosenia 11 m, bar willow 2.4 m)
+CANOPY_NORTH = {"gallery": 12.0, "riverbar": 2.5,   # crown heights of the river's woods (chosenia 11 m, bar willow 2.4 m)
+                "ridge_pine": 21.0, "ridge_spruce": 21.0}     # and of the ridge's old forest (as world_map "old")
 
 
 def _smooth(t):
@@ -105,11 +106,12 @@ def woods_open(x, y):
     if not (N.WOODS_Y[0] < y < N.WOODS_Y[1]):
         return True
     mix, c = N.wood(x, y)
-    return not (mix in ("old", "gallery") and c > 0.5)
+    return not (mix in ("old", "ridge_pine", "ridge_spruce", "gallery") and c > 0.5)
 
 
 def tree_kind(mix, rnd):
-    return {"old": "Conifer" if rnd.random() < 0.75 else "Broadleaf", "gallery": "Broadleaf", "riverbar": "Broadleaf",
+    return {"old": "Conifer" if rnd.random() < 0.75 else "Broadleaf", "ridge_pine": "Conifer" if rnd.random() < 0.86 else "Broadleaf",
+            "ridge_spruce": "Conifer" if rnd.random() < 0.82 else "Broadleaf", "gallery": "Broadleaf", "riverbar": "Broadleaf",
             "stonebirch": "Broadleaf", "dwarfpine": "Conifer", "alder": "Broadleaf", "shrub": "Broadleaf",
             "rhodo": "Broadleaf"}[mix]
 

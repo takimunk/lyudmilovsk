@@ -29,6 +29,7 @@ import geom
 import random
 import furn_int3 as fu
 import interior_kit as kit
+import _promkit as pk
 import dress_kit as dk
 from furn_int3 import Fr, lbox, cyl, blob
 
@@ -236,6 +237,7 @@ def build(B):
     _dress(B, rnd)
     _deeper(B, rnd)
     _third(B)
+    _seller(B)
     _season(B)
     B.footprint = [(-3.0, 0.0), (3.0, 0.0), (3.0, 5.0), (-3.0, 5.0)]
     B.height = 4.95
@@ -258,8 +260,8 @@ def _stand(B, x, y, name, w=0.6, zc=1.5):
 def _furnish(B, rnd):
     kx0, kx1, ky0, ky1 = 0.6, 2.8, 2.2, 4.2
     # ---- the bench under the roof (back to the wall) with a newspaper left on it, a pot, a notice board above
-    bn = kit.bench(B, -1.25, 3.95, 0.0, 0.0, w=2.0, kind="park")
-    B.thing("shelter_bench", "seat", (-1.25, 3.95, 0.45), 0.0, height=0.45)
+    bn = kit.bench(B, -1.25, 3.86, 0.0, 0.0, w=2.0, kind="park")       # its back clear of the wall
+    B.thing("shelter_bench", "seat", (-1.25, 3.86, 0.45), 0.0, height=0.45)
     kit.newspaper(B, -0.55, 3.78, 0.45, 12, seed=3)
     kit.plant(B, -2.65, 3.7, 0.0, 0.0, h=0.9, kind="cactus", pot="CT_PlasterYellow")
     kit.notice_board(B, -2.6, 4.2, 0.0, 0.0, w=0.55, zc=1.45)
@@ -294,7 +296,7 @@ def _furnish(B, rnd):
     # ---- crates of soda bottles by the front corner and a stool for the seller's friend
     if TRADE in ("news", "ice", "tobacco"):
         kit.crate(B, 0.3, 2.5, 0.0, 0.0, w=0.5, d=0.34, h=0.28, fill=None)
-        kit.bottles(B, 0.3, 2.5, 0.28, 0.0, n=3, seed=7)
+        kit.bottles(B, 0.3, 2.5, 0.01, 0.0, n=3, seed=7)            # standing in the open crate
         kit.crate(B, 0.3, 2.9, 0.0, 0.0, w=0.5, d=0.34, h=0.28, fill=None)
     kit.stool(B, 0.0, 3.4, 0.0, 90.0)
 
@@ -719,7 +721,7 @@ def _deeper(B, rnd):
         B.thing("k6_keycut", "craft", (1.07, ky0 - 0.16, sh + 0.12), 0.0, what="keycut")
         # the bench inside: a radio under repair with its back off, a shoe on a last, a jar of screws, a lens loupe
         kit.radio(B, 1.05, 3.45, 0.7, 90.0, solid=False)
-        kit.radio(B, 0.36, 3.65, 1.1, 270.0, mat="CT_PlasterRed", solid=False)
+        kit.radio(B, 0.36, 3.65, 0.78, 270.0, mat="CT_PlasterRed", solid=False)
         B.thing("k6_radios", "machine", (0.36, 3.65, 1.26), 270.0, what="radio")
         kit.radio(B, 1.05, 3.9, 0.7, 90.0, mat="CT_Lacquer", solid=False)
         cyl(d, "CT_Glass", 1.2, 3.15, 0.7, 0.78, 0.04, 6)
@@ -865,3 +867,22 @@ def _third(B):
         _umbrella_stand(B, 2.95, 2.6)
         B.thing("k6_umbrellas", "machine", (2.95, 2.6, 0.7), 0.0, what="umbrellas")
         B.thing("k6_keyboard", "board", (kx0 - 0.06, 3.87, 1.4), 270.0, topic="keys")
+
+
+# ====================================================================================== look pass (2026-12-22)
+def _seller(B):
+    """The person in the kiosk, seen through the hatch and the side door (the seller's stool stands outside by the side
+    window, _furnish; the room inside is the staff door's clear way): a thermos and a mug on the counter's ends, a
+    pocket radio; along the top of the hatch window what the trade pegs there (the day's papers, lottery tickets and
+    matchbox labels, the cable car's notices, repair receipts). Pieces from _promkit (no things, spots or lamps)."""
+    kx0, kx1, ky0 = 0.6, 2.8, 2.2
+    pk.thermos(B, 2.56, 2.48, 0.96, 0.0, mat={"news": "CT_PlasterRed", "ice": "CT_PlasterBlue", "tobacco": "CT_PlasterGreen",
+                                              "flowers": "CT_PlasterYellow", "cable": "CT_PlasterBlue", "repair": "CT_PlasterRed"}[TRADE])
+    pk.mug(B, 0.88, 2.5, 0.96, 30.0, mat="CT_TileWhite")
+    pk.transistor(B, 0.92, 2.8, 0.96, 160.0, mat="CT_Leather" if TRADE != "repair" else "CT_PlasterBlue")
+    clipped = {"news": (["news_0", "mag_0", "news_1", "mag_3", "news_0", "mag_7"], 0.26),
+               "tobacco": (["paper_typed", "label_15", "label_45", "paper_typed", "label_33"], 0.17),
+               "cable": (["travel_2", "paper_typed", "chart_timetable_cable", "paper_typed"], 0.2),
+               "repair": (["paper_letter", "paper_typed", "paper_letter", "paper_typed", "paper_letter"], 0.18)}.get(TRADE)
+    if clipped:                     # pegged on a line along the top of the hatch window, facing the street
+        pk.card_line(B, kx0 + 0.38, kx1 - 0.28, ky0 - 0.035, 2.12, clipped[0], sag=0.03, h=clipped[1])

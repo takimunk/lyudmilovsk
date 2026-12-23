@@ -11,6 +11,6 @@ ROOT="$HERE/../.."
 PROJ="$ROOT/unreal/Lyudmilovsk/Lyudmilovsk.uproject"
 CMD="$UE/Engine/Binaries/Mac/UnrealEditor-Cmd"
 sh "${WAIT:-$ROOT/tools/wait_ue_queue.sh}" 7200
-"$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_europa.py" -unattended -nosplash -stdout | grep -E "EUROPA|Error" | grep -v LogInit || true
-IMPORT_ONLY=europa "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_audio.py" -unattended -nosplash -stdout | grep -E "AUDIO|Error" | grep -v LogInit || true
-IMPORT_ONLY=europa "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_voice.py" -unattended -nosplash -stdout | grep -E "VOICE|Error" | grep -v LogInit || true
+"$HERE/../../tools/ue_run.sh" "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_europa.py" -unattended -nosplash -stdout | grep -E "EUROPA|Error" | grep -v LogInit || true
+IMPORT_ONLY=europa "$HERE/../../tools/ue_run.sh" "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_audio.py" -unattended -nosplash -stdout | grep -E "AUDIO|Error" | grep -v LogInit || true
+IMPORT_ONLY=europa "$HERE/../../tools/ue_run.sh" "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_voice.py" -unattended -nosplash -stdout | grep -E "VOICE|Error" | grep -v LogInit || true

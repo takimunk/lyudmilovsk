@@ -2,6 +2,7 @@
 #include "KitchenModel.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -59,6 +60,87 @@ static FResult Cook(int Recipe, EHeat Heat, unsigned Tends, double TakeAfter, in
 		*OutEvents = Events;
 	}
 	return TakeOff(Pot);
+}
+
+/**
+ * A cook who walks about while it cooks: he answers a call (a step, ready) after First seconds and a call repeated while he
+ * has not come yet (the step's second call, overdone, the smoke) after Again seconds. bCues false: as the pot was before
+ * StepUrged and Scorching (only overdone calls twice). Returns the result; Slips the steps that slipped.
+ */
+static FResult Wander(int Recipe, double First, double Again, bool bCues, int& Slips)
+{
+	FPot Pot;
+	Slips = 0;
+	if (!Begin(Pot, Recipe, EHeat::Stove))
+	{
+		return FResult();
+	}
+	double ComeAt = -1.0;
+	for (int I = 0; I < 20000 && !CanTakeOff(Pot); ++I)
+	{
+		const EPotEvent E = Step(Pot, 0.05);
+		if (E == EPotEvent::StepOpened || E == EPotEvent::Ready)
+		{
+			ComeAt = Pot.T + First;
+		}
+		else if ((E == EPotEvent::StepUrged || E == EPotEvent::Scorching) && bCues)
+		{
+			ComeAt = std::min(ComeAt, Pot.T + Again);
+		}
+		else if (E == EPotEvent::StepMissed)
+		{
+			++Slips;
+			ComeAt = -1.0;
+		}
+		if (ComeAt >= 0.0 && Pot.T >= ComeAt && Pot.OpenStep >= 0)
+		{
+			Tend(Pot);
+			ComeAt = -1.0;
+		}
+	}
+	// ready: he comes when he comes (overdone calls him again either way)
+	double Wait = First;
+	if (Wait > ReadyWindow)
+	{
+		Wait = ReadyWindow + Again;
+	}
+	if (bCues && Wait > ReadyWindow + OverWindow - ScorchLeft)
+	{
+		Wait = ReadyWindow + OverWindow - ScorchLeft + Again;
+	}
+	const double Off = Pot.T + Wait;
+	for (int I = 0; I < 20000 && Pot.T < Off; ++I)
+	{
+		Step(Pot, 0.05);
+	}
+	return TakeOff(Pot);
+}
+
+static void WanderTable()
+{
+	// first answers spread over 1..9 s, a repeated call answered in 0.5..2.5 s (both uniform, a fixed grid of cooks)
+	int Slip[2] = { 0, 0 }, Steps[2] = { 0, 0 }, Fine[2] = { 0, 0 }, Burnt[2] = { 0, 0 }, N = 0;
+	for (int R = 0; R < static_cast<int>(Recipes().size()); ++R)
+	{
+		for (int A = 0; A <= 16; ++A)
+		{
+			for (int B = 0; B <= 4; ++B)
+			{
+				for (int C = 0; C < 2; ++C)
+				{
+					int Slips = 0;
+					const FResult Out = Wander(R, 1.0 + 0.5 * A, 0.5 + 0.5 * B, C == 1, Slips);
+					Slip[C] += Slips;
+					Steps[C] += static_cast<int>(Recipes()[static_cast<size_t>(R)].Steps.size());
+					Fine[C] += Out.Quality >= 3;
+					Burnt[C] += !Out.bOk;
+				}
+				++N;
+			}
+		}
+	}
+	std::printf("a wandering cook (%d dishes): steps slipped %.0f%% -> %.0f%%, dishes without a slip %.0f%% -> %.0f%%, burnt %d -> %d\n", N,
+		100.0 * Slip[0] / Steps[0], 100.0 * Slip[1] / Steps[1], 100.0 * Fine[0] / N, 100.0 * Fine[1] / N, Burnt[0], Burnt[1]);
 }
 
 static int Test(const std::string& Root)
@@ -210,6 +292,43 @@ static int Test(const std::string& Root)
 		CHECK(R.bOk && R.Quality == 1 && !Pot.Busy() && Pot.Recipe == -1, "an untended jam is still jam");
 		CHECK(Step(Pot, 1.0) == EPotEvent::None, "an empty pot does nothing");
 	}
+	{
+		// the second calls: a step's 2 s before it slips, once; the smoke 7 s before it burns, once; neither moves a window
+		FPot Pot;
+		Begin(Pot, FindRecipe("fried_fish"), EHeat::Plate);
+		double Opened = -1.0, Urged = -1.0, Missed = -1.0, Ready = -1.0, Scorch = -1.0, Burnt = -1.0;
+		int Urges = 0, Scorches = 0;
+		for (int I = 0; I < 4000 && Burnt < 0.0; ++I)
+		{
+			const EPotEvent E = Step(Pot, 0.05);
+			Opened = E == EPotEvent::StepOpened ? Pot.T : Opened;
+			Missed = E == EPotEvent::StepMissed ? Pot.T : Missed;
+			Ready = E == EPotEvent::Ready ? Pot.T : Ready;
+			Burnt = E == EPotEvent::Burnt ? Pot.T : Burnt;
+			if (E == EPotEvent::StepUrged) { Urged = Pot.T; ++Urges; }
+			if (E == EPotEvent::Scorching) { Scorch = Pot.T; ++Scorches; }
+		}
+		CHECK(Urges == 1 && Urged > Opened && std::fabs(Missed - Urged - StepUrgeLeft) < 0.11 && std::fabs(Missed - Opened - StepWindow) < 0.11,
+			"a waiting step calls again %.2f s before it slips (urged %.2f, missed %.2f)", Missed - Urged, Urged, Missed);
+		CHECK(Scorches == 1 && std::fabs(Burnt - Scorch - ScorchLeft) < 0.11 && std::fabs(Burnt - Ready - ReadyWindow - OverWindow) < 0.11,
+			"the overdone dish smokes %.2f s before it burns, and burns when it always did", Burnt - Scorch);
+		FPot Tended;
+		Begin(Tended, FindRecipe("ukha"), EHeat::Plate);
+		int Calls = 0;
+		for (int I = 0; I < 4000 && !CanTakeOff(Tended); ++I)
+		{
+			const EPotEvent E = Step(Tended, 0.05);
+			Calls += E == EPotEvent::StepUrged;
+			if (E == EPotEvent::StepOpened)
+			{
+				// answered 3.5 s in: after the second call, still in time
+				for (int K = 0; K < 70; ++K) { Calls += Step(Tended, 0.05) == EPotEvent::StepUrged; }
+				CHECK(Tend(Tended), "a step answered after its second call is still in time");
+			}
+		}
+		CHECK(Calls == 2 && TakeOff(Tended).Quality == 3, "every step calls a second time once; answered, the dish has no slip");
+	}
+	WanderTable();
 	CHECK(JamQuality(3, 3) == 3 && JamQuality(3, 1) == 1 && JamQuality(1, 3) == 1 && JamQuality(0, 9) == 1 && JamQuality(2, 3) == 2, "jam quality");
 
 	// the restaurant's buying

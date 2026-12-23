@@ -1473,12 +1473,12 @@
  "city.coll.shelves.kids.hint": {
   "ru": "детская полка: библиотека, поликлиника, «Волна»",
   "en": "a children's shelf: the library, the clinic, the Wave",
-  "ja": "子どもの棚：図書館、診療所、「波」"
+  "ja": "子どもの棚：図書館、診療所、「ヴォルナ」"
  },
  "city.coll.shelves.garden.hint": {
   "ru": "про посадки: книги и хозтовары в «Волне», библиотека",
   "en": "about planting: the Wave's book and hardware shops, the library",
-  "ja": "植物の本：「波」の本屋と金物屋、図書館"
+  "ja": "植物の本：「ヴォルナ」の本屋と金物屋、図書館"
  },
  "city.coll.shelves.poetry.hint": {
   "ru": "тонкий сборник: зал дома-коммуны, библиотека, «Шестерня»",
@@ -1488,7 +1488,7 @@
  "city.coll.shelves.cooking.hint": {
   "ru": "поваренная: булочная в «Волне», библиотека, «Своды»",
   "en": "a cookbook: the Wave's bakery, the library, the Vaults",
-  "ja": "料理の本：「波」のパン屋、図書館、「ヴォールト」"
+  "ja": "料理の本：「ヴォルナ」のパン屋、図書館、「ヴォールト」"
  },
  "city.coll.staff.beer.hint": {
   "ru": "набережная, с 14: спроси у стойки, кто лучший в дартс",
@@ -1748,51 +1748,51 @@
  "city.coll.wave_arcade.shooter.hint": {
   "ru": "проход «Волны», 9–22: победить за автоматом с перископом",
   "en": "the Wave's passage, 9–22: win at the periscope cabinet",
-  "ja": "「波」の通路、9〜22時：潜望鏡の筐体で勝つ"
+  "ja": "「ヴォルナ」の通路、9〜22時：潜望鏡の筐体で勝つ"
  },
  "city.coll.wave_arcade.racer.hint": {
   "ru": "проход «Волны», 9–22: обогнать чужой круг за рулём",
   "en": "the Wave's passage, 9–22: beat the lap at the wheel",
-  "ja": "「波」の通路、9〜22時：ハンドルで他人のラップに勝つ"
+  "ja": "「ヴォルナ」の通路、9〜22時：ハンドルで他人のラップに勝つ"
  },
  "city.coll.wave_arcade.pinball.hint": {
   "ru": "проход «Волны», 9–22: выиграть шариком, не раскачивая",
   "en": "the Wave's passage, 9–22: win with the ball, no tilting",
-  "ja": "「波」の通路、9〜22時：揺らさずにボールで勝つ"
+  "ja": "「ヴォルナ」の通路、9〜22時：揺らさずにボールで勝つ"
  },
  "city.coll.wave_arcade.board.hint": {
   "ru": "проход «Волны», 9–22: прочесть, кто лучше всех играет",
   "en": "the Wave's passage, 9–22: read who plays best",
-  "ja": "「波」の通路、9〜22時：誰が一番かを読む"
+  "ja": "「ヴォルナ」の通路、9〜22時：誰が一番かを読む"
  },
  "city.coll.wave_arcade.note.hint": {
   "ru": "проход «Волны», 9–22: бумажка на сломанном автомате",
   "en": "the Wave's passage, 9–22: a note on the broken cabinet",
-  "ja": "「波」の通路、9〜22時：壊れた筐体の貼り紙"
+  "ja": "「ヴォルナ」の通路、9〜22時：壊れた筐体の貼り紙"
  },
  "city.coll.wave_arcade.tokens.hint": {
   "ru": "проход «Волны», 9–22: опустить рубль в щель",
   "en": "the Wave's passage, 9–22: drop a rouble in the slot",
-  "ja": "「波」の通路、9〜22時：硬貨投入口に1ルーブル"
+  "ja": "「ヴォルナ」の通路、9〜22時：硬貨投入口に1ルーブル"
  },
  "city.coll.wave_shops.coins.hint": {
   "ru": "«Волна», окошко сбережений: пересчитать мелочь",
   "en": "the Wave, the savings window: count the small change",
-  "ja": "「波」の貯金窓口：小銭を数える"
+  "ja": "「ヴォルナ」の貯金窓口：小銭を数える"
  },
  "city.coll.wave_shops.metre.hint": {
   "ru": "«Волна», ткани: отмерить ровно на раскройном столе",
   "en": "the Wave, the fabric shop: measure true on the cutting table",
-  "ja": "「波」の生地屋：裁断台で正確に測る"
+  "ja": "「ヴォルナ」の生地屋：裁断台で正確に測る"
  },
  "city.coll.wave_shops.remnants.hint": {
   "ru": "«Волна», ткани: порыться в корзине у прилавка",
   "en": "the Wave, the fabric shop: rummage in the basket",
-  "ja": "「波」の生地屋：かごの中をあさる"
+  "ja": "「ヴォルナ」の生地屋：かごの中をあさる"
  },
  "city.coll.wave_shops.ledger.hint": {
   "ru": "«Волна», пекарня: книга заказов, до конца",
   "en": "the Wave, the bakery: the order book, to the end",
-  "ja": "「波」のパン屋：注文帳を最後まで"
+  "ja": "「ヴォルナ」のパン屋：注文帳を最後まで"
  }
 }

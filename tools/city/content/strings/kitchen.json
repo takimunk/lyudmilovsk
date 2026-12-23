@@ -115,6 +115,11 @@
   "en": "Y — to the hot plate: cook with what I have",
   "ja": "Y：電熱器へ（自分の材料で作る）"
  },
+ "ui.cook.hint_first": {
+  "ru": "Плита. Y — посмотреть, что можно сварить из своего: с грядки и из улова",
+  "en": "A stove. Y: see what I could cook from my own, from the bed and the catch",
+  "ja": "コンロだ。Y：畑や釣りでとった自分のもので、何が作れるか見る"
+ },
  "ui.cook.busy": {
   "ru": "Сначала сниму с огня то, что уже стоит.",
   "en": "First I take off what is on the fire already.",
@@ -160,6 +165,11 @@
   "en": "Time for salt!   Y: salt it",
   "ja": "塩の入れどき！   Y：塩をふる"
  },
+ "ui.cook.urge": {
+  "ru": "Скорее! {0}",
+  "en": "Quick! {0}",
+  "ja": "急いで！ {0}"
+ },
  "ui.cook.tended": {
   "ru": "Вовремя.",
   "en": "Just in time.",
@@ -169,6 +179,11 @@
   "ru": "Упустил момент…",
   "en": "Missed the moment…",
   "ja": "タイミングを逃した…"
+ },
+ "ui.cook.hint_slip": {
+  "ru": "Кастрюля ждёт секунд пять: позвала — сразу Y, пока не поздно.",
+  "en": "A pot waits about five seconds: when it calls, Y at once, before it is too late.",
+  "ja": "鍋が待ってくれるのは五秒くらい。呼ばれたら、手遅れになる前にすぐY。"
  },
  "ui.cook.ready": {
   "ru": "Готово!   Y — снять с огня",
@@ -180,6 +195,11 @@
   "en": "It is overcooking!   Y: take it off, quick",
   "ja": "煮すぎ！   Y：早く火から下ろす"
  },
+ "ui.cook.scorching": {
+  "ru": "Подгорает, уже дымит!   Y — снять с огня, сейчас же",
+  "en": "It is catching, it is smoking!   Y: off the fire, now",
+  "ja": "焦げてきた、煙が出てる！   Y：今すぐ火からおろす"
+ },
  "ui.cook.burnt": {
   "ru": "Сгорело.   Y — выбросить и вымыть посуду",
   "en": "Burnt.   Y: throw it out and wash up",
@@ -189,6 +209,11 @@
   "ru": "{0} всё ещё на огне, а я ушёл!",
   "en": "{0} is still on the fire, and I have walked off!",
   "ja": "{0}を火にかけたまま離れてしまった！"
+ },
+ "ui.cook.burnt_away": {
+  "ru": "{0}: пока меня не было, всё сгорело на огне. Потом отскребу.",
+  "en": "{0} burnt on the fire while I was away. I'll scrape the pan later.",
+  "ja": "留守の間に{0}が火の上で焦げてしまった。あとで鍋をこすっておこう。"
  },
  "ui.cook.result.3": {
   "ru": "{0}: удалось на славу. Порций: {1}",
@@ -210,6 +235,41 @@
   "en": "All of it burnt. I had to scrape the pan.",
   "ja": "全部焦げた。フライパンをこすって洗うはめになった。"
  },
+ "ui.cook.taste.3.1": {
+  "ru": "Попробовал первым, пока никто не видит. Вот это да.",
+  "en": "Tasted it first, while nobody was looking. Now that is something.",
+  "ja": "誰も見てないうちに一番に味見した。これはすごい。"
+ },
+ "ui.cook.taste.3.2": {
+  "ru": "Попробовал. Как у бабушки, честное слово.",
+  "en": "Had a taste. Like Grandma makes it, honestly.",
+  "ja": "味見した。本当に、おばあちゃんの味だ。"
+ },
+ "ui.cook.taste.3.3": {
+  "ru": "Попробовал — и ещё ложку, и ещё. Надо остановиться, это же на всех.",
+  "en": "Tasted it, then another spoonful, and another. I should stop: it is meant for everyone.",
+  "ja": "味見して、もうひと口、もうひと口。やめなきゃ、みんなの分なのに。"
+ },
+ "ui.cook.taste.2.1": {
+  "ru": "Попробовал. Хорошо! Соли бы чуть меньше, но кто считает.",
+  "en": "Had a taste. Good! A touch less salt next time, but who is counting.",
+  "ja": "味見した。うまい！塩がちょっと多いけど、まあいいか。"
+ },
+ "ui.cook.taste.2.2": {
+  "ru": "Попробовал. Вкусно. В следующий раз не буду зевать.",
+  "en": "Had a taste. Tasty. Next time I will not dawdle.",
+  "ja": "味見した。おいしい。次はぼんやりしないぞ。"
+ },
+ "ui.cook.taste.1.1": {
+  "ru": "Попробовал. Есть можно. Если не думать, каким оно могло быть.",
+  "en": "Had a taste. Edible. As long as I do not think about what it could have been.",
+  "ja": "味見した。食べられる。どうなるはずだったかを考えなければ。"
+ },
+ "ui.cook.taste.1.2": {
+  "ru": "Попробовал. Ну… сытно.",
+  "en": "Had a taste. Well… it is filling.",
+  "ja": "味見した。まあ……お腹はふくれる。"
+ },
  "ui.cook.jam_jar": {
   "ru": "Банка своего варенья. Такую не стыдно отнести на воскресный конкурс.",
   "en": "A jar of my own jam. One I need not be ashamed to take to the Sunday contest.",
@@ -223,12 +283,12 @@
  "ui.cook.kitchen_offer_veg": {
   "ru": "Кухня «Янтаря»   Y — сдать повару овощи с грядки ({0} шт., {1} руб.)",
   "en": "The Yantar's kitchen   Y: sell the cook vegetables from the bed ({0}, {1} rub.)",
-  "ja": "「ヤンターリ」の厨房   Y：畑の野菜をコックに売る（{0}個、{1}ルーブル）"
+  "ja": "「ヤンタル」の厨房   Y：畑の野菜をコックに売る（{0}個、{1}ルーブル）"
  },
  "ui.cook.kitchen_offer_both": {
   "ru": "Кухня «Янтаря»   Y — сдать повару рыбу ({0} шт.) и овощи ({1} шт.): {2} руб.",
   "en": "The Yantar's kitchen   Y: sell the cook fish ({0}) and vegetables ({1}): {2} rub.",
-  "ja": "「ヤンターリ」の厨房   Y：魚（{0}匹）と野菜（{1}個）をコックに売る：{2}ルーブル"
+  "ja": "「ヤンタル」の厨房   Y：魚（{0}匹）と野菜（{1}個）をコックに売る：{2}ルーブル"
  },
  "ui.cook.kitchen_sold_veg": {
   "ru": "Повар забрал овощи: {0} шт. за {1} руб. «Вот это с грядки, а не со склада!»",
@@ -253,7 +313,7 @@
  "cook.diary.veg": {
   "ru": "Сдал овощи на кухню «Янтаря». Теперь в ресторане едят то, что я поливал.",
   "en": "Sold vegetables to the Yantar's kitchen. Now people in the restaurant eat what I watered.",
-  "ja": "「ヤンターリ」の厨房に野菜を売った。レストランのお客が、ぼくが水をやった野菜を食べている。"
+  "ja": "「ヤンタル」の厨房に野菜を売った。レストランのお客が、ぼくが水をやった野菜を食べている。"
  },
  "dev.group.kitchen": {
   "ru": "Кухня",
@@ -358,6 +418,6 @@
  "quest.own_supper.done": {
   "ru": "Повариха сказала, что руки у меня правильные, и дала фартук. Фартук большой. Я в нём как в палатке, но это мой фартук.",
   "en": "The cook said my hands are right and gave me an apron. The apron is big. I am in it as in a tent, but it is my apron.",
-  "ja": "食堂のおばさんは、いい手をしてると言ってエプロンをくれた。大きい。テントみたいだけど、ぼくのエプロンだ。"
+  "ja": "食堂のおばさんは、いい手をしてると言ってエプロンをくれた。大きい。テントみたいだけど、僕のエプロンだ。"
  }
 }

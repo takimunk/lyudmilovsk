@@ -11,6 +11,8 @@
 at = pier
 months = 5-10
 hours = 10-20
+weather = !rain !fog !snow
+weight = 0.85
 say town.sail_watch_pier.1 | Вон тот, с жёлтым корпусом, опять лежит. Третий раз за час. | That one with the yellow hull is lying flat again. Third time this hour. | あの黄色い船体の、またひっくり返ってる。この一時間で三回目だ。
 say town.sail_watch_pier.2 | Смотри, как они разом повернули. Как стая. | Look how they all turned at once. Like a flock. | 見て、みんないっぺんに向きを変えた。鳥の群れみたい。
 say town.sail_watch_pier.3 | Катер тренера носится, как овчарка за овцами. | The coach's launch tears about like a sheepdog after sheep. | コーチのボートが牧羊犬みたいに走り回ってる。
@@ -24,11 +26,35 @@ say town.sail_watch_pier.8 | Красный флаг на мачте подня�
 at = promenade
 months = 5-10
 hours = 10-20
+weather = !rain !fog !snow
+weight = 0.85
 say town.sail_watch_promenade.1 | Паруса на рейде, как бабочки. Каждый день бы так. | Sails in the roads like butterflies. Every day should be like this. | 沖に帆が蝶みたい。毎日こうならいいのに。
 say town.sail_watch_promenade.2 | Глянь, одна лодка от всех отстала. Ищет свой ветер. | Look, one boat's fallen behind all the rest. Looking for its own wind. | 見て、一艘だけ遅れてる。自分の風を探してるんだ。
 say town.sail_watch_promenade.3 | С набережной не разобрать, кто выигрывает. А всё равно смотришь. | From the promenade you can't tell who's winning. You watch anyway. | 遊歩道からじゃ誰が勝ってるかわからない。それでも見ちゃう。
 say town.sail_watch_promenade.4 | Белые паруса и серое море. Хоть на открытку. | White sails on a grey sea. Fit for a postcard. | 灰色の海に白い帆。絵はがきみたい。
 say town.sail_watch_promenade.5 | Эти «Оптимисты» как ванночки с парусом. А ведь плывут! | Those Optimists are like bathtubs with a sail. And yet they sail! | あのオプティミスト、帆のついたたらいみたい。でも進むんだから！
+say town.sail_watch_promenade.6 | Вон тот, с красной полосой, — это мальчишка из нашего двора. Гордость двора. | That one with the red stripe is the boy from our block. The pride of the yard. | 赤いすじの船、うちの団地の子だよ。中庭の自慢さ。
+say town.sail_watch_promenade.7 | Каждый день смотрю — и каждый день будто в первый раз. | I watch every day, and every day it's like the first time. | 毎日見てるのに、毎回はじめてみたい。
+say town.sail_watch_promenade.8 | Если долго смотреть на паруса, начинаешь качаться сам. | Watch the sails long enough and you start swaying yourself. | 帆をずっと見てると、こっちまで揺れてくる。
+say town.sail_watch_promenade.9 | Ну давай, давай, на ветер! Эх, не слышит. | Come on, come on, into the wind! Oh, can't hear me. | ほら、がんばれ、風上へ！…ああ、聞こえないか。
+say town.sail_watch_promenade.10 | Тренер в рупор кричит, а слышно только нам на берегу. | The coach is shouting through a megaphone, and only we on shore can hear it. | コーチがメガホンで叫んでるけど、聞こえてるのは岸のこっちだけ。
+
+[sail_watch_evening]
+at = promenade pier
+months = 5-9
+hours = 18-21
+sun = low
+weather = !rain !fog
+say town.sail_watch_evening.1 | Последние лодки к берегу тянутся. На закате паруса розовые. | The last boats are coming in. At sunset the sails turn pink. | 最後の船が戻ってくる。夕日で帆がピンク色だ。
+say town.sail_watch_evening.2 | Эллинг закрывают. Завтра опять с девяти. | They're shutting the boathouse. Nine o'clock again tomorrow. | 艇庫が閉まる。明日もまた九時から。
+
+[sail_watch_grey]
+at = promenade pier
+months = 5-10
+hours = 10-20
+weather = rain fog
+say town.sail_watch_grey.1 | В такую погоду малышей на воду не пустят. Пустой рейд. | They won't let the little ones out in this. The roads are empty. | こんな天気じゃ、ちびっこは海に出してもらえない。沖が空っぽだ。
+say town.sail_watch_grey.2 | Без парусов море какое-то голое. | Without the sails the sea looks somehow bare. | 帆がないと、海がなんだか裸みたい。
 
 [sail_parents_beach]
 at = beach
@@ -42,6 +68,8 @@ say town.sail_parents_beach.3 | Только бы не перевернулас�
 say town.sail_parents_beach.4 | Полотенце взяли, термос взяли. Сухие штаны забыли, конечно. | Towel, thermos. Forgot the dry trousers, of course. | タオルよし、魔法瓶よし。替えのズボンはもちろん忘れた。
 say town.sail_parents_beach.5 | Весной воды боялся, а теперь за уши с берега не вытащишь. | In spring the water frightened him, and now you can't drag him off it. | 春は水を怖がってたのに、今は浜から引きはがせない。
 say town.sail_parents_beach.6 | Вон катер тренера к нашим пошёл. Значит, всё в порядке. Наверное. | There's the coach's launch heading for ours. So all's well. Probably. | コーチのボートがうちの子たちのほうへ。大丈夫ってことね。たぶん。
+say town.sail_parents_beach.7 | Обед в термосе остывает, а он и не думает выходить. | His lunch is going cold in the flask, and he's not even thinking of coming out. | 魔法びんのお昼が冷めちゃう。なのに上がってくる気配なし。
+say town.sail_parents_beach.8 | Пока ждёшь — уже и загар. Хоть какая-то польза. | All this waiting and I've got a tan. Something good came of it. | 待ってるうちに日焼けした。まあ、得したかな。
 
 [sail_kids_brag]
 age = kid teen
@@ -84,6 +112,9 @@ say town.sail_old_men.3 | Паруса тогда из перкаля шили. 
 say town.sail_old_men.4 | Никаких катеров с мотором. Перевернулся — сам и вставай. | No motor launches. Capsize, and you got yourself up. | エンジン付きのボートなんかなかった。転んだら自分で起きる。
 say town.sail_old_men.5 | Старый боцман по ветру на флюгере судил, а не по приёмнику. | The old bosun judged the wind by the vane, not the radio. | 昔の甲板長は風見で風を読んだ。ラジオなんか聞かずに。
 say town.sail_old_men.6 | Тот кубок, что они разыгрывают, помнит ещё моего тренера. | That cup they race for remembers my own coach. | あの杯は、わしのコーチのことも覚えてるよ。
+say town.sail_old_men.7 | В наше время на регату весь город выходил. С термосами, с детьми. | In our day the whole town came out for a regatta. With flasks, with the kids. | 昔はレガッタとなると町じゅう出てきたもんだ。魔法びんと子ども連れで。
+say town.sail_old_men.8 | Этот пирс ещё деревянным помню. Скрипел, как старая лодка. | I remember this pier when it was still wooden. Creaked like an old boat. | この桟橋が木だったころを覚えてる。古い船みたいにきしんでた。
+say town.sail_old_men.9 | Ветер у нас хитрый. Его не выучишь, его только почувствовать можно. | The wind here's a crafty one. You can't learn it, only feel it. | ここの風はずるがしこい。覚えられない、感じるしかない。
 
 [sail_calm]
 weather = calm
@@ -113,6 +144,9 @@ say town.sail_winter.1 | Эллинг заколочен, лодки спят. �
 say town.sail_winter.2 | Зимой море пустое. Без парусов на него и смотреть скучно. | The sea's empty in winter. Without sails it's dull even to look at. | 冬の海はからっぽ。帆がないと眺めても退屈。
 say town.sail_winter.3 | Внук уже узлы на шнурках вяжет. Скучает по яхт-школе. | My grandson ties sailing knots in his shoelaces. Misses the school. | 孫が靴ひもでロープワークしてる。ヨット学校が恋しいんだね。
 say town.sail_winter.4 | Помнишь, как летом тут белые паруса стояли? Будто сон. | Remember the white sails here in summer? Like a dream. | 夏にここに白い帆が並んでたの、覚えてる？夢みたい。
+say town.sail_winter.5 | Зимой и лодкам море снится. | In winter even the boats dream of the sea. | 冬は船も海の夢を見る。
+say town.sail_winter.6 | Весной снова краска, канаты, паруса. Считаю дни. | Come spring it's paint, ropes and sails again. I'm counting the days. | 春になればまたペンキ、ロープ、帆。指折り数えてる。
+say town.sail_winter.7 | Мачты в эллинге стоят, как ёлки на складе. Ждут. | The masts in the boathouse stand like unsold Christmas trees. Waiting. | 艇庫のマストが、売れ残りのモミの木みたいに並んでる。待ってるんだ。
 
 [sail_spring]
 months = 4

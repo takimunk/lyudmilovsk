@@ -31,6 +31,7 @@ import geom
 import interior_kit as kit
 import dress_kit as dk
 import _homekit as hk
+import _homes2kit as h2
 from citykit import box, prism, band, ribbon_wall, DOOR_W, DOOR_H
 
 INFO = {
@@ -449,6 +450,9 @@ def _dress_lobby(B, k, lid, xa, xz):
     B.thing(pre + "armchair", "seat", (ax(sb, 0.8), 5.6, 0.47), fyw(sb), height=0.45)
     kit.floor_lamp(B, ax(sb, 0.4), 6.9, Z, 0.0)
     kit.poster(B, ax(sb, 0.0), 7.6, Z, fyw(sb), name=("poster_birds_0", "poster_cons_3")[k % 2], w=0.6, zc=1.8)
+    # homes pass: the concierge's thermos and her key board (the lobby has its mat inside the door already)
+    h2.thermos(B, ax(sa, 1.1), 7.0, d["top"], 0.0, mat=pal[3])
+    h2.key_board(B, ax(sa, 0.0), 8.0, Z, fyw(sa), zc=1.6, n=3, seed=k + 3)
     # back wall: bench under a big mosaic and the clock
     kit.bench(B, xm, yb - 0.3, Z, 0.0, w=2.0, kind="park")
     B.thing(pre + "bench_back", "seat", (xm, yb - 0.3, 0.47), 0.0, height=0.45)
@@ -816,8 +820,8 @@ def _u_game(B, u):
     B.thing("game_scores", "board", (u["x0"] + 0.15, 13.6, Z + 1.5), 90.0, topic="rules")
     kit.notice_board(B, u["x0"] + 0.1, 16.8, Z, 90.0, w=0.9, zc=1.6, seed=57)
     B.thing("game_rules", "board", (u["x0"] + 0.15, 16.8, Z + 1.6), 90.0, topic="club")
-    kit.bench(B, u["x1"] - 0.3, 18.2, Z, 270.0, w=1.6, kind="park")
-    B.thing("game_bench", "seat", (u["x1"] - 0.3, 18.2, Z + 0.47), 270.0, height=0.45)
+    kit.bench(B, u["x1"] - 0.42, 18.2, Z, 270.0, w=1.5, kind="park")        # homes pass: its back was in the wall
+    B.thing("game_bench", "seat", (u["x1"] - 0.42, 18.2, Z + 0.47), 270.0, height=0.45)
     _stand(B, "game_bench_spot", "bench", u["x1"] - 0.9, 18.2, Z, 270.0)
     kit.wall_shelf(B, -3.6, YE, Z, 0.0, w=1.3, zt=1.8)
     B.thing("game_trophies", "board", (-3.6, YE - 0.1, Z + 2.0), 0.0, topic="exhibit")
@@ -890,8 +894,8 @@ def _u_barber(B, u):
     kit.reception_desk(B, 19.9, 9.6, Z, 0.0, w=1.4)
     B.thing("barber_desk", "counter", (19.9, 9.6, Z + 1.0), 0.0, role="barber", service="reception")
     _stand(B, "barber_desk_staff", "work", 19.9, 10.5, Z, 0.0)
-    kit.bench(B, u["x1"] - 0.3, 12.2, Z, 270.0, w=1.6, kind="park")
-    B.thing("barber_bench", "seat", (u["x1"] - 0.3, 12.2, Z + 0.47), 270.0, height=0.45)
+    kit.bench(B, u["x1"] - 0.42, 12.2, Z, 270.0, w=1.5, kind="park")        # homes pass: its back was in the wall
+    B.thing("barber_bench", "seat", (u["x1"] - 0.42, 12.2, Z + 0.47), 270.0, height=0.45)
     kit.magazine_rack(B, u["x1"] - 0.1, 13.4, Z, 270.0, w=0.8)
     B.thing("barber_mags", "shelf", (u["x1"] - 0.3, 13.4, Z + 0.9), 270.0, topic="art")
     kit.pendant(B, 18.0, 11.5, Z_SH, drop=0.55, kind="opal", light=True, lumens=450, colour="#FFE0B0", lamp_kind="public", radius=4.5)
@@ -907,7 +911,7 @@ def _flat(B):
     A, Zb = FL2, FL1
     xm = (FX0 + FX1) / 2
     # ---------------------------------------------------------------- level 1: the double-height living room
-    kit.curtains(B, xm, YC0, Zb, 180.0, w=2.6, h=5.5, mat="CT_PlasterYellow")
+    h2.soft_curtains(B, xm, YC0, Zb, 180.0, w=2.6, h=5.5, mat="CT_PlasterYellow")
     kit.tv_set(B, FX0 + 0.3, 7.6, Zb, 90.0)
     B.thing("tul_tv", "screen", (FX0 + 0.3, 7.6, Zb + 0.85), 90.0, what="tv")
     kit.sofa(B, FX1 - 0.45, 7.5, Zb, 270.0, seats=2, mat="CT_PlasterRed")
@@ -920,7 +924,7 @@ def _flat(B):
     kit.newspaper(B, -9.2, 7.85, ct["top"], 15.0, seed=5)
     kit.rug(B, -9.0, 7.0, Zb + 0.01, 0.0, w=1.7, d=2.4, name="rug_4", seed=4)
     kit.floor_lamp(B, FX0 + 0.3, 6.3, Zb, 0.0)
-    kit.plant(B, FX0 + 0.4, 5.15, Zb, 0.0, kind="ficus", pot="CT_PlasterBlue", h=2.3, seed=12)
+    kit.plant(B, FX0 + 0.55, 5.5, Zb, 0.0, kind="ficus", pot="CT_PlasterBlue", h=1.8, seed=12)     # homes pass: off the wall and the drapes
     kit.picture(B, FX1, 5.6, Zb, 270.0, name="painting_lighthouse", w=0.8, zc=3.3)      # high on the double-height wall
     kit.notice_board(B, FX0, 9.3, Zb, 90.0, w=0.8, zc=1.6, seed=62)
     for k, nm in enumerate(("travel_0", "travel_2", "travel_3", "travel_4")):
@@ -931,7 +935,7 @@ def _flat(B):
     kit.display_case(B, FX1 - 0.3, 9.2, Zb, 270.0, w=0.9, d=0.45, goods="jars", seed=21)
     B.thing("tul_china", "board", (FX1 - 0.4, 9.2, Zb + 0.9), 270.0, what="cabinet")
     # ---------------------------------------------------------------- level 1: sewing corner, postcard album, wardrobe
-    kit.picture(B, FX0, 10.2, Zb, 90.0, name="painting_sea_night", w=0.6, zc=1.7)
+    kit.picture(B, FX1, 15.55, Zb, 270.0, name="painting_sea_night", w=0.6, zc=1.5)      # leap: over her bed
     kit.sewing_table(B, -9.9, 11.3, Zb, 0.0)
     B.thing("tul_sewing", "craft", (-9.9, 11.3, Zb + 0.95), 180.0, what="sewing_machine")
     kit.stool(B, -9.9, 12.05, Zb, 180.0)
@@ -950,7 +954,7 @@ def _flat(B):
     B.thing("tul_nook", "seat", (-8.3, 18.8, Zb + 0.47), 180.0, height=0.45)
     kit.floor_lamp(B, FX1 - 0.3, 17.6, Zb, 0.0, light=True)
     kit.books_stack(B, -8.3, 18.0, Zb, 0.0, n=3, seed=2)
-    kit.curtains(B, -9.0, YE, Zb + 0.6, 0.0, w=1.6, h=1.85, mat="CT_PlasterBlue")
+    h2.soft_curtains(B, -9.0, YE, Zb + 0.6, 0.0, w=1.6, h=1.85, mat="CT_PlasterBlue")
     # ---------------------------------------------------------------- level 2: the gallery over the living room
     tb = kit.table(B, -9.3, 7.95, A, 0.0, w=1.0, d=0.5)
     kit.table_lamp(B, -9.65, 7.9, tb["top"], 0.0)
@@ -958,7 +962,7 @@ def _flat(B):
     kit.chair(B, -9.3, 8.55, A, 0.0, kind="wood")
     B.thing("tul_desk", "board", (-9.3, 7.95, A + 0.8), 180.0, what="desk")
     B.thing("tul_window", "board", (-7.95, 7.75, A + 1.1), 180.0, topic="view")
-    kit.plant(B, FX0 + 0.3, 8.0, A, 0.0, kind="fern", pot="CT_PlasterBlue", h=0.9, seed=11)
+    kit.plant(B, FX0 + 0.48, 8.1, A, 0.0, kind="fern", pot="CT_PlasterBlue", h=0.8, seed=11)
     # the stair hall of level 2: pictures on the lanes' walls
     kit.picture(B, FX0, 10.6, A, 90.0, name="painting_dunes", w=0.6, zc=1.7)
     kit.picture(B, FX1, 11.2, A, 270.0, name="painting_pines", w=0.6, zc=1.7)
@@ -988,11 +992,11 @@ def _flat(B):
     # lamps: a long-drop pendant in the double height, the stair hall and the kitchen on level 2, the sewing corner and the
     # bedroom on level 1 (and the reading lamp)
     FP = dict(light=True, lumens=300, colour="#FFD9A8", lamp_kind="public", radius=4.0)
-    kit.pendant(B, -9.0, 6.0, ZS - 0.3, drop=2.0, kind="opal", **dict(FP, lumens=420, radius=5.5))
-    kit.pendant(B, -7.9, 11.3, ZS - 0.3, drop=0.3, kind="opal", **FP)
-    kit.pendant(B, -9.0, 16.8, ZS - 0.3, drop=0.5, kind="cone", **FP)
-    kit.pendant(B, -8.6, 11.6, FL2 - 0.3, drop=0.3, kind="opal", **FP)
-    kit.pendant(B, -8.4, 15.6, FL2 - 0.3, drop=0.3, kind="opal", **FP)
+    # (leap pass: the living room's, the kitchen's, the sewing corner's and the bedroom's lights are hung by _tul_leap
+    # where the light is wanted; the stair hall keeps its globe, a little dimmer)
+    kit.pendant(B, -7.9, 11.3, ZS - 0.3, drop=0.3, kind="opal", **dict(FP, lumens=240, colour="#FFD2A0"))
+    _tul_homes(B, A, Zb, ct)
+    _tul_leap(B, A, Zb)
     # ---------------------------------------------------------------- townsfolk: Priya's places
     B.spot("tul_sofa_spot", "bench", (FX1 - 0.9, 7.5, Zb), 270.0)
     B.spot("tul_window_spot", "view", (-9.0, 5.5, Zb), 180.0)
@@ -1000,6 +1004,130 @@ def _flat(B):
     B.spot("tul_sewing_spot", "table", (-9.9, 12.05, Zb), 0.0)
     B.spot("tul_nook_spot", "bench", (-8.3, 18.2, Zb), 180.0)
     B.spot("tul_desk_spot", "table", (-9.3, 8.55, A), 0.0)
+
+
+def _tul_homes(B, A, Zb, ct):
+    """Homes pass (2026-12-22): Priya's flat lived in. Cushions and her cardigan on the chair that faces the sunrise,
+    the family over the sofa, a doily under the teapot, the throw and slippers by the bed, a basket of cloth by the
+    sewing table; on level 2 a pan on the hob, the towel on the oven, the bread board, her calendar."""
+    h2.cushion_pair(B, FX1 - 0.23, 7.5, Zb + 0.45, 270.0, gap=0.9, mats=("CT_PlasterYellow", "CT_PlasterGreen"))
+    h2.cardigan(B, -8.15, 5.95, Zb + 0.8, 0.0, mat="CT_PlasterPink", w=0.42)
+    h2.photo_wall(B, FX1, 7.5, Zb, 270.0, zc=1.55, n=6, w=0.95, seed=55)
+    h2.doily(B, -9.15, 7.3, ct["top"], 0.0, r=0.15)
+    h2.slippers(B, -8.15, 6.45, Zb, 160.0, mat="CT_PlasterRed")
+    h2.throw(B, FX1 - 0.55, 14.85, Zb + 0.53, 0.0, w=1.04, d=0.42, mat="CT_PlasterBlue", stripe="CT_PlasterYellow")
+    h2.slippers(B, FX1 - 1.25, 15.0, Zb, 270.0, mat="CT_PlasterPink")
+    h2.laundry_basket(B, -10.25, 10.85, Zb, 0.0, seed=4)
+    h2.kitchen_life(B, FX1 - 0.3, 16.6, A, 270.0, "cupboard,sink,stove,fridge", towel_mat="CT_PlasterYellow", seed=8)
+    h2.wall_calendar(B, FX1, 18.35, A, 270.0, zc=1.6)
+
+
+# ================================================================================================ leap pass (2026-12-22, round 3)
+# Priya's duplex was a white tube. Now: the lower floor papered in a sunrise of little orange stars over a blue dado,
+# cream above the picture rail up the double height, herringbone parquet, the ceiling cream; the long room broken into
+# its three places by what stands in it: the living room under a big абажур hung down the double height, her sewing corner
+# behind a folding screen (the dress on the form, bolts of cloth, the reel rack, the cutting work on the table under its
+# own work lamp), the bedroom with the bedside lamp's pool; upstairs the kitchen tiled to 1.5 m with a terrazzo floor, a
+# cloth and the cone low over the table, the gallery desk's lamp over the void, a tasselled hanging high on the wall.
+def _tul_leap(B, A, Zb):
+    m = B.detail
+    F = h2.Fr()
+    ZC1, ZC2 = FL2 - 0.3, ZS - 0.3                       # level 1's ceiling (under level 2), level 2's (and the double height)
+    IH = INNER_HOLE
+    # ---- level 1 walls: the front sliver either side of the big window, the long walls, the back wall with its window
+    paper = dict(lower="CT_PlasterBlue", upper="tile_5", frieze="CT_ShipCream", dado=0.9, prail=2.45, rail="CT_Wood", tile=0.36)
+    h2.wall_finish(m, F, (FX0, YC0), (FX1, YC0), Zb, ZC2, [(0.3, FX1 - FX0 - 0.3, 0.5, 5.5)], **paper)
+    h2.wall_finish(m, F, (FX1, YC0), (FX1, VOID_Y), Zb, ZC2, **paper)
+    h2.wall_finish(m, F, (FX1, VOID_Y), (FX1, YE), Zb, ZC1, **paper)
+    h2.wall_finish(m, F, (FX1, YE), (FX0, YE), Zb, ZC1, [(FX1 - (-8.2), FX1 - (-9.8), 0.9, 2.3)], **paper)
+    h2.wall_finish(m, F, (FX0, YE), (FX0, IH[3]), Zb, ZC1, **paper)
+    # over the inner stair: plain cream from the treads up into the well (no rails to cross the steps)
+    h2.wall_band(m, F, (FX0, IH[3]), (FX0, IH[2]), Zb, 0.0, FL2 - Zb, "CT_ShipCream")
+    h2.wall_finish(m, F, (FX0, IH[2]), (FX0, VOID_Y), Zb, ZC1, **paper)
+    h2.wall_finish(m, F, (FX0, VOID_Y), (FX0, YC0), Zb, ZC2, **paper)
+    # ---- level 2: the hall and gallery papered pink over wood panelling, the kitchen tiled
+    hallp = dict(lower="CT_Wood", upper="CT_PlasterPink", frieze=None, dado=1.0, prail=None, rail="CT_Wood")
+    kitp = dict(lower="CT_TileWhite", upper="CT_PlasterYellow", frieze=None, dado=1.5, prail=None, rail="CT_PlasterBlue")
+    YK = 14.2
+    h2.wall_finish(m, F, (FX1, VOID_Y), (FX1, YK), A, ZC2, **hallp)
+    h2.wall_finish(m, F, (FX1, YK), (FX1, YE), A, ZC2, **kitp)
+    h2.wall_finish(m, F, (FX1, YE), (FX0, YE), A, ZC2, [(FX1 - (-8.2), FX1 - (-9.8), 0.9, 2.3)], **kitp)
+    h2.wall_finish(m, F, (FX0, YE), (FX0, YK), A, ZC2, **dict(kitp, rail=None, skirt=None))
+    h2.wall_finish(m, F, (FX0, YK), (FX0, VOID_Y), A, ZC2, **hallp)
+    # ---- floors: parquet below, the hall's parquet and the kitchen's terrazzo above (round the two stair holes)
+    h2.herringbone(m, F, (FX0, YC0, FX1, YE), Zb + 0.003, seed=12, along="v")
+    HH = HALL_HOLE
+    h2.herringbone(m, F, (FX0, VOID_Y, FX1, HH[2]), A + 0.003, seed=13, along="u", bb=0.0)
+    h2.herringbone(m, F, (FX0, HH[2], HH[0], YK), A + 0.003, seed=14, along="v", bb=0.0)
+    h2.herringbone(m, F, (HH[1], HH[2], FX1, YK), A + 0.003, seed=15, along="v", bb=0.0)
+    h2.floor_tiles(m, F, (IH[1], YK, FX1, YE), A + 0.003, cell="tile_7", tile=1.0)
+    h2.floor_tiles(m, F, (FX0, YK, IH[1], IH[2]), A + 0.003, cell="tile_7", tile=1.0)
+    h2.floor_tiles(m, F, (FX0, IH[3], IH[1], YE), A + 0.003, cell="tile_7", tile=1.0)
+    # ---- ceilings: level 1 under the slab (round the well), the double height and level 2 under the street floor
+    h2.ceiling_finish(m, F, (IH[1], VOID_Y, FX1, YE), ZC1, cove=0.0)
+    h2.ceiling_finish(m, F, (FX0, VOID_Y, IH[1], IH[2]), ZC1, cove=0.0)
+    h2.ceiling_finish(m, F, (FX0, IH[3], IH[1], YE), ZC1, cove=0.0)
+    h2.ceiling_finish(m, F, (FX0, YC0, FX1, HH[2]), ZC2, cove=0.0)
+    h2.ceiling_finish(m, F, (FX0, HH[3], FX1, YE), ZC2, cove=0.0)
+    h2.ceiling_finish(m, F, (FX0, HH[2], HH[0], HH[3]), ZC2, cove=0.0)
+    h2.ceiling_finish(m, F, (HH[1], HH[2], FX1, HH[3]), ZC2, cove=0.0)
+    # ---- the inner stair dressed: its open side panelled cream under a wooden string board, a handrail on balusters
+    # down the open side and round the well upstairs (looks only: the stair's blocks and the floor's edge stay as they were)
+    xs = IH[1] + 0.004
+    n, rise = 16, (FL2 - FL1) / 16
+    for k in range(1, n):
+        ya, yb = IH[2] + STEP_D * (k - 1), IH[2] + STEP_D * k
+        zt = FL2 - rise * k
+        h2._ft(m, "CT_ShipCream", [(xs, ya, Zb), (xs, yb, Zb), (xs, yb, zt), (xs, ya, zt)], (1.0, 0.0, 0.0))
+    ye = IH[2] + STEP_D * (n - 1)
+    zt0, zt1 = FL2 - rise, Zb
+    h2._ft(m, "CT_Wood", [(xs + 0.004, IH[2], zt0 - 0.2), (xs + 0.004, ye, zt1 - 0.2 + 0.2), (xs + 0.004, ye, zt1 + 0.08 + 0.2 * 0),
+                          (xs + 0.004, IH[2], zt0 + 0.08)], (1.0, 0.0, 0.0))
+    xr = IH[1] + 0.03
+    h2._rod_w(m, "CT_Wood", (xr, IH[2] + 0.15, FL2 + 0.9), (xr, ye - 0.1, Zb + 0.9 + rise * 1.5), 0.05)
+    for k in range(1, n - 1, 3):
+        yy = IH[2] + STEP_D * (k - 0.5)
+        zt = FL2 - rise * k
+        h2._rod_w(m, "CT_Wood", (xr, yy, zt), (xr, yy, zt + 0.9 + rise * 0.5), 0.03)
+    for (a, b_) in (((xr, IH[2] + 0.15, FL2), (xr, IH[3] - 0.03, FL2)), ((xr, IH[3] - 0.03, FL2), (FX0 + 0.03, IH[3] - 0.03, FL2))):
+        h2._rod_w(m, "CT_Wood", (a[0], a[1], A + 0.95), (b_[0], b_[1], A + 0.95), 0.05)
+        L = math.dist(a[:2], b_[:2])
+        for j in range(int(L / 0.6) + 1):
+            f = j / max(1, int(L / 0.6))
+            q = (a[0] + (b_[0] - a[0]) * f, a[1] + (b_[1] - a[1]) * f)
+            h2._rod_w(m, "CT_Wood", (q[0], q[1], A + 0.003), (q[0], q[1], A + 0.95), 0.03)
+    # ---- the living room: the big абажур down the double height over the rug (the room's light), the standard lamp by
+    # the TV (a low second pool), a tasselled hanging high on the west wall, the sun's tea glass on the sill
+    h2.abazhur(B, -9.0, 6.9, ZC2, drop=3.25, r=0.5, mat="CT_PlasterYellow", fringe="CT_PlasterRed", light=True, lumens=520,
+               colour="#FFC27F", radius=7.0)
+    B.lamp((FX0 + 0.3, 6.3, Zb + 1.42), lumens=200, colour="#FFCF9A", kind="public", radius=3.4, fixture=False)
+    h2.wall_hanging(B, FX0, 6.2, Zb, 90.0, cell="rug_1", w=1.3, h=1.7, zc=3.6)
+    h2.picture_light(B, FX1, 5.6, Zb, 270.0, zc=3.85, w=0.5)
+    # ---- the sewing corner: a folding screen toward the living room, the work lamp low over the machine, the form with
+    # the blue dress, bolts of cloth, the reel rack and the pattern on the wall, a clothes rail of finished work
+    kit.screen_divider(B, -9.85, 10.4, Zb, 0.0, mat="fabric_5")
+    kit.pendant(B, -9.9, 11.3, ZC1, drop=0.85, kind="cone")
+    h2.ceiling_rose(B, -9.9, 11.3, ZC1, r=0.14)
+    B.lamp((-9.9, 11.3, ZC1 - 0.8), lumens=300, colour="#FFE0B5", kind="public", radius=4.2, fixture=False)
+    h2.sewing_things(B, -9.62, 11.3, Zb + 0.75, 0.0, cloth="CT_PlasterPink")
+    h2.dress_form(B, -8.95, 12.55, Zb, 200.0, cloth="CT_PlasterGreen")
+    h2.fabric_bolts(B, -10.3, 12.45, Zb, 0.0, seed=3)
+    h2.spool_rack(B, FX0, 11.3, Zb, 90.0, zc=1.55, w=0.55, rows=4, seed=7)
+    kit.poster(B, FX0, 12.1, Zb, 90.0, name="paper_typed", w=0.34, zc=1.6)
+    kit.clothes_rail(B, FX1 - 0.3, 13.45, Zb, 270.0, w=1.3, seed=8)
+    # ---- the bedroom: the bedside lamp is its light; a rug by the bed
+    B.lamp((FX1 - 0.3, 16.85, Zb + 0.9), lumens=210, colour="#FFC890", kind="public", radius=4.2, fixture=False)
+    kit.rug(B, -8.95, 15.4, Zb + 0.004, 90.0, w=1.6, d=0.8, name="rug_6", seed=6)
+    # ---- level 2: the gallery desk's lamp over the void, the kitchen's cone over the table with an oilcloth, a cupboard
+    B.lamp((-9.65, 7.9, A + 1.1), lumens=160, colour="#FFD09A", kind="public", radius=3.2, fixture=False)
+    h2.tablecloth(B, -9.3, 16.8, A + 0.75, 0.0, w=0.6, d=0.7, drop=0.14, cell="fabric_4", mat="CT_PlasterPink")
+    kit.pendant(B, -9.3, 16.8, ZC2, drop=0.95, kind="cone")
+    h2.ceiling_rose(B, -9.3, 16.8, ZC2, r=0.15)
+    B.lamp((-9.3, 16.8, ZC2 - 0.9), lumens=380, colour="#FFD9A8", kind="public", radius=5.0, fixture=False)
+    h2.wall_cupboard(B, FX1, 16.6, A, 270.0, w=1.6, z0=1.55, h=0.6)
+    h2.soft_curtains(B, -9.0, YE, A + 0.6, 0.0, w=1.6, h=1.85, mat="CT_PlasterRed")
+    h2.pot_plant(B, -8.7, YE + 0.15, A + 0.9, 0.0, pot="CT_PlasterRed", kind="geranium", seed=81)
+    h2.pot_plant(B, -9.35, YE + 0.15, A + 0.9, 0.0, pot="CT_TileWhite", kind="cactus", seed=82)
 
 
 def _circle(cx, cy, r, n=16):
@@ -1147,6 +1275,7 @@ def _services(B):
     kit.cardboard_box(B, 19.25, 17.65, Z + 1.05 + 0.11, 0.0, w=0.3, d=0.22, h=0.16, seed=3)
     # parcels on a shelf between the back windows (x 17.0 .. 19.0), boxes on the floor beside it
     kit.wall_shelf(B, 18.0, YE, Z, 0.0, w=1.4, zt=1.6, props=False)
+    kit.wall_shelf(B, 18.05, YE, Z, 0.0, w=1.0, zt=1.12, props=False)     # homes pass: the lower parcels stood on air
     for k, (bx_, bz_) in enumerate(((17.6, 1.62), (18.05, 1.62), (18.45, 1.62), (17.8, 1.12), (18.3, 1.12))):
         kit.cardboard_box(B, bx_, YE - 0.17, Z + bz_, 0.0, w=0.34, d=0.24, h=0.2 + 0.04 * (k % 2), seed=10 + k)
     B.thing("post_parcels", "board", (18.0, YE - 0.3, Z + 1.4), 0.0, what="parcels")
