@@ -244,6 +244,26 @@ def promenade(L):
             cx, cy = at((sa + sb) / 2, yc)
             L.box("promenade", cx, cy, sea_yaw(yc) + 90.0, dy + 0.03, sb - sa, z - PAVE - SLAB_DEPTH, z, skin)
         y += dy
+    # granite bands across both walks at every maple of the middle band (round 11): the long pale field gets the rhythm
+    # of an embankment's bays, each tree standing at a granite cross. 1.2 m of setts from the middle band out towards
+    # the seawall's kerb and W1's foot (kept 0.6 m off both), stopping short of a kiosk or a stair's foot; 6 mm proud,
+    # no collision, merged into the middle band's own granite cell (no new component, see sunburst)
+    y = y0 + 10.0
+    while y < y1 - 5.0:
+        if L.free(45.5, y, 2.0) and abs(y - 905.0) > 14.0:
+            bx, by = at(45.5, y)
+            cell = [int(math.floor(bx / 100.0)), int(math.floor((by + P.face_y) / 100.0))]
+            for (start, end, step) in ((44.0, C.SEAWALL_S + 0.6, -0.25), (47.0, w1(y) - 0.6, 0.25)):
+                e = start
+                while (e + step - end) * step <= 0 and L.free(e + step, y, 0.7):
+                    e += step
+                sa, sb = sorted((start, e))
+                if sb - sa > 3.0:
+                    cx, cy = at((sa + sb) / 2, y)
+                    L.box("promenade_band", cx, cy, sea_yaw(y) + 90.0, 1.2, sb - sa, z - 0.3, z + SUN_PROUD, "granite")
+                    L.d["boxes"][-1]["cell"] = cell
+                    L.d["boxes"][-1]["flush"] = True
+        y += 20.0
     # no railing on the seawall: its 0.45 m kerb (the plan lead's city_mesh.py, s 25.0..25.45) is the parapet and a
     # seat; people sit on it facing the sea, three to every 2.5 m
     kz = P.tz["T0"] + 0.45
