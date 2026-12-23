@@ -281,7 +281,7 @@ live in one `export/` and build incrementally.
 
 - **Coat**: always `punkduck_coat`, closed; October's colour where they wore one (recognisable), else drawn like an
   October coat; the doctors' and nurses' white coat becomes an ordinary one. Cut: October's long or car coat stays,
-  the rest draw long/car (children car, some jackets; a story apron keeps the jacket cut under it).
+  the rest draw long/car (children car, some jackets).
 - **Boots**: `punkduck_winter_boots` for everybody. **Legs**: shorts become jeans (`WINTER_SHORTS`); under a skirt or a
   dress knitted tights (`tights_knit`: the ribbed `acc/knit` tile, October's tights colour).
 - **Hats** (`winter_hat`): children a beanie with a bobble (`knit_beanie:bobble`), young people beanies, grown men more
@@ -289,7 +289,7 @@ live in one `export/` and build incrementally.
   women a beanie, a round fur hat (`fur_hat:round`) or, older, a woollen headscarf (`headscarf:wool`: felt tile);
   October's beanie stays, some older men keep their flat cap; ~94 % wear something on the head. Story hats stay
   (the captain's white cap, the engineer's beanie: `CAST`/`SHIP_CAST` `acc`). Sun hats, baseball caps, the fishing hat,
-  chef's toques, sunglasses and aprons (unless the story has one) go. Hair goes under every hat as in October
+  chef's toques, sunglasses and aprons go (story aprons too: the bib apron's neck strap stood off the coat's collar; and no fur hats on children, they read as berets). Hair goes under every hat as in October
   (`press_under_hat`; `fur_hat` is in `HAT_KINDS`).
 - **Scarf** for ~75 % (knitted, a colour that stands out from the coat; now and then the beanie matches it). In a
   winter look the scarf is the top layer of `hide_under_layers` (`SCARF_LAYER`): the coat's collar under it is pushed

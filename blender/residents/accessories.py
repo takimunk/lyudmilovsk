@@ -1300,16 +1300,16 @@ def b_fur_hat(F, p):
                          [D(26), D(25), side_rim + D(5), side_rim, side_rim + D(1), D(-4), D(-6)])
     base = 0.0022 + 0.0008 * hs
     if round_:
-        bulk = float(r.uniform(0.013, 0.017)) * hs
+        bulk = float(r.uniform(0.010, 0.013)) * hs
         band_h = D(30)
     else:
         bulk = float(r.uniform(0.016, 0.021)) * hs                           # the tied-up flaps' fur
         band_h = D(float(r.uniform(34, 40)))                                # the flaps reach most of the way up
-    crown = (0.014 if round_ else 0.007) * hs                                 # the crown rounds up: no flat top
+    crown = (0.010 if round_ else 0.007) * hs                                 # the crown rounds up: no flat top
 
     def band_height(az):
         front = np.exp(-(az / D(38)) ** 2)
-        return band_h + (0 if round_ else D(5)) * front                       # the front flap turned up higher
+        return band_h + (0 if round_ else D(3)) * front                       # the front flap turned up higher
 
     def lumps(az, el):
         return (0.0011 * np.sin(az * 11 + rnd_ph[0]) * np.sin(el * 7 + rnd_ph[1]) +
@@ -1322,7 +1322,7 @@ def b_fur_hat(F, p):
         if round_:
             fur = bulk + dome
             edge = 0.7 + 0.3 * _sm(D(-1), D(6), k)
-            return base + fur * edge + lumps(az, el)
+            return base + fur * edge + 1.6 * lumps(az, el)
         return base + 0.003 * hs + dome + lumps(az, el)
     rows, az = dome_rows(F, rim, off, 32, 14, lip=0.0, ease=0.85)
     if not round_:
@@ -1332,12 +1332,12 @@ def b_fur_hat(F, p):
         hr = np.linalg.norm(d[..., :2], axis=-1)
         el = np.arcsin(np.clip(d[..., 2] / np.maximum(np.linalg.norm(d, axis=-1), 1e-9), -1, 1))
         k = el - rim(az)[None, :]
-        wall = hr[-1] + bulk                                                  # the rim's radius plus the fur
+        wall = hr[-1] + 0.85 * bulk                                           # the rim's radius plus the fur
         bh = band_height(az)[None, :]
         up = np.clip(k / np.maximum(bh, 1e-6), 0, 1)
-        wall_k = wall[None, :] * (1 - 0.06 * up ** 1.5)                       # leaning in a little
+        wall_k = wall[None, :] * (1 - 0.03 * up ** 1.5)                       # leaning in a little
         bl = 1 - _sm(bh - D(8), bh + D(6), k)
-        tgt = np.maximum(hr, wall_k * bl + hr * (1 - bl) + bulk * 0.35 * (1 - bl) * _sm(D(0), D(25), bh + D(20) - k))
+        tgt = np.maximum(hr + 0.55 * bulk * bl, wall_k * bl + hr * (1 - bl))     # the band is the widest part
         scale = tgt / np.maximum(hr, 1e-9)
         rows = rows.copy()
         rows[..., 0] = F.c[0] + d[..., 0] * scale

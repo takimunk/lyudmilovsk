@@ -945,7 +945,7 @@ def _winter_hat(rnd, look, old_head):
     if old_head == "headscarf":
         return "headscarf:wool"
     if age < 13:
-        return pick(rnd, [("knit_beanie:bobble", 8), ("knit_beanie", 1.5), ("fur_hat", 0.5)])
+        return pick(rnd, [("knit_beanie:bobble", 8), ("knit_beanie", 1.5)])     # (a fur hat read as a beret on a child)
     if age < 18:
         return pick(rnd, [("knit_beanie", 6), ("knit_beanie:bobble", 1.5 if sex == "f" else 0.3), (None, 0.8)])
     if sex == "m":
@@ -1011,7 +1011,7 @@ def winter_look(look, seed):
     else:
         w.pop("tights", None)
     # accessories: the story's stay; sun and work hats, sunglasses and aprons go; a warm hat and a scarf come
-    story = set(fixed.get("acc", []))
+    story = set(fixed.get("acc", [])) - {"bib_apron", "waist_apron"}     # (an apron's neck strap stood off the coat)
     acc = [a for a in look["accessories"] if a in story or a not in WINTER_DROP]
     old_head = next((a.split(":")[0] for a in look["accessories"] if a.split(":")[0] in WINTER_HEADS), None)
     if not any(a.split(":")[0] in WINTER_HEADS for a in acc if a in story):
@@ -1019,7 +1019,8 @@ def winter_look(look, seed):
         hat = winter_hat(rnd, w, old_head)
         if hat:
             acc.append(hat)
-    if "scarf" not in acc and rnd.random() < (0.7 if kid else (0.6 if style == "elder" else 0.8)):
+    apron = any(a.split(":")[0] in ("bib_apron", "waist_apron") for a in acc)     # its neck strap stood off a scarf
+    if "scarf" not in acc and not apron and rnd.random() < (0.7 if kid else (0.6 if style == "elder" else 0.8)):
         acc.append("scarf")
     if any(a in ("bib_apron", "waist_apron") for a in acc):    # a story apron goes over a short coat
         w["cuts"]["punkduck_coat"] = "jacket"
