@@ -260,7 +260,7 @@ def promenade(L):
                 sa, sb = sorted((start, e))
                 if sb - sa > 3.0:
                     cx, cy = at((sa + sb) / 2, y)
-                    L.box("promenade_band", cx, cy, sea_yaw(y) + 90.0, 1.2, sb - sa, z - 0.3, z + SUN_PROUD, "granite")
+                    L.box("promenade_band", cx, cy, sea_yaw(y) + 90.0, 1.2, sb - sa, z - 0.04, z + SUN_PROUD, "granite")
                     L.d["boxes"][-1]["cell"] = cell
                     L.d["boxes"][-1]["flush"] = True
         y += 20.0
@@ -487,7 +487,7 @@ def square(L):
             proud = 0.001 + 0.002 * c + 0.001 * (k % 2)      # every course and every other stone its own height
             if n % 2 and k == n - 1:
                 proud += 0.0005                                # an odd course closes on a stone of its own height
-            L.box("square_ring", cx, cy, math.degrees(a), w - 0.012, 2 * ro * math.tan(math.pi / n) + 0.02, z - 0.3, z + proud,
+            L.box("square_ring", cx, cy, math.degrees(a), w - 0.012, 2 * ro * math.tan(math.pi / n) + 0.02, z - 0.04, z + proud,
                   "granite")
             L.d["boxes"][-1]["cell"] = cell
             L.d["boxes"][-1]["flush"] = True
@@ -608,7 +608,7 @@ def sunburst(L, fx, fy, z, st, y0, y1, s0, s1c):
         return s_near + m <= ss <= min(s_far, s1c - 2.5) - m and y0 + 7.5 + m <= y <= y1 - 7.5 - m
 
     def stone(cx, cy, yaw, lx, ly, proud=SUN_PROUD):
-        L.box("square_sun", cx, cy, yaw, lx, ly, z - 0.3, z + proud, "granite")
+        L.box("square_sun", cx, cy, yaw, lx, ly, z - 0.04, z + proud, "granite")
         L.d["boxes"][-1]["cell"] = cell
         L.d["boxes"][-1]["flush"] = True
 
