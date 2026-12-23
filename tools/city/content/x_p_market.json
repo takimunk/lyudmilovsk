@@ -1830,7 +1830,8 @@
        "event": "do",
        "target": "mk_jam_tasting"
       }
-     ]
+     ],
+     "no_skip": true
     },
     {
      "id": "jar",
@@ -1928,7 +1929,8 @@
        "event": "win",
        "target": "mk_haggle_fish"
       }
-     ]
+     ],
+     "no_skip": true
     },
     {
      "id": "card",

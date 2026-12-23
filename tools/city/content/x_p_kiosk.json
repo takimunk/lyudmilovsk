@@ -1677,7 +1677,8 @@
        "event": "do",
        "target": "xk1_notices"
       }
-     ]
+     ],
+     "no_skip": true
     },
     {
      "id": "watch",
