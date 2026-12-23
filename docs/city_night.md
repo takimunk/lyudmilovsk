@@ -178,6 +178,10 @@ Round 10 (`tools/city/lamp_data.py`, run by `import_city.py` at import; `python3
   to the flat whose window is nearest on its storey (within 4 m, the next flat's 0.5 m farther, no public room's window
   nearer); halls, shops and flats nobody lives in keep the building's hours. A lived-in open wall flat takes its
   household's arc as its hours (6..24 only when empty). 33 lamps in 11 plot homes and 10 wall flats today.
+  A workroom (`WORKROOMS`: a flat nobody sleeps in that somebody works in) keeps its worker's hours there: Valentina
+  Tadesse's studio P-T1H3/0-01 (lamps 2, 3, 5) 17:00..23:00, she paints in the evening and climbs up to the living drum
+  1-02 to bed; dark at night. The Bergstroms moved out of it to 1-01 (`town_life.py` HOME_MOVES), which has no room lamp
+  of its own in the export (its windows light by who is in, PeopleLife IsFlatLit).
 - **Opal glass.** A building's opal fixtures glow only while their lamps burn: per opal material slot of its Detail mesh
   (`OpalSlots` / `OpalKinds`) the building makes one material of its own and sets its `Emissive` (3.0 or 0) when that
   changes (the 1 s pass, or at once at a light switch); never per frame. `B.lamp` puts a fixture's glass by its kind:

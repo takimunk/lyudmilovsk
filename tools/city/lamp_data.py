@@ -131,12 +131,28 @@ def lamp_flats(data):
     return out
 
 
+# Workrooms: a flat nobody sleeps in that somebody works in, with the hours they work there (from, to; to may pass 24).
+# Its room lamps keep those hours, as a home's keep its household's. P-T1H3/0-01 is Valentina Tadesse's studio
+# (twin_cylinder_house.py, under the Tadesses' living drum 1-02 up the curved stair): she paints there in the evening, from
+# when the hexagons go dark till she climbs up to bed (she is up 8.36..23.5, townsfolk.json): lit 17:00..23:00, dark at night.
+WORKROOMS = {
+    "P-T1H3/0-01": ("t_tadesse_valentina", (17.0, 23.0)),
+}
+
+
 def lamp_hours(plot_id, data, res):
-    """Per lamp: its own hours (from, to) when it lights a flat somebody lives in, else None (the building's hours)."""
+    """Per lamp: its own hours (from, to) when it lights a flat somebody lives in (or works in: WORKROOMS), else None
+    (the building's hours)."""
     out = []
     for f in lamp_flats(data):
-        people = res.get("%s/%s" % (plot_id, f)) if f else None
-        out.append(awake_arc(people) if people else None)
+        fid = "%s/%s" % (plot_id, f) if f else None
+        people = res.get(fid) if f else None
+        if people:
+            out.append(awake_arc(people))
+        elif fid in WORKROOMS:
+            out.append(WORKROOMS[fid][1])
+        else:
+            out.append(None)
     return out
 
 
@@ -265,6 +281,26 @@ def main(argv):
     for name, want in (("CT_Opal", 3), ("CT_Opal.001", 3), ("CT_OpalOpen", 0), ("CT_OpalClosed.002", 2), ("CT_Neon", None)):
         if opal_kind(name) != want:
             bad.append("opal_kind(%s) = %s, not %s" % (name, opal_kind(name), want))
+    # a workroom is nobody's home, its worker lives (and is up through its hours), and it has lamps of its own
+    by_key = {p["key"]: (h, p) for h, ps in res.items() for p in ps}
+    for fid, (who, (a, z)) in WORKROOMS.items():
+        if res.get(fid):
+            bad.append("workroom %s is %s's home too" % (fid, ",".join(p["key"] for p in res[fid])))
+        if who not in by_key:
+            bad.append("workroom %s: no such person %s" % (fid, who))
+            continue
+        p = by_key[who][1]
+        arc = awake_arc([p])
+        for at in (a + 0.01, z - 0.01):
+            hh = at % 24
+            if not (arc[0] <= hh < arc[1] or arc[0] <= hh + 24 < arc[1]):
+                bad.append("workroom %s: %s is asleep at %.2f, in its hours" % (fid, who, hh))
+        plot, flat = fid.split("/")
+        paths = [path for pid, _t, path in _plot_types() if pid == plot and path]
+        if paths:
+            with open(paths[0]) as fh:
+                if flat not in lamp_flats(json.load(fh)):
+                    bad.append("workroom %s has no lamps of its own" % fid)
     colette = [p for p in res.get("P-SERPENTINE/1-17", []) if p["key"] == "t_bauer_colette"]
     if colette:
         with open(os.path.join(EXPORT, "serpentine_slab.json")) as f:
