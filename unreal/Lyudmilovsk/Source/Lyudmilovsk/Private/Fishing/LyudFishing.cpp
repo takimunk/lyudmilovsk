@@ -956,6 +956,14 @@ void ULyudFishing::Kitchens(float DeltaTime, APawn* Hero, APlayerController* PC)
 	{
 		return;
 	}
+	// a sale's beat: the paper as the catch leaves the hand, then the coins into the palm (LyudFishFeel::StepSale)
+	const LyudFishFeel::ESale SaleCue = LyudFishFeel::StepSale(KitchenSaleT, DeltaTime);
+	if (SaleCue != LyudFishFeel::ESale::None)
+	{
+		const bool bWrap = SaleCue == LyudFishFeel::ESale::Wrap;
+		Sound(FName(bWrap ? LyudFishFeel::SaleWrapPool : LyudFishFeel::SaleCoinsPool), Hero->GetActorLocation() + Hero->GetActorForwardVector() * 40.f,
+			bWrap ? LyudFishFeel::SaleWrapVolume : LyudFishFeel::SaleCoinsVolume);
+	}
 	// which kitchen door the hero stands at (looked for four times a second)
 	KitchenIn -= DeltaTime;
 	if (KitchenIn <= 0.f)
@@ -993,6 +1001,20 @@ void ULyudFishing::Kitchens(float DeltaTime, APawn* Hero, APlayerController* PC)
 	{
 		const int32 Got = N > 0 ? State->SellToKitchen(this, K.Id, K.PerDay) : 0;
 		const int32 VegGot = Veg > 0 ? Cooking->SellVeg() : 0;
+		if (Got > 0 || VegGot > 0)
+		{
+			// the catch handed over: the right hand out at the chest, palm up (when nothing is in it: the rod keeps it), the
+			// paper heard as it leaves, the coins a moment later; it was a line of text alone. The touch's owner is the
+			// door's (the state's, as its line): the rod's override is this subsystem's and must refuse it
+			KitchenSaleT = 0.f;
+			AHeroCharacter* Seller = Cast<AHeroCharacter>(Hero);
+			if (UHeroReachComponent* SaleReach = Seller ? UHeroReachComponent::Get(Seller) : nullptr)
+			{
+				const FRotator SaleYaw(0.f, PC->GetControlRotation().Yaw, 0.f);
+				SaleReach->Touch(Seller->EyeLocation() + SaleYaw.RotateVector(FVector(44.f, 10.f, -42.f)), SaleYaw.Vector(), FVector::UpVector, 0.35f,
+					LyudFishFeel::SaleHandSeconds, State);
+			}
+		}
 		// each line names its own count and its own roubles (the fish line once said N fish for the fish's and the
 		// vegetables' money together); with both, the vegetables' line is told as a toast
 		UI->SetPrompt(State, N > 0 ? LyudText::Get(TEXT("ui.fish.kitchen_sold"), { FStringFormatArg(N), FStringFormatArg(Got) })
