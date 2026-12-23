@@ -172,6 +172,19 @@ bool ULyudHandOff::HeroGives(AActor* Body, FName Item, bool bReachIfDropped)
 	return true;
 }
 
+int32 ULyudHandOff::HeroGiveStage(FName Item) const
+{
+	for (const FGive& G : Gives)
+	{
+		if (G.bHeroGives && G.Item == Item)
+		{
+			// (phase 1 lasts while the hand comes out and is held out: the thing on the palm only once it is up)
+			return G.Phase;
+		}
+	}
+	return -1;
+}
+
 void ULyudHandOff::ShowChange(AActor* Server, const FVector& Where, int32 Count, float After)
 {
 	if (Count <= 0)

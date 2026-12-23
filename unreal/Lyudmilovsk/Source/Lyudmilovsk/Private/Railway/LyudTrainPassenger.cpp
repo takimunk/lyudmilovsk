@@ -618,9 +618,18 @@ void ULyudTrainPassenger::StartConductor()
 		Conductor >= 0 ? *LyudStr::Str(Model->Conductors[(size_t)Conductor].Id) : TEXT("?"), WalkFrom, WalkTo, Body ? TEXT("") : TEXT(", no body (a voice)"));
 }
 
+bool ULyudTrainPassenger::TicketStillComing(double Now) const
+{
+	// on its way from his pocket to the conductor's palm (and not waited on for more than a few seconds past the question)
+	const ULyudHandOff* HandOff = ULyudHandOff::Get(this);
+	const int32 Stage = HandOff ? HandOff->HeroGiveStage(LyudPassengerImpl::Ticket) : -1;
+	return Stage >= 0 && Stage < 3 && Now < PhaseUntil + 3.5;
+}
+
 void ULyudTrainPassenger::EndConductor()
 {
 	Walk = EWalk::None;
+	bTicketHeldOut = false;
 	if (Body)
 	{
 		Body->Destroy();
@@ -658,6 +667,13 @@ void ULyudTrainPassenger::TickConductor(AHeroCharacter* Hero, float DeltaTime)
 			{
 				Body->Chatter(2.f);
 			}
+			// "your ticket?": his hand brings it out of the pocket and holds it out, the conductor's comes for it (the verdict and
+			// the punch wait until it is in that hand)
+			const ULyudInventory* Pocket = ULyudInventory::Get(this);
+			ULyudHandOff* HandOff = ULyudHandOff::Get(this);
+			bTicketHeldOut = Body && !Body->IsHidden() && !bPunchedThisRide && HandOff && Pocket && Pocket->Count(LyudPassengerImpl::Ticket) > 0
+				&& HandOff->HeroGives(Body.Get(), LyudPassengerImpl::Ticket);
+		}
 		}
 		else
 		{
@@ -666,7 +682,7 @@ void ULyudTrainPassenger::TickConductor(AHeroCharacter* Hero, float DeltaTime)
 			Pace = Speed;
 		}
 	}
-	else if (Walk == EWalk::Asking && Now >= PhaseUntil)
+	else if (Walk == EWalk::Asking && Now >= PhaseUntil && !(bTicketHeldOut && TicketStillComing(Now)))
 	{
 		ULyudInventory* Inv = ULyudInventory::Get(this);
 		const int32 Tickets = Inv ? Inv->Count(LyudPassengerImpl::Ticket) : 0;
@@ -691,16 +707,26 @@ void ULyudTrainPassenger::TickConductor(AHeroCharacter* Hero, float DeltaTime)
 			bPunchedThisRide = true;
 			PunchedTrain = RideTrain;
 			++Punched;
-			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
-			{
-				Sound->PlayEffect(TEXT("ticket_punch"), Hero->GetActorLocation(), 0.8f);
-			}
-			// the conductor's hand goes out for the ticket as it is punched (the hands hung at his sides while the punch
-			// clicked), toward the hero at waist height, halfway between them but no further than his forearm (ReachToward:
-			// nothing past 2.6 m)
+			// the punch clicks in the conductor's hand, where the ticket is now (held out by the hero: ULyudHandOff), else
+			// between them
+			FVector PunchAt = Hero->GetActorLocation();
 			if (Body && !Body->IsHidden())
 			{
-				Body->ReachToward(Hero->GetActorLocation(), 1.3f);
+				PunchAt = FMath::Lerp(Hero->GetActorLocation(), Body->GetActorLocation(), 0.6) + FVector(0.0, 0.0, 15.0);
+			}
+			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+			{
+				Sound->PlayEffect(TEXT("ticket_punch"), PunchAt, 0.8f);
+			}
+			// not held out (his hand was busy): the conductor's hand goes out for the ticket as it is punched (the hands hung at
+			// his sides while the punch clicked), toward the hero at waist height, halfway between them but no further than his
+			// forearm (ReachToward: nothing past 2.6 m)
+			if (Body && !Body->IsHidden())
+			{
+				if (!bTicketHeldOut || !ULyudHandOff::Get(this) || ULyudHandOff::Get(this)->HeroGiveStage(LyudPassengerImpl::Ticket) < 3)
+				{
+					Body->ReachToward(Hero->GetActorLocation(), 1.3f);
+				}
 				// the punched ticket in that hand, given back: his hand takes it (it is in his bag already)
 				if (ULyudHandOff* HandOff = ULyudHandOff::Get(this))
 				{
@@ -721,6 +747,7 @@ void ULyudTrainPassenger::TickConductor(AHeroCharacter* Hero, float DeltaTime)
 			bOffenceSettled = bSettledThisRide;
 		}
 		bCheckedThisRide = true;
+		bTicketHeldOut = false;
 		const FText Line = Res.Verdict == LyudTicket::EVerdict::Fine ? LyudText::Get(LyudStr::Str(Res.Line), { FStringFormatArg(Res.Fine) })
 			: LyudPassengerImpl::Key(Res.Line);
 		Say(LyudPassengerImpl::Key(C.Name), Line, (float)LyudPassengerImpl::AnswerSeconds);

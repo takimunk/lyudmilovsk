@@ -39,6 +39,10 @@ public:
 	 *  bReachIfDropped: if the hand-off is given up before their hand came for it (he busy too long, no look for the thing),
 	 *  Body still puts a hand out toward him (ANpcBody::ReachToward). False: not taken (no item, too many queued). */
 	bool HeroGives(AActor* Body, FName Item, bool bReachIfDropped = false);
+	/** How far the hero's giving of Item has got (the first such hand-off queued): -1 none (never queued, done or given
+	 *  up), 0 waiting for his hand, 1 held out, 2 passing over, 3 in their hand. A scene can time its next beat on it (the
+	 *  conductor punches the ticket once it is in his hand). */
+	int32 HeroGiveStage(FName Item) const;
 	/** Coins (up to 3 shown) put on the counter at Where by Server's hand, a moment after he paid (After seconds; below 0
 	 *  the usual moment, after the first bought thing's hand-over). */
 	void ShowChange(AActor* Server, const FVector& Where, int32 Count, float After = -1.f);
