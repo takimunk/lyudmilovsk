@@ -416,8 +416,9 @@ private:
 	float TownPickTimer = 0.f;
 	/** lyud.People.OwnBodies as last applied (-1: not yet): a switch re-picks the townsfolk's models. */
 	int32 AppliedOwnBodies = -1;
-	/** The townsfolk's winter looks (town_looks_winter.json: key -> Town/W_<key>), whether they wear them now, since which
-	 *  game day, and lyud.People.WinterDress as last looked at (a forced switch applies at once). */
+	/** The townsfolk's winter looks (town_looks_winter.json: key -> Town/W_<key>), whether they wear them now, the game day
+	 *  that was last decided (once a day: the first look after midnight, a sleep or a jump),
+	 *  and lyud.People.WinterDress as last looked at (a forced switch applies at once). */
 	TMap<FString, FString> WinterModels;
 	bool bWinterLooksTried = false;
 	bool bWinterDress = false;

@@ -1390,14 +1390,20 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 	if (WinterCheckTimer <= 0.f && WinterModels.Num() > 0)
 	{
 		WinterCheckTimer = bSeasonSweep ? 1.f : 20.f;
-		const bool bWant = WinterDressWanted();
+		// (decided once a game day, at its first look: the frost of the edge weeks is the night's, and the afternoon's warmth
+		// the same day doesn't undress the town again)
 		const int32 Forced = CVarPeopleWinterDress.GetValueOnGameThread();
-		if (bWant != bWinterDress && (Forced != AppliedWinterForce || UGameCalendar::NowIn(GetWorld()).GetDate() != WinterDressDay))
+		const FDateTime Today = UGameCalendar::NowIn(GetWorld()).GetDate();
+		if (Forced != AppliedWinterForce || Today != WinterDressDay)
 		{
-			ResolveModels();
-			bSeasonSweep = true;
-			WinterCheckTimer = 1.f;
-			UE_LOG(LogTemp, Display, TEXT("PeopleLife: townsfolk in their %s looks"), bWinterDress ? TEXT("winter") : TEXT("October"));
+			WinterDressDay = Today;
+			if (WinterDressWanted() != bWinterDress)
+			{
+				ResolveModels();
+				bSeasonSweep = true;
+				WinterCheckTimer = 1.f;
+				UE_LOG(LogTemp, Display, TEXT("PeopleLife: townsfolk in their %s looks"), bWinterDress ? TEXT("winter") : TEXT("October"));
+			}
 		}
 		AppliedWinterForce = Forced;
 		if (bSeasonSweep)
