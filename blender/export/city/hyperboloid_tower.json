@@ -172,7 +172,7 @@
     -0.2,
     0.0
    ],
-   "yaw": 0
+   "yaw": 180
   },
   {
    "id": "lantern_stand",
@@ -311,10 +311,10 @@
     10.0,
     2.3
    ],
-   "lumens": 640,
-   "colour": "#FFD8A8",
+   "lumens": 720,
+   "colour": "#FFEACB",
    "kind": "public",
-   "radius": 7.0
+   "radius": 6.5
   },
   {
    "pos": [
@@ -322,10 +322,10 @@
     5.974,
     2.3
    ],
-   "lumens": 640,
-   "colour": "#FFD8A8",
+   "lumens": 380,
+   "colour": "#FFC283",
    "kind": "public",
-   "radius": 7.0
+   "radius": 5.0
   },
   {
    "pos": [
@@ -333,10 +333,10 @@
     5.5,
     2.3
    ],
-   "lumens": 640,
-   "colour": "#FFD8A8",
+   "lumens": 560,
+   "colour": "#FFD6A2",
    "kind": "public",
-   "radius": 7.0
+   "radius": 6.5
   },
   {
    "pos": [
@@ -344,10 +344,10 @@
     4.044,
     2.3
    ],
-   "lumens": 520,
-   "colour": "#FFC890",
+   "lumens": 430,
+   "colour": "#FFB06A",
    "kind": "public",
-   "radius": 6.0
+   "radius": 5.0
   },
   {
    "pos": [
@@ -355,10 +355,10 @@
     9.227,
     2.3
    ],
-   "lumens": 520,
-   "colour": "#FFD8A8",
+   "lumens": 460,
+   "colour": "#FFD2A0",
    "kind": "public",
-   "radius": 6.0
+   "radius": 5.5
   },
   {
    "pos": [
@@ -1502,8 +1502,8 @@
   }
  ],
  "tris": {
-  "shell": 9738,
-  "detail": 65622,
+  "shell": 5046,
+  "detail": 24107,
   "windows": 32,
   "dress": 1549
  }

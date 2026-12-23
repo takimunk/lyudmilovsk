@@ -27,6 +27,7 @@ from citykit import box
 import dress_kit as dk
 import interior_kit as kit
 import _promkit as pk
+import _r8pakit as rk
 from interior_kit import _P, WOOD, WOODL, STEEL, ALU, BRASS, LAQ
 
 INFO = {
@@ -53,11 +54,11 @@ STYLE = {
     "cafe": ("CT_PlasterBlue", "CT_TileWhite", "CT_Floor"),
     "fish": ("CT_Plaster", "CT_Tile", "CT_Floor"),
     "rental": ("CT_PlasterYellow", "CT_WoodLight", "CT_Floor"),
-    "workshop": ("CT_PlasterGrey", "CT_PlasterGreen", "CT_ConcreteDark"),
+    "workshop": ("CT_Plaster", "CT_PlasterGreen", "CT_ConcreteDark"),       # r8: whitewash over his sooty grey
     "dumplings": ("CT_PlasterYellow", "CT_Tile", "CT_Floor"),
     "souvenirs": ("CT_PlasterPink", "CT_WoodLight", "CT_Floor"),
     "bakery": ("CT_PlasterYellow", "CT_TileWhite", "CT_Floor"),
-    "photo": ("CT_Plaster", "CT_PlasterGrey", "CT_Floor"),
+    "photo": ("CT_Plaster", "CT_PlasterGrey", "CT_Wood"),       # r8: his dark boards (the shell's floor)
     "barber": ("CT_PlasterGreen", "CT_TileWhite", "CT_Floor"),
     "books": ("CT_PlasterGreen", "CT_Wood", "CT_WoodLight"),
     "beer": ("CT_Brick", "CT_Wood", "CT_WoodLight"),
@@ -83,17 +84,24 @@ def _shell(B, wall, dado, floor):
     B.facade((x0, REVEAL), (x1, REVEAL), 0.0, CEIL, wall, holes=holes, depth=YF - REVEAL, reveal_mat=wall, back=True)
     # the dado and a skirting (1 cm proud of the walls) and the window's inner sill
     zt = 1.3
+    if VARIANT in R8:            # round 8: the trade's own wall finish (_r8_*) replaces the plain 1.3 m dado
+        dado = None
+    if dado is not None:
+        _shell_dado(d, dado, zt)
+    box(d, WOOD, WIN[0] - 0.05, WIN[1] + 0.05, REVEAL, YF + 0.08, WIN[2] - 0.04, WIN[2] + 0.005, faces="yYxXZ")
+    box(d, "CT_ConcreteDark", DOOR[0], DOOR[1], REVEAL, YF, -0.04, FLOOR + 0.002, faces="Z")   # the threshold strip
+    B.entrance("door", (DOOR_X, 0.0, 0.0), 0.0, width=DOOR[1] - DOOR[0], height=DOOR[2], kind="street", leaves=0)
+    B.footprint = [(x0, 0.0), (x1, 0.0), (x1, YB + 0.15), (x0, YB + 0.15)]
+    B.height = CEIL + 0.25
+
+
+def _shell_dado(d, dado, zt):
     box(d, dado, XL, XL + 0.01, YF, YB, FLOOR, zt, faces="X")
     box(d, dado, XR - 0.01, XR, YF, YB, FLOOR, zt, faces="x")
     box(d, dado, XL, XR, YB - 0.01, YB, FLOOR, zt, faces="y")
     for a, b in ((XL, WIN[0]), (WIN[1], DOOR[0]), (DOOR[1], XR)):
         box(d, dado, a, b, YF, YF + 0.01, FLOOR, zt, faces="Y")
     box(d, dado, WIN[0], WIN[1], YF, YF + 0.01, FLOOR, WIN[2], faces="Y")
-    box(d, WOOD, WIN[0] - 0.05, WIN[1] + 0.05, REVEAL, YF + 0.08, WIN[2] - 0.04, WIN[2] + 0.005, faces="yYxXZ")
-    box(d, "CT_ConcreteDark", DOOR[0], DOOR[1], REVEAL, YF, -0.04, FLOOR + 0.002, faces="Z")   # the threshold strip
-    B.entrance("door", (DOOR_X, 0.0, 0.0), 0.0, width=DOOR[1] - DOOR[0], height=DOOR[2], kind="street", leaves=0)
-    B.footprint = [(x0, 0.0), (x1, 0.0), (x1, YB + 0.15), (x0, YB + 0.15)]
-    B.height = CEIL + 0.25
 
 
 def _sign(B, variant):
@@ -541,7 +549,7 @@ def rental(B):
 
 def workshop(B):
     """Мастерская: a repair counter, a workbench with a pegboard of tools, radios and a TV waiting, hardware shelves."""
-    c = kit.shop_counter(B, 2.7, 3.35, 0.0, 0.0, w=2.0, front="CT_PlasterGreen", top="CT_WoodLight", till=False)
+    c = kit.shop_counter(B, 2.7, 3.35, 0.0, 0.0, w=2.0, front="CT_SteelRed", top="CT_WoodLight", till=False)
     kit.radio(B, 2.4, 3.35, c["top"], 0.0)
     kit.wall_clock(B, 3.6, YB, 0.0, 0.0, zc=2.2, face="clock_3")
     B.thing("repair_counter", "counter", (2.7, 3.35, 1.1), 0.0, service="repair", role="repairman")
@@ -2196,11 +2204,208 @@ FLOOR_TILES = {"cafe": "tile_2", "dumplings": "tile_7", "fish": "tile_4", "pasty
 
 
 def _window(B):
-    if VARIANT in FLOOR_TILES:
+    if VARIANT in FLOOR_TILES and VARIANT not in R8:
         pk.floor_tiles(B, XL, XR, YF, YB, FLOOR, cell=FLOOR_TILES[VARIANT], size=1.2)
     if VARIANT in VALANCE:
         _valance(B, VALANCE[VARIANT])
     WINDOW[VARIANT](B)
+
+
+# ------------------------------------------------------------------------------------------------ round 8 (2026-12-23)
+# Side by side the promenade's shops read as one room with different props: a plain paint-and-dado box, the same
+# floor, the same white ceiling and the same 1500 lm opal pendant. Six trades get their own room, told by who runs
+# them and who comes in (surfaces, floor zones, wear and light first; objects second). Materials only from each
+# variant's own detail (no new draw calls), the one lamp kept and retuned (the photographer gets a second, his studio
+# light). Things, spots and the furniture stay exactly where they were.
+R8_WALL = [(XL, YF), (XR, YF), (XR, YB), (XL, YB), (XL, YF)]
+R8_HOLES = [(WIN[0] - XL, WIN[1] - XL, WIN[2], WIN[3]), (DOOR[0] - XL, DOOR[1] - XL, 0.0, DOOR[2])]
+R8_TOP = CEIL - FLOOR
+R8_ROOM = (XL, YF, XR, YB)
+R8_LAMP = {"cafe": (0.0, 3.0), "fish": (0.5, 3.4), "rental": (-0.8, 3.3), "workshop": (0.6, 3.6), "dumplings": (-0.3, 3.2),
+           "souvenirs": (-0.8, 3.2), "bakery": (-0.4, 3.0), "photo": (0.6, 3.0)}
+
+
+def _uv(u, v):
+    return (u, v)
+
+
+def _r8_lamp(B, **kw):
+    x, y = R8_LAMP[VARIANT]
+    rk.relamp(B, (x, y, CEIL - 0.55), maxd=0.3, **kw)
+
+
+def _r8_walls(B, pts=R8_WALL, holes=R8_HOLES, **kw):
+    rh = rk.hung_holes(B, pts, kinds=("wall",))
+    rk.wall(B.detail, pts, FLOOR, top=R8_TOP, holes=holes, rail_holes=rh, **kw)
+
+
+def _back(x0, x1):
+    """The back wall's polyline between x1 and x0 (it runs from +x to -x, the room on its left)."""
+    return [(x1, YB), (x0, YB)]
+
+
+def _r8_fish(B):
+    """Рыбная лавка, Galina Shtorm's (a trawlerman's widow; the morning queue of housewives, the boats' boys with the
+    catch): a cold tiled hall. White glazed tile to 2.0 m on grey grout with a blue tile band, sea-blue paint over it;
+    a dark slate floor with pale joints, a slatted duckboard behind the counter where the water runs, salt bloom where the
+    queue stands; one cold fluorescent light, two bare battens over the ice."""
+    m = B.detail
+    _r8_walls(B, lower="CT_TileWhite", dado=2.0, upper="CT_PlasterBlue", grout=(0.15, "CT_PlasterGrey"), skirt="CT_Tile")
+    rk.band(m, R8_WALL, FLOOR, 2.0, 2.1, "CT_Tile", R8_HOLES + rk.hung_holes(B, R8_WALL), off=0.0045)
+    rk.cells(m, _uv, R8_ROOM, FLOOR + 0.003, mats=("CT_ConcreteDark", "CT_ConcreteDark", "CT_Steel"),
+             size=0.4, gap=0.014, seed=2, under="CT_PlasterGrey")
+    # the duckboard behind the counter (staff side), slats across with gaps
+    rk.planks(m, _uv, (-0.4, 4.85, 2.45, 5.85), FLOOR + 0.03, ("CT_Wood", "CT_WoodLight"), w=0.09, seg=(2.9, 3.0), seed=3,
+              along="u")
+    for k, (x, y, rx, ry) in enumerate(((1.0, 3.55, 0.85, 0.42), (0.1, 3.4, 0.45, 0.3), (3.4, 1.0, 0.5, 0.35),
+                                        (2.2, 2.4, 0.4, 0.3))):
+        rk.blob(m, "CT_Paper" if k < 2 else "CT_PlasterGrey", x, y, FLOOR + 0.006 + 0.0005 * k, rx, ry, seed=40 + k)
+    rk.path(m, "CT_PlasterGrey", [(3.4, 0.6), (3.0, 2.2), (1.6, 3.3)], FLOOR + 0.0052, w=0.55, seed=4)
+    rk.ceiling(m, [(XL, YF), (XR, YF), (XR, YB), (XL, YB)], CEIL, "CT_PlasterGrey")
+    for x in (0.1, 1.9):
+        rk.tube_light(B, x, 4.4, CEIL, yaw=0.0, L=1.25, drop=0.3)
+    _r8_lamp(B, lumens=1900, colour="#E4F0FF", radius=8.5)
+
+
+def _r8_rental(B):
+    """Прокат, Kolya Yakor's (a retired boatswain; boys after bicycles, holidaymakers after deck chairs and a boat):
+    a boat shed. Tarred-looking board walls to 1.5 m under a red rail, sky-blue paint over, ceiling joists, rough deck
+    boards with sand blown in at the door and under the deck chairs, tyre tracks to the bike stand; warm open light."""
+    m = B.detail
+    _r8_walls(B, board=(("CT_Wood", "CT_Wood", "CT_WoodLight"), 0.13), dado=1.5, upper="CT_PlasterBlue",
+              rail="CT_PlasterRed", skirt="CT_Wood", seed=5)
+    rk.planks(m, _uv, R8_ROOM, FLOOR + 0.003, ("CT_Wood", "CT_WoodLight", "CT_Wood", "CT_Concrete"), w=0.2,
+              seg=(1.8, 3.2), seed=6, along="u")
+    for k, (x, y, rx, ry) in enumerate(((3.3, 0.9, 0.7, 0.45), (2.6, 1.3, 0.5, 0.3), (-2.2, 1.55, 1.3, 0.55),
+                                        (-0.6, 2.2, 0.5, 0.35), (4.1, 2.0, 0.45, 0.6))):
+        rk.blob(m, "CT_PlasterYellow", x, y, FLOOR + 0.006 + 0.0004 * k, rx, ry, seed=60 + k, rough=0.35)
+    for off in (-0.06, 0.06):
+        rk.path(m, "CT_Rubber", [(3.3 + off, 0.7), (2.6 + off, 2.0), (0.0 + off, 3.0), (-2.4 + off, 3.7)], FLOOR + 0.0075,
+                w=0.035, seed=7)
+    rk.path(m, "CT_Concrete", [(3.4, 0.7), (3.1, 2.4), (2.9, 3.7)], FLOOR + 0.0068, w=0.6, seed=8)
+    rk.battens(m, XL, XR, YF, YB, CEIL, mat="CT_Wood", along="y", pitch=1.2, w=0.1, d=0.16)
+    _r8_lamp(B, lumens=1400, colour="#FFE6B5", radius=8.0)
+
+
+def _r8_dumplings(B):
+    """Пельменная, Auntie Valya's (the dockers' lunch at noon, a bowl and a glass standing up): a canteen in oil paint.
+    Glossy green to 1.6 m under a red line, yellow distemper over it gone brown with steam; white tile behind the
+    stoves; red quarry tiles, worn pale along the tray rail and greasy round the standing tables; hot yellow light and
+    green enamel shades over the tables."""
+    m = B.detail
+    side = [(-0.5, YB), (XL, YB), (XL, YF), (XR, YF), (XR, YB), (3.4, YB)]
+    holes = [(h[0] + 4.35 + 6.0, h[1] + 4.35 + 6.0, h[2], h[3]) for h in R8_HOLES]
+    _r8_walls(B, pts=side, holes=holes, lower="CT_PlasterGreen", dado=1.6, upper="CT_PlasterYellow", rail="CT_PlasterRed",
+              skirt="CT_ConcreteDark")
+    _r8_walls(B, pts=_back(-0.5, 3.4), holes=(), lower="CT_TileWhite", dado=2.1, upper="CT_PlasterYellow",
+              grout=(0.15, "CT_PlasterGrey"), rail="CT_TileWhite")
+    rk.band(m, side, FLOOR, 2.55, R8_TOP, "CT_PlasterPink", holes, off=0.0035)       # the steam's brown under the ceiling
+    rk.cells(m, _uv, R8_ROOM, FLOOR + 0.003, mats=("CT_PlasterRed", "CT_PlasterRed", "CT_PlasterPink"), size=0.25,
+             gap=0.007, seed=9, under="CT_ConcreteDark")
+    for k, (x, y) in enumerate(((-3.8, 1.5), (-1.7, 1.5), (-3.8, 3.4), (-1.7, 3.4), (0.15, 1.9))):
+        rk.blob(m, "CT_ConcreteDark", x + 0.05, y - 0.25, FLOOR + 0.0065, 0.55, 0.45, seed=91 + k, rough=0.35)
+    rk.path(m, "CT_ConcreteDark", [(3.4, 0.6), (3.1, 2.0), (2.4, 3.2), (0.2, 3.35)], FLOOR + 0.0058, w=0.5, seed=10)
+    for x, y in ((-2.75, 1.5), (-2.75, 3.4)):
+        rk.enamel_shade(B, x, y, CEIL, drop=0.85, mat="CT_PlasterGreen", r=0.24)
+    _r8_lamp(B, lumens=1650, colour="#FFC97E", radius=8.0)
+
+
+def _r8_souvenirs(B):
+    """Сувениры, Lida Korabel's (an art-school girl who paints the shells herself; tourists off the boat, children with
+    a rouble): a little seaside parlour. Wave paper over a light wood dado with a brass rail, herringbone parquet,
+    the ceiling sky-blue, the path from the door to the cases worn dull; a soft warm light."""
+    m = B.detail
+    _r8_walls(B, board=(("CT_WoodLight", "CT_WoodLight", "CT_Wood"), 0.2), dado=1.0, upper="fabric_5", rail="CT_Brass",
+              skirt="CT_Wood", tile=0.9, seed=11)
+    rk.planks(m, _uv, R8_ROOM, FLOOR + 0.003, ("CT_Wood", "CT_Wood", "CT_WoodLight"), w=0.19, seg=(1.8, 3.2),
+              seed=12, along="v")
+    rk.border(m, _uv, R8_ROOM, FLOOR + 0.0035, 0.16, "CT_Wood")
+    rk.path(m, "CT_WoodLight", [(3.4, 0.6), (2.6, 2.0), (0.6, 2.3), (-1.6, 2.2)], FLOOR + 0.0052, w=0.55, seed=13)
+    rk.blob(m, "CT_WoodLight", 2.8, 3.65, FLOOR + 0.0058, 0.6, 0.35, seed=14, rough=0.4)
+    rk.ceiling(m, [(XL, YF), (XR, YF), (XR, YB), (XL, YB)], CEIL, "CT_PlasterBlue")
+    rk.strip(m, R8_WALL, FLOOR, R8_TOP - 0.09, 0.07, 0.05, "CT_TileWhite", R8_HOLES, bottom=True)    # a white cornice
+    _r8_lamp(B, lumens=1250, colour="#FFDDAE", radius=7.5)
+
+
+def _r8_bakery(B):
+    """Булочная, the Kalachovs' (father bakes at four, daughter sells from seven; the whole street's morning queue):
+    white tile to 1.4 m under a red line, warm yellow over; the oven wall behind the kiln bare
+    brick to the ceiling; worn boards, flour dusted behind the counter and round the trolley; the warmest light."""
+    m = B.detail
+    oven = [(-1.0, YB), (XL, YB)]
+    rest = [(XL, YB), (XL, YF), (XR, YF), (XR, YB), (-1.0, YB)]
+    holes = [(h[0] + 6.0, h[1] + 6.0, h[2], h[3]) for h in R8_HOLES]
+    _r8_walls(B, pts=rest, holes=holes, lower="CT_TileWhite", dado=1.4, upper="CT_PlasterYellow",
+              grout=(0.15, "CT_PlasterGrey"), skirt="CT_Wood", rail="CT_PlasterRed")
+    rk.band(m, rest, FLOOR, 1.44, 1.52, "CT_PlasterRed", holes + rk.hung_holes(B, rest), off=0.0045)
+    rk.band(m, oven, FLOOR, 0.0, R8_TOP, "CT_Brick", (), off=0.003)
+    rk.planks(m, _uv, R8_ROOM, FLOOR + 0.003, ("CT_Wood", "CT_WoodLight", "CT_Wood"), w=0.15, seg=(1.6, 2.8), seed=15,
+              along="u")
+    for k, (x, y, rx, ry) in enumerate(((0.0, 4.7, 0.3, 0.16), (0.9, 4.8, 0.36, 0.14), (1.8, 4.72, 0.24, 0.12),
+                                        (3.8, 4.95, 0.18, 0.22), (0.4, 5.55, 0.3, 0.12))):
+        rk.blob(m, "CT_Paper", x, y, FLOOR + 0.006 + 0.0003 * k, rx, ry, seed=150 + k, rough=0.5)
+    rk.path(m, "CT_WoodLight", [(3.4, 0.6), (2.9, 2.0), (1.0, 2.95)], FLOOR + 0.0052, w=0.65, seed=16)
+    rk.blob(m, "CT_WoodLight", 0.8, 3.0, FLOOR + 0.0056, 1.3, 0.38, seed=17, rough=0.4)
+    _r8_lamp(B, lumens=1500, colour="#FFC07A", radius=8.0)
+
+
+def _r8_photo(B):
+    """Фотоателье, old Semyon Bliznets' (thirty years of weddings, passports and school classes): a dim theatre of a
+    room. Dark wood panelling to 1.1 m under a brass rail, striped paper over it on the reception side, neutral grey in
+    the studio with a blacked ceiling and red velvet drapes framing the backdrop; dark boards worn at the desk and on
+    the sitter's mark; the room's light turned low and warm, a cold studio light on the posing stool."""
+    m = B.detail
+    studio = [(-0.3, YB), (XL, YB), (XL, YF), (-0.3, YF)]
+    recep = [(-0.3, YF), (XR, YF), (XR, YB), (-0.3, YB)]
+    hs = [(h[0] - (-0.3 - XL), h[1] - (-0.3 - XL), h[2], h[3]) for h in R8_HOLES]
+    hst = [(h[0] + 4.55 + 6.0, h[1] + 4.55 + 6.0, h[2], h[3]) for h in R8_HOLES]
+    _r8_walls(B, pts=recep, holes=hs, board=(("CT_Wood", "CT_Wood", "CT_Lacquer"), 0.26), dado=1.1, upper="fabric_1",
+              rail="CT_Brass", skirt="CT_Lacquer", tile=0.9, seed=18)
+    _r8_walls(B, pts=studio, holes=hst, board=(("CT_Wood", "CT_Wood", "CT_Lacquer"), 0.26), dado=1.1,
+              upper="CT_PlasterGrey", rail="CT_Brass", skirt="CT_Lacquer", seed=19)
+    rk.ceiling(m, [(XL, YF), (-0.3, YF), (-0.3, YB), (XL, YB)], CEIL, "CT_ConcreteDark")
+    rk.blob(m, "CT_WoodLight", 1.6, 2.65, FLOOR + 0.006, 0.7, 0.32, seed=21)
+    rk.blob(m, "CT_WoodLight", -3.0, 4.6, FLOOR + 0.006, 0.38, 0.3, seed=22)
+    rk.path(m, "CT_WoodLight", [(3.4, 0.6), (2.6, 1.9), (1.7, 2.5)], FLOOR + 0.0052, w=0.5, seed=23)
+    rk.soft_curtains(B, -3.0, YB, 0.0, 0.0, w=3.0, h=2.8, mat="CT_PlasterRed", open_=0.72, tie=0.45, pleat=0.2)
+    _r8_lamp(B, lumens=850, colour="#FFCF94", radius=7.0)
+    B.lamp((-2.6, 3.8, 2.55), lumens=1000, colour="#EEF3FF", kind="public", radius=4.0, fixture=False)
+
+
+def _r8_cafe(B):
+    """Кафе «Чайка», Rita and Boris Chaikin's (ice-cream and coffee for the promenade, the same old men at the window
+    table every morning): out of the barber's black-and-white chequer into a warm coffee bar: walnut boards to 1.2 m
+    under a brass rail, the sea-blue paint over them, a terrazzo floor worn dull from the door to the bar, a low warm
+    light."""
+    m = B.detail
+    _r8_walls(B, board=(("CT_Wood", "CT_Wood", "CT_WoodLight"), 0.22), dado=1.2, upper="CT_PlasterBlue", rail="CT_Brass",
+              skirt="CT_Wood", seed=24)
+    rk.cells(m, _uv, R8_ROOM, FLOOR + 0.003, cell="tile_7", size=1.2)
+    rk.border(m, _uv, R8_ROOM, FLOOR + 0.0035, 0.2, "CT_PlasterBlue")
+    rk.path(m, "CT_PlasterGrey", [(3.4, 0.6), (3.3, 2.2), (2.6, 3.7)], FLOOR + 0.0052, w=0.55, seed=25)
+    _r8_lamp(B, lumens=1300, colour="#FFD196", radius=8.0)
+
+
+def _r8_workshop(B):
+    """Мастерская, Lev Paikin's (forty years of radios, irons and televisions; the whole promenade brings him what has
+    stopped): a dim workroom. Sooty machine-grey paint to 1.5 m under a steel rail, whitewash over it, the bare
+    oiled concrete floor black with drips round the bench and the televisions waiting, a path worn pale from the door
+    to the repair counter; the room's light turned down and cold, the bench's own hard pool (a second real lamp) under a
+    fluorescent batten; his counter in red works paint (round 8: it was the books shop's green)."""
+    m = B.detail
+    _r8_walls(B, lower="CT_ConcreteDark", dado=1.5, upper=None, rail="CT_Steel", skirt="CT_Steel")
+    for k, (x, y, rx, ry) in enumerate(((-0.4, 5.15, 1.2, 0.35), (0.4, 4.9, 0.4, 0.3), (3.9, 5.5, 0.45, 0.35),
+                                        (-0.75, 1.4, 0.5, 0.3), (-1.3, 4.7, 0.3, 0.25))):
+        rk.blob(m, "CT_Lacquer", x, y, FLOOR + 0.004 + 0.0004 * k, rx, ry, seed=110 + k, rough=0.45)
+    rk.path(m, "CT_PlasterGrey", [(3.4, 0.6), (3.0, 1.8), (2.7, 2.7)], FLOOR + 0.0035, w=0.6, seed=111)
+    rk.blob(m, "CT_PlasterGrey", 2.7, 2.6, FLOOR + 0.0038, 0.9, 0.3, seed=112, rough=0.35)
+    rk.tube_light(B, -0.4, 5.05, CEIL, yaw=0.0, L=1.25, drop=0.35)
+    _r8_lamp(B, lumens=900, colour="#E6EEFF", radius=7.5)
+    B.lamp((-0.4, 5.3, 2.2), lumens=700, colour="#F2F6FF", kind="public", radius=3.2, fixture=False)
+
+
+R8 = {"cafe": _r8_cafe, "workshop": _r8_workshop, "fish": _r8_fish, "rental": _r8_rental, "dumplings": _r8_dumplings, "souvenirs": _r8_souvenirs,
+      "bakery": _r8_bakery, "photo": _r8_photo}
 
 
 def build(B):
@@ -2216,6 +2421,8 @@ def build(B):
         DEEP3[VARIANT](B)
     _window(B)
     _dress(B)
+    if VARIANT in R8:
+        R8[VARIANT](B)
     B.note("promenade unit room, variant %s: placed at each W1 unit whose plan variant is %s" % (VARIANT, VARIANT))
     if os.environ.get("KIT_CHECK"):
         print("KITCHECK", VARIANT, kit.check(B))

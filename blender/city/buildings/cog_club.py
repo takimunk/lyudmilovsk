@@ -9,7 +9,7 @@ Plot 40 x 40 m, max 18 m. Drum centre (0, 19.5), 20 facets, circumradius 6.5 m, 
 Wings (axis angle, 5.9 m wide, each opens onto 3 drum facets, door in the middle one):
   270 front   floor 8.8, roof 12.8, 17.8 m long, CANTILEVERED over the entrance (soffit 8.4 m): club room, ribbon
               windows, red end wall. Under it the porch and the drum's glazed street front with the main door.
-  342 buffet  ground, roof 4.6, 16.5 m: buffet (furnished lightly), grey, big end window.
+  342 buffet  ground, roof 4.6, 16.5 m: the works' tea room (round 8: leather-brown dado, constructivist band, steel beams).
   54  stack   floors 0 / 4.4 / 8.8, roof 12.2, 15 m: club rooms (empty shell, lamps).
   126 studio  floors 0 / 4.4, roof 9.0, 15 m: grey, empty shell.
   198 reading ground, double height, roof 8.5, 17 m: READING / CHESS ROOM, furnished (tables, chairs, shelves, lamps).
@@ -33,6 +33,7 @@ from _surrounds import add_surrounds
 import interior_kit as kit
 import _homekit as hk
 import _culturekit as ck
+import _r8pakit as rk
 import dress_kit as dk
 import night_kit as nk
 from furn_int3 import rod
@@ -235,6 +236,7 @@ def build(B):
     _dress(B)
     _polish(B)
     _leap(B)
+    _r8_buffet(B)
     if os.environ.get("KIT_CHECK"):
         print("KITCHECK", kit.check(B))
     # ------------------------------------------------------------ footprint, height, surrounds
@@ -988,7 +990,7 @@ def _buffet(B):
     with B.dress("night_buffet", open=False):
         for i, x, y, mat, seats in tabs:
             nk.chairs_up_round(B, x, y, 0.75, n=3, r=0.55, kind="tube", mats=[mat], a0=90.0, seed=i)
-    c.put(kit.bar_counter, 14.3, 0.0, w=3.4, d=0.65, h=1.05, taps=0, back=True, seed=2, front="CT_PlasterRed", top="CT_WoodLight")
+    c.put(kit.bar_counter, 14.3, 0.0, w=3.4, d=0.65, h=1.05, taps=0, back=True, seed=2, front="CT_Copper", top="CT_Brass")
     c.put(kit.samovar, 13.9, -1.2, z=1.05)
     for k in range(3):
         c.put(kit.cup, 14.0, 0.6 + 0.2 * k, z=1.05)
@@ -998,7 +1000,7 @@ def _buffet(B):
     nk.lone_lamp(B, lx, ly, 1.05, c.fy(-1, 0), lumens=240)          # left on over the counter when the club is shut
     with B.dress("night_cleaner", hours=(7, 10), open=False):     # the cleaner's morning, before the doors open
         wx, wy = c.W(12.95, 0.0)
-        nk.wet_floor(B, wx, wy, 0.0, c.fy(-1, 0), w=1.3, d=1.6, seed=12)
+        nk.wet_floor(B, wx, wy, 0.003, c.fy(-1, 0), w=1.3, d=1.6, seed=12)   # r8: over the boards
         bx, by = c.W(13.05, 1.75)
         nk.mop_bucket(B, bx, by, 0.0, c.fy(-1, 0) + 25.0, seed=12)
     c.spot("buffet_counter", "counter", 13.5, 0.0, (1, 0))
@@ -1426,3 +1428,37 @@ def _leap(B):
         ck._ft(det, "CT_PlasterRed" if k % 2 == 0 else "CT_ConcreteDark", pts, (0.0, 0.0, 1.0))
     ck.annulus(det, "CT_Brass", CX, CY, 5.22, 5.28, 0.0, 360.0, 0.0065, n=40)
 
+
+# ------------------------------------------------------------------ round 8 (2026-12-23): the buffet's own room
+def _r8_buffet(B):
+    """Round 8: side by side with the Rassvet's buffet, the market's tea counter and the canteens, this read as one more
+    coral counter under a white box. The cog club's buffet is the works' tea room of a 1920s club: the club's own
+    buffet lady pours tea for the fitters after the shift and the chess players at night. Oxblood oil paint under the
+    ribbon windows (leather-brown) with a black steel rail, a red-and-white constructivist band under the ceiling, black steel beams
+    across, a board floor of plain deal worn pale from the drum door to the counter and round the tables; the counter
+    in green copper with a brass top; the light turned down to an amber tea-room glow. Flat on the walls, the floor and
+    the ceiling: the townsfolk's ways (tools/town/rooms_ways.json, P-CLUB3) and every thing and spot stay as they were."""
+    c = Ctx(B, "buffet")
+    det = B.detail
+    a0, a1, pi = 6.35, c.L - WT, INNER
+    walls = [c.W(a0, -pi), c.W(a1, -pi), c.W(a1, pi), c.W(a0, pi)]
+    rk.wall(det, walls, 0.0, lower="CT_Leather", dado=0.86, rail="CT_Steel", skirt="CT_Steel", off=0.003,
+            rail_holes=rk.hung_holes(B, walls))
+    rk.band(det, walls, 0.0, 3.66, 4.18, "tile_3", rk.hung_holes(B, walls), off=0.0035, tile=0.52)
+    rk.strip(det, walls, 0.0, 3.62, 0.04, 0.03, "CT_Steel", rk.hung_holes(B, walls))
+    # the end wall's piers round the big window: oxblood up to the frieze
+    Le = 2 * pi
+    rk.band(det, [c.W(a1, -pi), c.W(a1, pi)], 0.0, 0.86, 3.66, "CT_Leather", [(0.4, Le - 0.4, 0.86, 3.66)], off=0.003)
+    P = c.W
+    rk.planks(det, P, (a0, -pi, a1, pi), 0.002, ("CT_Wood", "CT_WoodLight", "CT_Wood"), w=0.18, seg=(2.2, 3.6), seed=31,
+              along="u")
+    rk.path(det, "CT_WoodLight", [P(6.6, 0.0), P(9.0, 0.3), P(11.8, 0.0), P(13.2, 0.0)], 0.0032, w=0.7, seed=32)
+    xa, ya = P(13.3, 0.0)
+    rk.blob(det, "CT_WoodLight", xa, ya, 0.0037, 0.55, 1.1, seed=33, rough=0.3, yaw=c.ang)
+    for i, (a, p_) in enumerate(((8.8, -1.4), (8.8, 1.4), (11.4, -1.4), (11.4, 1.4))):
+        x, y = P(a, p_)
+        rk.blob(det, "CT_ConcreteDark", x, y, 0.0034 + 0.0001 * i, 0.9, 0.85, seed=34 + i, rough=0.35)
+    rk.frame_battens(det, P, a0, a1, -pi, pi, 4.2, mat="CT_Steel", pitch=1.6, w=0.14, d=0.22, edge=0.6)
+    for a in (9.5, 13.5):
+        x, y = P(a, 0.0)
+        rk.relamp(B, (x, y, 3.3), maxd=1.0, lumens=620, colour="#FFC27E", radius=6.5)
