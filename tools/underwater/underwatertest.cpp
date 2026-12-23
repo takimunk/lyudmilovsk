@@ -115,7 +115,8 @@ int main()
 			{
 				IdBad += F.Id == 0 || !NowAt.emplace(F.Id, F.Pos).second;
 				const auto It = LastAt.find(F.Id);
-				IdJump += It != LastAt.end() && (It->second - F.Pos).Len() > 2.f;
+				// (a sand eel diving into the sand drops to the bed in a step: hidden, so not drawn)
+				IdJump += !F.bHidden && It != LastAt.end() && (It->second - F.Pos).Len() > 2.f;
 			}
 			LastAt.swap(NowAt);
 			for (const FFish& F : Sim.Fish())

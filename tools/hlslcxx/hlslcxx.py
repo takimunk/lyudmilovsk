@@ -48,6 +48,7 @@ static inline float4 mk_float4(float a) { return float4{a, a, a, a}; }
 static inline int2 mk_int2(float2 a) { return __builtin_convertvector(a, int2); }
 static inline int2 mk_int2(int a, int b) { return int2{a, b}; }
 static inline int3 mk_int3(int a, int b, int c) { return int3{a, b, c}; }
+static inline int3 mk_int3(float3 a) { return __builtin_convertvector(a, int3); }
 static inline uint2 mk_uint2(int2 a) { return __builtin_convertvector(a, uint2); }
 static inline uint3 mk_uint3(float3 a) { return __builtin_convertvector(a, uint3); }
 static inline uint3 mk_uint3(uint a, uint b, uint c) { return uint3{a, b, c}; }

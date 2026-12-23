@@ -167,9 +167,10 @@ namespace LyudFish
 	class FSim
 	{
 	public:
-		/** Fish live within this of the eye, m; roamers come in from beyond SpawnMin (out of sight in the Baltic). */
+		/** Fish live within this of the eye, m; roamers come in from beyond SpawnMin (out of sight in the Baltic: at 17 m the
+		 *  clear water still shows a tenth of them, at 13 m, as before round 11, a sixth). */
 		float Radius = 24.f;
-		float SpawnMin = 13.f;
+		float SpawnMin = 17.f;
 		/** How many bed cells new to the reach are filled with their bottom fish in one step (the rest on the next steps):
 		 *  the game sets a few, so coming to the water does not ask the bed everywhere in one frame. */
 		int NewCellsPerSettle = 1 << 30;
