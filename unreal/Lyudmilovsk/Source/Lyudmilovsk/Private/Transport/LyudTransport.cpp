@@ -19,6 +19,7 @@
 #include "World/LyudPrefetch.h"
 #include "Components/AudioComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Components/WidgetComponent.h"
 #include "UI/LyudWidgetComponent.h"
 #include "Engine/GameViewportClient.h"
@@ -1880,11 +1881,14 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 	if (bE && DoorCabin >= 0)
 	{
 		LT::FCabin& C = Net->Cabins[DoorCabin];
-		if (Reach && Cabins[DoorCabin])
-		{
-			Reach->TouchToward(Cabins[DoorCabin]->DoorPoint() + FVector(0.f, 0.f, 105.f), 0.55f, 0.35f, this, 85.f);
-		}
 		const bool bShut = C.Door > 0.5f;
+		if (ALyudCabin* Cab = Cabins[DoorCabin].Get(); Reach && Cab)
+		{
+			// shut, the leaf's middle; open, its edge by the jamb (the plug door's leaf is slid along the side by its own
+			// offset, LyudCableway Drive: the edge is about half the opening on from where the leaf is now)
+			const float Along = Cab->bRoom && Cab->DoorLeaf ? (float)Cab->DoorLeaf->GetRelativeLocation().X + (bShut ? 50.f : 0.f) : 0.f;
+			Reach->TouchToward(Cab->DoorPoint() + Cab->GetActorForwardVector() * Along + FVector(0.f, 0.f, 105.f), 0.55f, 0.35f, this, 85.f);
+		}
 		C.bShutReq = bShut;
 		if (!bShut && C.State == LT::ECabinState::Dwelling && Net->Time >= C.DwellUntil)
 		{
