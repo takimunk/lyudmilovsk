@@ -124,6 +124,9 @@ private:
 	/** The ground under the things that stay put while a game is drawn (a rope's middle, the goals' bags): traced when
 	 *  first drawn and once a second after, not every frame. */
 	TArray<FShown> RopeGround, PostGround;
+	/** Per ball drawn: whose game it was last frame, its speed and place then (m/s, m): a sudden turn is a kick, heard. */
+	TArray<int32> BallUidWas;
+	TArray<FVector2D> BallVelWas, BallPosWas;
 
 	bool Ensure();
 	/** A load or a new game: the hero is out of whatever game he was in, quietly (no toast, no prompt). */

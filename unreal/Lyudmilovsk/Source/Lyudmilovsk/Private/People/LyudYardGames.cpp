@@ -1,5 +1,6 @@
 // Children's games in the yards: the game side (Public/People/LyudYardGames.h, docs/yard_games.md).
 #include "People/LyudYardGames.h"
+#include "Audio/LyudSoundscape.h"
 
 #include "YardGames.h"
 #include "PeopleSim.h"
@@ -1213,6 +1214,11 @@ void ULyudYardGames::DrawProps()
 	// (the rope's middle and the bags stay where they are: their ground is kept, Tick drops it once a second)
 	RopeGround.SetNum(LyudYardDraw::MaxDrawn);
 	PostGround.SetNum(T->Posts.Num());
+	BallUidWas.SetNum(T->Balls.Num());
+	BallVelWas.SetNum(T->Balls.Num());
+	BallPosWas.SetNum(T->Balls.Num());
+	ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
+	const FVector Cam = CameraLocation();
 	for (const LyudYard::FGame& G : Model->Games)
 	{
 		if (!Drawn.Contains(G.Uid) || G.Phase != LyudYard::EPhase::Play)
@@ -1245,9 +1251,26 @@ void ULyudYardGames::DrawProps()
 			const LyudYard::FBall& B = G.Ball;
 			const float Z0 = GroundAt(Probe, FVector2D(B.Pos.X * 100.0, B.Pos.Y * 100.0), A.Z * 100.f);
 			const FVector Axis = FVector(-B.Vel.Y, B.Vel.X, 0.0).GetSafeNormal(UE_SMALL_NUMBER, FVector::YAxisVector);
+			const int32 Slot = BallUsed;
 			UStaticMeshComponent* C = T->Balls[BallUsed++];
-			C->SetWorldTransform(FTransform(FQuat(Axis, B.Spin), LyudYardDraw::ToUE(B.Pos, Z0 + 10.5f + B.Z * 100.f), FVector(0.21)));
+			const FVector BallAt = LyudYardDraw::ToUE(B.Pos, Z0 + 10.5f + B.Z * 100.f);
+			C->SetWorldTransform(FTransform(FQuat(Axis, B.Spin), BallAt, FVector(0.21)));
 			C->SetVisibility(true);
+			// a kick, a keeper's save, the ball off the field's edge: heard where it is (it flew about in silence). Its speed
+			// turned at once this frame, the same game's ball, not put back on the spot after a goal; near enough to hear.
+			const FVector2D BallVel(B.Vel.X, B.Vel.Y), BallPos(B.Pos.X, B.Pos.Y);
+			if (BallUidWas[Slot] == G.Uid && FVector2D::DistSquared(BallPos, BallPosWas[Slot]) < 1.5 * 1.5 && Scape
+				&& FVector::DistSquared(BallAt, Cam) < FMath::Square(4000.0))
+			{
+				const double Knock = FVector2D::Distance(BallVel, BallVelWas[Slot]);
+				if (Knock > 2.5)
+				{
+					Scape->PlayEffect(TEXT("sail_bump_plastic"), BallAt, FMath::Clamp(0.12f + 0.035f * (float)Knock, 0.12f, 0.5f));
+				}
+			}
+			BallUidWas[Slot] = G.Uid;
+			BallVelWas[Slot] = BallVel;
+			BallPosWas[Slot] = BallPos;
 			// the goals: two schoolbags a goal
 			const LyudYard::FV2 F = LyudYard::FV2::Dir(A.FieldYaw);
 			const LyudYard::FV2 L(-F.Y, F.X);

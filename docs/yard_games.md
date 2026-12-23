@@ -89,7 +89,8 @@ In hide-and-seek only:
   layer (`SetGesture`: counting hands on the face at the wall, clapping, pointing, the turners' circling hands, reaching
   for a tag). A child whose game is no longer drawn walks back for up to 4 s and is handed back.
 - Props: the rope is a pool of 36 cylinder segments along the turning arc, the ball one sphere per football game drawn
-  (spun by its speed), goal bags as 12 small meshes. Moving parts are out of distance fields and Lumen; nothing instanced is
+  (spun by its speed; a kick, a save or the field's edge turning it at once is heard there, `sail_bump_plastic` as the
+  town's `ball_bounce` stands in, within 40 m), goal bags as 12 small meshes. Moving parts are out of distance fields and Lumen; nothing instanced is
   rebuilt per frame.
 
 Developer mode (F7 › Actions, group «Дворовые игры»): hide-and-seek by the hero, football by the hero, three games by the
