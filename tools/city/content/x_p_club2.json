@@ -644,6 +644,98 @@
      "once": true
     }
    ]
+  },
+  "club_honours": {
+   "prompt": "city.rassvet.p.honours",
+   "minutes": 2,
+   "sound": "diary_page",
+   "rotate": "daily",
+   "lines": [
+    {
+     "k": "city.rassvet.hon.first",
+     "once": true
+    },
+    {
+     "k": "city.rassvet.hon.1"
+    },
+    {
+     "k": "city.rassvet.hon.2"
+    },
+    {
+     "k": "city.rassvet.hon.3"
+    },
+    {
+     "k": "city.rassvet.hon.4"
+    },
+    {
+     "k": "city.rassvet.hon.fest",
+     "festival": "any"
+    },
+    {
+     "k": "city.rassvet.hon.dance",
+     "count": [
+      "dnc_partners",
+      3
+     ]
+    },
+    {
+     "k": "city.rassvet.hon.chess",
+     "count": [
+      "chess_wins",
+      3
+     ]
+    },
+    {
+     "k": "city.rassvet.hon.films",
+     "count": [
+      "films",
+      8
+     ]
+    }
+   ]
+  },
+  "club_photo_screen": {
+   "prompt": "city.rassvet.p.photos",
+   "minutes": 3,
+   "sound": "diary_pages",
+   "rotate": "daily",
+   "lines": [
+    {
+     "k": "city.rassvet.ph.first",
+     "once": true
+    },
+    {
+     "k": "city.rassvet.ph.1"
+    },
+    {
+     "k": "city.rassvet.ph.2"
+    },
+    {
+     "k": "city.rassvet.ph.3"
+    },
+    {
+     "k": "city.rassvet.ph.thu",
+     "d": "thu"
+    },
+    {
+     "k": "city.rassvet.ph.snow",
+     "weather": "snow"
+    },
+    {
+     "k": "city.rassvet.ph.birds",
+     "count": [
+      "photo_birds",
+      5
+     ]
+    },
+    {
+     "k": "city.rassvet.ph.sky",
+     "count": [
+      "photo_sky",
+      1
+     ]
+    }
+   ]
   }
  },
  "rules": {
@@ -727,6 +819,14 @@
   },
   "P-CLUB2/radio_club_table": {
    "act": "rassvet_radio_bench"
+  },
+  "workers_club/foyer_honours": {
+   "act": "club_honours",
+   "closed": "city.rassvet.closed.board"
+  },
+  "workers_club/photo_screen": {
+   "act": "club_photo_screen",
+   "closed": "city.rassvet.closed.board"
   }
  },
  "quests": [
@@ -1074,5 +1174,11 @@
   "aoki_fitting": [
    "@x_r_tickets"
   ]
+ },
+ "dev_points": {
+  "rassvet_foyer": {
+   "thing": "P-CLUB2/foyer_honours",
+   "name": "city.rassvet.dev.foyer"
+  }
  }
 }

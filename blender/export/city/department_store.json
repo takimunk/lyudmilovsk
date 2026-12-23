@@ -641,6 +641,26 @@
     4.9
    ],
    "yaw": 270.0
+  },
+  {
+   "id": "f1_cakes_look",
+   "kind": "stand",
+   "pos": [
+    20.3,
+    7.95,
+    4.9
+   ],
+   "yaw": 90.0
+  },
+  {
+   "id": "f1_cakes_work",
+   "kind": "work",
+   "pos": [
+    21.95,
+    7.95,
+    4.9
+   ],
+   "yaw": 270.0
   }
  ],
  "lamps": [
@@ -2260,6 +2280,19 @@
    "yaw": 90.0,
    "props": {
     "height": 0.1
+   }
+  },
+  {
+   "id": "f1_cakes",
+   "kind": "machine",
+   "pos": [
+    20.95,
+    7.95,
+    5.95
+   ],
+   "yaw": 270.0,
+   "props": {
+    "what": "cakes"
    }
   }
  ],

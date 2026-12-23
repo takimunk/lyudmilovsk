@@ -2018,6 +2018,34 @@
    "props": {
     "what": "sterilizer"
    }
+  },
+  {
+   "id": "therapist_lamp",
+   "kind": "machine",
+   "pos": [
+    5.75,
+    5.45,
+    1.05
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "switch",
+    "switch": "1"
+   }
+  },
+  {
+   "id": "eye_lamp",
+   "kind": "machine",
+   "pos": [
+    9.25,
+    5.45,
+    1.05
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "switch",
+    "switch": "1"
+   }
   }
  ],
  "flats": [],

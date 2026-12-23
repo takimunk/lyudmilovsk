@@ -961,6 +961,9 @@ def _r4(B, cx):
         ck.clock_only(B, c, 11.0, 0.0, 0.0, zc=2.7, r=0.16)
         sk.diploma(B, wx, 4.95 if i == 0 else 5.3, 0.0, 90.0, zc=1.85, cell="paper_typed" if i == 0 else "paper_letter")
         B.lamp((c + 0.55, 5.45, 1.15), lumens=240, colour="#FFC080", kind="public", radius=3.0, fixture=False)
+        # round 10: the desk lamp's own switch (1 m: only it, the room's globe is 2 m up and over); the look point on its
+        # shade (tools/city/content/x_p_clinic.json clinic_desk_lamp_*)
+        B.thing(("therapist_lamp", "eye_lamp")[i], "machine", (c + 0.55, 5.45, 1.05), 180.0, what="switch", switch="1")
     # the therapist's things: a second diploma, a revolving stool by the couch, a waste bin, a sconce over the couch
     sk.diploma(B, wxs[0], 5.4, 0.0, 90.0, zc=1.85, w=0.26, h=0.34, cell="notice_0", frame="CT_Wood", seal=False)
     sk.enamel_stool(B, 4.3, 6.95, FZ, 0.0)

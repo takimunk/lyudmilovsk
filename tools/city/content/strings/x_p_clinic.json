@@ -1684,5 +1684,65 @@
   "ru": "Мешочки легли в три дырки подряд. Няня повязала красные варежки на шнурок и повесила мне на шею. Тёплые, как будто хозяйка только что их сняла. Ещё она дала два леденца, чтобы не мёрзнуть.",
   "en": "The bags dropped into three holes in a row. The nurse tied the red mittens on a cord and hung it round my neck. Warm, as if their owner had only just taken them off. She also gave me two sweets so I wouldn't freeze.",
   "ja": "お手玉が三つの穴に続けて入った。看護師は赤いミトンをひもで結んで、首にかけてくれた。持ち主がたった今ぬいだみたいにあたたかい。寒くないようにと、あめを二つくれた。"
+ },
+ "city.clinic.p.desk_lamp": {
+  "ru": "E — щёлкнуть настольной лампой",
+  "en": "E — click the desk lamp",
+  "ja": "E：卓上ランプをつけ消しする"
+ },
+ "city.clinic.dlamp.t.first": {
+  "ru": "Лампа на столе у терапевта — с латунным колпаком, кнопка на проводе тугая, щёлкает, как степлер. Терапевт поднимает глаза поверх очков: «Вы её не сломайте, она старше меня».",
+  "en": "The therapist's desk lamp: a brass shade, a stiff button on the flex that clicks like a stapler. The therapist looks up over her glasses: \"Don't break it, it's older than I am.\"",
+  "ja": "内科医の卓上ランプ。真鍮のかさ、コードについた固いスイッチはホチキスのように鳴る。先生が眼鏡越しに見上げる。「壊さないでね、私より年上なの」。"
+ },
+ "city.clinic.dlamp.t.1": {
+  "ru": "Свет лёг на стол тёплым кругом: стопка карточек, стетоскоп, недопитый чай в подстаканнике.",
+  "en": "The light falls on the desk in a warm circle: a stack of case cards, the stethoscope, a half-drunk tea in its holder.",
+  "ja": "光が机の上に温かな輪をつくる。カルテの束、聴診器、飲みかけの紅茶のホルダー。"
+ },
+ "city.clinic.dlamp.t.2": {
+  "ru": "Лампа погасла, и в кабинете сразу стало видно окно и занавески в жёлтый цветочек. «Так даже уютнее», — говорит терапевт, но включает обратно: карточки сами себя не допишут.",
+  "en": "The lamp goes out, and at once the room is all window and yellow-flowered curtains. \"Cosier like this,\" says the therapist, and switches it back on: the cards won't write themselves.",
+  "ja": "ランプが消えると、部屋はたちまち窓と黄色い花柄のカーテンだけになる。「このほうが落ち着くわね」と先生は言い、またつける。カルテは勝手には書けない。"
+ },
+ "city.clinic.dlamp.t.3": {
+  "ru": "Щёлк. Под колпаком на миг видна нить, оранжевая, как спираль электроплитки.",
+  "en": "Click. For a moment the filament shows under the shade, orange as a hotplate's coil.",
+  "ja": "カチッ。かさの下に一瞬フィラメントが見える。電熱器のコイルのようなオレンジ色。"
+ },
+ "city.clinic.dlamp.e.first": {
+  "ru": "У окулиста свет нарочно приглушён, чтобы таблица сияла. Его настольная лампа — единственное тёплое пятно в синем кабинете. «Выключите, если хотите, — говорит он. — Буквы станут ярче. Проверено».",
+  "en": "The eye doctor keeps the light low on purpose so the chart shines. His desk lamp is the one warm patch in the blue room. \"Switch it off if you like,\" he says. \"The letters get brighter. Tested.\"",
+  "ja": "眼科では視力表が光るようにわざと照明を落としている。卓上ランプは青い部屋で唯一の温かな光だ。「消したければどうぞ」と先生。「文字が明るくなります。実証済みです」。"
+ },
+ "city.clinic.dlamp.e.1": {
+  "ru": "Лампа погасла — и таблица на стене будто шагнула вперёд: «Ш Б» видны отсюда, даже «М Н К» почти.",
+  "en": "The lamp goes out and the chart on the wall seems to step forward: \"Ш Б\" plain from here, even \"М Н К\" nearly.",
+  "ja": "ランプが消えると、壁の視力表が一歩前に出たように見える。「Ш Б」はここからはっきり、「М Н К」もほとんど読める。"
+ },
+ "city.clinic.dlamp.e.2": {
+  "ru": "Свет снова на столе: карточки, оправы, пипетка в стакане. Окулист, не глядя, пододвигает к лампе чью-то карточку.",
+  "en": "The light is back on the desk: case cards, frames, a dropper in a glass. Without looking, the eye doctor slides someone's card under the lamp.",
+  "ja": "光がまた机に戻る。カルテ、眼鏡の枠、コップの中のスポイト。先生は見もせずに誰かのカルテをランプの下へ寄せる。"
+ },
+ "city.clinic.dlamp.e.3": {
+  "ru": "«Глаза, — говорит окулист, — любят полумрак после яркого. Посидите минуту — и всё увидите». Таблица светится ровным холодным светом.",
+  "en": "\"Eyes,\" says the eye doctor, \"like dusk after brightness. Sit a minute and you'll see everything.\" The chart glows with an even, cool light.",
+  "ja": "「目は明るさのあとの薄暗がりが好きなんです」と先生。「一分座っていれば全部見えますよ」。視力表が均一な冷たい光で輝いている。"
+ },
+ "city.clinic.dlamp.e.card": {
+  "ru": "Окулист кивает на лампу: «В вашей карточке единица на оба глаза. С таким зрением можно и в темноте читать — но не советую».",
+  "en": "The eye doctor nods at the lamp: \"Your card says twenty-twenty in both eyes. With sight like that you could read in the dark, but I don't advise it.\"",
+  "ja": "先生がランプにあごをしゃくる。「あなたのカルテでは両目とも1.0。その視力なら暗がりでも読めますが、おすすめはしません」。"
+ },
+ "city.clinic.dlamp.eve": {
+  "ru": "Приём окончен, кабинет пуст. Лампа щёлкает в тишине, и коридор за дверью отвечает эхом.",
+  "en": "Surgery hours are over, the room is empty. The lamp clicks in the quiet, and the corridor beyond the door echoes it.",
+  "ja": "診察時間は終わり、部屋は空っぽ。静けさの中でランプがカチッと鳴り、扉の外の廊下がこだまを返す。"
+ },
+ "city.clinic.dev.lamps": {
+  "ru": "Поликлиника: лампа окулиста",
+  "en": "Clinic: the eye doctor's desk lamp",
+  "ja": "診療所：眼科医の卓上ランプ"
  }
 }
