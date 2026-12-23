@@ -915,9 +915,9 @@
   "ja": "映写技師、映写機の前で三十年。「フィルムを一度も切らさず」。下に誰かが書き足している。「71年の『陽気な連中』を除く」。"
  },
  "city.rassvet.hon.2": {
-  "ru": "Руководитель танцевального кружка: «научила вальсу четыреста человек». На фото она стоит в третьей позиции даже на паспортной карточке.",
-  "en": "The dance circle's teacher: \"taught four hundred people the waltz\". In the photo she stands in third position even for a passport picture.",
-  "ja": "ダンスサークルの先生。「四百人にワルツを教えた」。証明写真なのに、彼女は第三ポジションで立っている。"
+  "ru": "Руководитель танцевального кружка: «научила вальсу четыреста человек». Снимок паспортный, а она и на нём ухитрилась встать в третью позицию.",
+  "en": "The dance circle's teacher: \"taught four hundred people the waltz\". The photo is a passport one, and she has still managed to stand in third position.",
+  "ja": "ダンスサークルの先生。「四百人にワルツを教えた」。証明写真なのに、ちゃんと第三ポジションで立っている。"
  },
  "city.rassvet.hon.3": {
   "ru": "Радиолюбитель Окафор: «связь с сорока странами». Под портретом приколота открытка-QSL из Вальпараисо с пингвином.",
@@ -935,9 +935,9 @@
   "ja": "祝日のために掲示板は紙のガーランドで飾られ、肖像が旗の間から窓のようにのぞいている。"
  },
  "city.rassvet.hon.dance": {
-  "ru": "С краю, под кнопкой, — новая карточка без фотографии: «Самый вежливый кавалер танцевальных вечеров». Почерк руководительницы кружка. Это про тебя.",
-  "en": "At the edge, under a pin, a new card without a photograph: \"The politest partner of the dance evenings.\" The dance teacher's hand. It means you.",
-  "ja": "端に画びょうで写真のない新しいカード。「ダンスの夕べでいちばん礼儀正しいパートナー」。ダンスの先生の字。君のことだ。"
+  "ru": "С краю, под кнопкой, — новая карточка без фотографии: «Самый вежливый кавалер танцевальных вечеров». Почерк руководительницы кружка. Других кавалеров, ни разу не наступивших ей на ноги, в этом сезоне не нашлось.",
+  "en": "At the edge, under a pin, a new card without a photograph: \"The politest partner of the dance evenings.\" The dance teacher's hand. Nobody else this season got through without treading on her feet.",
+  "ja": "端に画びょうで写真のない新しいカード。「ダンスの夕べでいちばん礼儀正しいパートナー」。ダンスの先生の字だ。今シーズン、先生の足を一度も踏まなかった相手はほかにいなかった。"
  },
  "city.rassvet.hon.chess": {
   "ru": "Под доской повесили таблицу шахматной лестницы, и твоя фамилия в ней поднялась на три ступеньки. Карандашом приписано: «гроза завсегдатаев».",
@@ -947,7 +947,7 @@
  "city.rassvet.hon.films": {
   "ru": "Киномеханик вписал на поля: «Самый верный зритель сезона — восемь картин!» Кажется, речь о тебе: билетёрша тебе подмигивает.",
   "en": "The projectionist has written in the margin: \"The season's most faithful viewer: eight films!\" It seems to be you: the ticket clerk winks at you.",
-  "ja": "映写技師が余白に書いた。「今シーズン最も忠実な観客、八本！」君のことらしい。切符係がウインクする。"
+  "ja": "映写技師が余白に書き込んでいる。「今シーズンいちばんの常連、八本！」君のことらしい。切符係がウインクしてくる。"
  },
  "city.rassvet.ph.first": {
   "ru": "Стенд фотокружка «Мой город»: снимки на кнопках, под каждым — имя и выдержка. Снизу листок: «Кружок собирается по четвергам в семь, проявитель свой».",
@@ -980,9 +980,9 @@
   "ja": "新しい一枚。海岸通りの初雪、画面を横切る一匹の犬の足跡。"
  },
  "city.rassvet.ph.birds": {
-  "ru": "Под снимками — записка: «Кто в городе снимает птиц — уже пять видов, говорят? Приходите в четверг, покажете негативы». Это про тебя.",
-  "en": "A note under the prints: \"Who is it photographing the town's birds, five kinds already, they say? Come on Thursday and show us the negatives.\" That means you.",
-  "ja": "写真の下にメモ。「町の鳥を撮っているのは誰？もう五種類だとか。木曜に来てネガを見せてください」。君のことだ。"
+  "ru": "Под снимками — записка: «Кто в городе снимает птиц — уже пять видов, говорят? Приходите в четверг, покажете негативы». Похоже, слух о твоих птицах дошёл до кружка.",
+  "en": "A note under the prints: \"Who is it photographing the town's birds, five kinds already, they say? Come on Thursday and show us the negatives.\" Word of your birds has reached the circle, it seems.",
+  "ja": "写真の下にメモ。「町の鳥を撮っているのは誰？もう五種類だとか。木曜に来てネガを見せてください」。君の鳥の写真のうわさが、サークルまで届いたらしい。"
  },
  "city.rassvet.ph.sky": {
   "ru": "В углу стенда — закат над морем, подписанный «аноним». Ты узнаёшь своё небо: тот вечер, когда облака шли полосами.",
