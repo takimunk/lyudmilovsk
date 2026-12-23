@@ -32,6 +32,8 @@
 #   tools/peoplesim/run.sh alive [quick]         does the town look alive to somebody who stops and watches: the same minute,
 #                                                the same thing again, standing for nothing, the rain (alive_people.h; ~2 min)
 #   tools/peoplesim/run.sh summary [start_hour hours [weekday]]   a day of the Academgorodok's residents, one line each
+#   tools/peoplesim/run.sh watch [weekday from hours]  what one sees standing about on Sun Square, the promenade, the streets,
+#                                                the stations over a day: what they do, standing for nothing, all at one thing (watch_people.h)
 #   tools/peoplesim/run.sh soak [part]          a long soak of the bodies: a week of each season, the festivals' days, a storm, by parts of
 #                                                a few minutes (winter1..autumn2, storm, fest1..4): people in each other, in furniture, two in
 #                                                one seat, the crowds let out (soak_people.h; soak_table.py: a table of the parts)
