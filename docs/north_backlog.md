@@ -104,4 +104,6 @@ finished".
   melnikova_anya,ito_ren,savin_gleb,okada_kiyo`, `check_export`, `import_residents.sh --only` the same keys.
 - **Voice**: the ranger's lines are unvoiced (a paid generation: needs the owner's go-ahead).
 - **Winter**: the North keeps snow in winter by design (audit N4 not done); not looked at in the engine.
+  *2026-12-23 (look/r13-north-1222):* the river grows shelf ice at its shallow edges when the sea freezes
+  (docs/north.md "The river in winter"); the river's head under the dune is sand, not a ruled seam (docs/north.md).
 - `fire_ring` uses `Builder.stone`, whose UVs wrap across atlas tiles on big stones: check its larger stones.

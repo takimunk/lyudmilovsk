@@ -336,6 +336,8 @@ def reimport_parts():
         for i, sl in enumerate(sm.get_editor_property("static_materials")):
             key = str(sl.material_slot_name)
             mi = mats.get(key) or next((v for k, v in mats.items() if key.startswith(k) or k.startswith(key)), None)
+            if mi is None and eal.does_asset_exist(DEST + "/Materials/MI_" + key):
+                mi = eal.load_asset(DEST + "/Materials/MI_" + key)   # a slot new to this part (round 13: the Square's lamp globes)
             if mi is None:
                 raise RuntimeError("parts: no material for slot %s on %s" % (key, target))
             sm.set_material(i, mi)

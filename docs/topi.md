@@ -46,7 +46,7 @@ LY -775, Topi toward -LY): `FModel::ToLocal` / `FromLocal`, map X = LY - 400, ma
   toward the town over a band that wavers between ~10 and ~45 m (tongues along the wind), `tools/terrain.py` hands it to
   the generator as one more input byte (`drift`), and `TerrainGen.cpp` lays the existing **Sand** layer by it: thicker in
   hollows and in the lee of rises, patchy at the grass roots where it thins (the material's height blend lets grass tips
-  through), none on protected ground (paths, the North river's plain), the track's worn middle or steep ground, a third
+  through), none on protected ground (paths, the North river's plain: there tools/north_river.py `foot_sand` lays it, docs/north.md "The river's head"), the track's worn middle or steep ground, a third
   less under trees, no beach grass on it. No new layer, texture or instance; the landscape's grass under the sand thins
   with it (fewer grass instances, most of them were hidden under Topi anyway). And `M_TopiSand` takes the landscape's
   sand colour at its foot (`Topi.FootBlend`: linear x (0.944, 0.836, 0.736), roughness 0.82: M_Ground's Sand photo mean x

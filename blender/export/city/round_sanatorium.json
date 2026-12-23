@@ -639,6 +639,46 @@
     0.0
    ],
    "yaw": 193.0
+  },
+  {
+   "id": "grounds_bench_1",
+   "kind": "bench",
+   "pos": [
+    20.906,
+    12.972,
+    0.0
+   ],
+   "yaw": 59.0
+  },
+  {
+   "id": "grounds_bench_2",
+   "kind": "bench",
+   "pos": [
+    23.437,
+    18.416,
+    0.0
+   ],
+   "yaw": 73.0
+  },
+  {
+   "id": "grounds_bench_3",
+   "kind": "bench",
+   "pos": [
+    -21.318,
+    13.657,
+    0.0
+   ],
+   "yaw": 301.0
+  },
+  {
+   "id": "grounds_bench_4",
+   "kind": "bench",
+   "pos": [
+    -23.671,
+    19.181,
+    0.0
+   ],
+   "yaw": 287.0
   }
  ],
  "lamps": [
@@ -14729,8 +14769,8 @@
   }
  ],
  "tris": {
-  "shell": 16500,
-  "detail": 51998,
+  "shell": 16152,
+  "detail": 53054,
   "windows": 1996,
   "dress": 5008
  }

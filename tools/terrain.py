@@ -401,7 +401,7 @@ def _write_inputs(out_dir, log):
             else:
                 gravel.append(int(round(255 * R.gravel(x, y) * (0.55 + 0.45 * R.wet(x, y)))) if s > 0 else 0)
             ri = R.info(x, y) if y >= 400.0 and s > 0 and R.near(x, y) else None
-            if ri is not None and ri["e"] <= 3.0:
+            if ri is not None and (ri["e"] <= 3.0 or ri["footbank"] > 0.0):   # (and Topi's sand on the head's banks)
                 bar.append(1 + int(round(254 * min(1.0, max(0.0, (ri["above"] + BAR_RANGE[0]) / BAR_RANGE[1])))))
                 barsand.append(int(round(255 * ri["sand"])))
             else:

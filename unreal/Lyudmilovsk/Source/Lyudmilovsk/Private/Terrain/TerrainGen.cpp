@@ -847,7 +847,9 @@ void Generate(const FInputs& In, FOutputs& Out)
 				const float Margin = (1.f - Under) * (1.f - Smooth(0.08f, 0.3f + 0.12f * Fine, Above));
 				const float Crest = Smooth(0.4f, 0.95f, Above + 0.2f * Patch);
 				float RW[NumLayers] = {};
-				RW[ELayer::Sand] = Clamp01(SandB * (0.75f + 0.25f * Fine) + 0.1f * Smooth(0.2f, 0.5f, Patch) * (1.f - Crest)) * (1.f - 0.55f * Under)
+				// (barsand over 0.85 is only Topi's sand on the river's head, north_river.foot_sand: whole sand, no cobbles)
+				RW[ELayer::Sand] = Clamp01(SandB * (0.75f + 0.25f * Fine) + 0.1f * Smooth(0.2f, 0.5f, Patch) * (1.f - Crest)
+					+ 0.4f * Smooth(0.86f, 1.f, SandB)) * (1.f - 0.55f * Under)
 					* (1.f - 0.45f * Margin);                         // wet sand at the edge: darker by the silt's share
 				const float RestS = 1.f - RW[ELayer::Sand];
 				RW[ELayer::Mud] = RestS * Clamp01(0.6f * Under + 0.55f * Margin);

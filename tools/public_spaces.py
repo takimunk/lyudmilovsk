@@ -99,6 +99,7 @@ class Plan:
         self.plots = {p["id"]: p for p in self.d["plots"]}
         self.spots = {s["id"]: s for s in self.d["spots"]}
         self.links = {l["id"]: l for l in self.d["links"]}
+        self.d_stairs = {s["id"]: s for s in self.d.get("stairs", [])}
         self.bays = self.d.get("wall_bays", {})
 
     def keepout(self):
@@ -962,6 +963,125 @@ def fair(L):
            name_ru=fp.get("name_ru"), name_en=fp.get("name_en"))
 
 
+# --- the sanatorium's grounds on T5 (round 13) ----------------------------------------------------------------------
+# The «Корона» stood on bare ground: from the two W5 stairs (ST-W5-09, ST-W5-10) to its door there was no path, no
+# bench, no lamp and no tree, and its courtyard's trees were green boxes in the building's mesh. Now: a gravel walk
+# along the terrace's edge between the two stair heads with benches looking over the town to the sea, an allée of
+# maples on the building's axis from the walk to a slab forecourt under the balconies, park lamps, pines at the walk's
+# ends, birches by the procedures wing and the dining side, two spruces behind the ring, and nine small trees round the
+# courtyard's fountain (blender/city/buildings/round_sanatorium.py no longer models them).
+# Free in draws and memory: the gravel and slabs merge into cells already drawn ("cell": the park's gravel, the
+# square's slabs), the benches, bins and lamps are instances of the kit's sets, the lamps take lights from the fixed
+# pool, and every tree is a species/age-bake/variant the town already bakes (SAN_TREE_KINDS: no new bake).
+SAN_GRAVEL_CELL = [-2, 12]        # the seaside park's gravel cell (Unreal 100 m cell)
+SAN_SLAB_CELL = [-1, 12]          # the park avenue's slab cell
+SAN_TREE_KINDS = {("Maple", 25): (0, 1, 2), ("ScotsPine", 30): (0,), ("SilverBirch", 25): (0,), ("SilverBirch", 30): (0,),
+                  ("NorwaySpruce", 40): (1,), ("Rowan", 15): (0, 2), ("Apple", 15): (1, 2), ("SilverBirch", 15): (0, 1, 2)}
+
+
+def sanatorium_grounds(L):
+    P = L.P
+    p = P.plots.get("P-SANATORIUM")
+    if not p:
+        return
+    z = P.tz[p["terrace"]]
+    fx, fy = p["front"][0], p["front"][1]
+    a = math.radians(p["yaw"])
+
+    def lw(u, v):
+        """The building's frame (u along the front, v into the plot; tools/city/interiors.py local_to_world) -> map."""
+        return fx + u * math.sin(a) - v * math.cos(a), fy - u * math.cos(a) - v * math.sin(a)
+
+    sea = p["yaw"]                                   # Unreal yaw of -v (out of the plot, toward the sea)
+    rnd = random.Random(5125)
+
+    def tree(species, x, y, zz, age, variant):
+        assert variant in SAN_TREE_KINDS[(species, int(5 * round(age / 5.0)))]
+        L.d["trees"].append({"species": species, "at": L.ue(x, y, zz), "age": round(age, 1), "variant": variant,
+                             "yaw": round(rnd.uniform(0, 360), 1)})
+
+    def strip(ax, ay, bx, by, w, skin, cell, piece=8.0):
+        n = max(1, int(round(math.hypot(bx - ax, by - ay) / piece)))
+        yaw = math.degrees(math.atan2(by - ay, bx - ax))
+        ln = math.hypot(bx - ax, by - ay) / n
+        for k in range(n):
+            t = (k + 0.5) / n
+            L.box("path", ax + (bx - ax) * t, ay + (by - ay) * t, yaw, ln + 0.04, w, z - 0.5, z + 0.04, skin)
+            L.d["boxes"][-1]["cell"] = cell
+
+    # the edge walk: inland of the wall's block (C.WALL_DEPTH: nothing of ours stands on it, tools/cityplan/check_plan.py),
+    # from stair head to stair head; the stair heads' spurs cross the block
+    s_walk, st = 830.0 + C.WALL_DEPTH + 3.6, [P.d_stairs[k] for k in ("ST-W5-09", "ST-W5-10") if k in P.d_stairs]
+    ys = sorted(s_["top"][1] for s_ in st) or [p["map"][1] - 50.0, p["map"][1] + 60.0]
+    y0, y1 = ys[0] - 4.0, ys[-1] + 4.0
+    yy = y0
+    while yy < y1 - 0.01:
+        yb = min(y1, yy + 8.0)
+        (ax, ay), (bx, by) = at(s_walk, yy), at(s_walk, yb)
+        L.box("path", (ax + bx) / 2, (ay + by) / 2, math.degrees(math.atan2(by - ay, bx - ax)), math.hypot(bx - ax, by - ay) + 0.04,
+              3.2, z - 0.5, z + 0.04, "gravel")
+        L.d["boxes"][-1]["cell"] = SAN_GRAVEL_CELL
+        yy = yb
+    for s_ in st:                                    # the stair heads' spurs onto the walk
+        sy = s_["top"][1]
+        strip(*at(831.0, sy), *at(s_walk - 1.5, sy), 2.4, "gravel", SAN_GRAVEL_CELL, 4.0)
+    # the allée on the axis, from the walk to the forecourt; the forecourt's slabs under the balcony tips
+    v_walk = -(900.0 - s_walk) + 1.6
+    strip(*lw(0.0, v_walk), *lw(0.0, -10.0), 4.0, "gravel", SAN_GRAVEL_CELL)
+    for v in (-6.0, 2.0):                            # 16 x 16 m of slabs, v -10 .. 6
+        for u in (-4.0, 4.0):
+            cx, cy = lw(u, v)
+            L.box("forecourt", cx, cy, sea + 90.0, 8.03, 8.03, z - 0.5, z + 0.05, "square")
+            L.d["boxes"][-1]["cell"] = SAN_SLAB_CELL
+    # (the last 2 m to the door, under the balcony tips, is the building's stone threshold: round_sanatorium.py)
+    # benches: on the walk's sea side looking over the town; along the allée facing across; two on the forecourt
+    axis_y = lw(0.0, v_walk)[1]
+    k = 0
+    for by_ in (ys[0] + 12.0, ys[0] + 27.0, axis_y - 7.0, axis_y + 7.0, ys[-1] - 30.0, ys[-1] - 15.0):
+        x, y = at(s_walk - 2.6, by_)
+        L.bench(L.uid("S-BENCH-SAN"), x, y, z, sea_yaw(by_), area="sanatorium", terrace=p["terrace"])
+        if k % 2 == 0:
+            bx_, byy = at(s_walk - 2.5, by_ + 1.5)
+            L.prop("bin", bx_, byy, z, sea_yaw(by_))
+        k += 1
+    for v in (-46.0, -30.0):
+        for u, face in ((-3.5, 90.0), (3.5, -90.0)):
+            x, y = lw(u, v)
+            L.bench(L.uid("S-BENCH-SAN"), x, y, z, sea + face, area="sanatorium", terrace=p["terrace"])
+    for u in (-6.4, 6.4):
+        x, y = lw(u, -6.0)
+        L.bench(L.uid("S-BENCH-SAN"), x, y, z, sea, area="sanatorium", terrace=p["terrace"])
+    x, y = lw(-7.6, -7.5)
+    L.prop("bin", x, y, z, sea)
+    # park lamps: the walk's inland side, the allée (alternate sides), the forecourt's corners
+    for ly in (ys[0] + 6.0, axis_y - 13.0, axis_y + 13.0, ys[-1] - 6.0):
+        L.lamp(*at(s_walk + 2.4, ly), z, kind="lamp_park", area="sanatorium")
+    for u, v in ((2.8, -54.0), (-2.8, -38.0), (2.8, -22.0), (-7.6, -9.5), (7.6, -9.5)):
+        L.lamp(*lw(u, v), z, kind="lamp_park", area="sanatorium")
+    # the maples of the allée (five pairs, 8 m apart, clear of the walk, the benches and the lamps)
+    for j, v in enumerate((-50.0, -42.0, -34.0, -26.0, -18.0)):
+        for u in (-5.2, 5.2):
+            tree("Maple", *lw(u + rnd.uniform(-0.3, 0.3), v + rnd.uniform(-0.4, 0.4)), z, rnd.uniform(23.0, 27.0),
+                 rnd.choice((0, 1, 2)))
+    # pines at the walk's ends, inland of it
+    for ds, y_ in ((6.5, ys[0] + 3.0), (9.5, ys[0] + 16.0), (7.0, ys[-1] - 2.0), (10.5, ys[-1] - 18.0)):
+        tree("ScotsPine", *at(s_walk + ds, y_), z, rnd.uniform(28.0, 32.0), 0)
+    # birches outside the procedures wing (the +u side, bays 7-9) and the dining side, between the ring's tips and the
+    # plot's edge; two spruces behind the ring
+    ccx, ccy = 0.0, 26.0
+    for th, age in ((-38.0, 26.0), (-24.0, 29.0), (-10.0, 24.0), (-142.0, 29.0), (-156.0, 25.0), (-170.0, 28.0)):
+        r = 26.8
+        tree("SilverBirch", *lw(ccx + r * math.cos(math.radians(th)), ccy + r * math.sin(math.radians(th))), z, age, 0)
+    for u in (-23.0, 23.0):
+        tree("NorwaySpruce", *lw(u, 53.0), z, 40.0, 1)
+    # the courtyard: nine small trees on the lawn round the fountain (R 7; the lawn's top is 8 cm up)
+    kinds = (("Rowan", 0), ("SilverBirch", 0), ("Apple", 1), ("Rowan", 2), ("SilverBirch", 1), ("Apple", 2),
+             ("SilverBirch", 2), ("Rowan", 0), ("Apple", 1))
+    for i, (sp, var) in enumerate(kinds):
+        th = math.radians(360.0 * i / 9 + 10)
+        tree(sp, *lw(ccx + 7.0 * math.cos(th), ccy + 7.0 * math.sin(th)), z + 0.08, rnd.uniform(14.0, 16.5), var)
+
+
 # --- the old stair up to the club ---------------------------------------------------------------------------------
 CLUB_STAIR_W = 2.4          # the stair's width (tread length across the walk)
 CLUB_STAIR_RISE = 0.165     # its usual riser
@@ -1317,6 +1437,7 @@ def build():
     pier(L)
     cascade(L)
     club_stair(L)
+    sanatorium_grounds(L)
     # the plan's other spots we don't furnish (cascade, lookouts, bonfire, pier head, the upper benches): passed on
     have = {s["id"] for s in L.d["spots"]}
     for sid, s in plan.spots.items():
