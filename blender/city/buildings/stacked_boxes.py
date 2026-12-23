@@ -1349,6 +1349,8 @@ def _agata_home(B):
     wt = f(kit.table, -24.9, 27.95, 0.0, w=1.3, d=0.62, h=0.76)
     t = wt["top"]
     h3.seed_cabinet(B, -25.3, 28.07, t, 0.0, label0=4)
+    # round 11: a drawer of it is pulled (tools/city/content/x_touch_r11.json r11_t3_seeds; the drawers' front, the brass pulls)
+    B.thing("ag_seed_cabinet", "machine", (-25.3, 27.93, t + 0.16), 0.0, what="seed_drawer")
     h3.jar_row(B, -24.65, 28.12, t, 0.0, n=3, seed=21)
     h3.book_open(B, -24.55, 27.8, t, 10.0, cover="CT_PlasterGreen")
     h3.spectacles(B, -24.2, 27.85, t, -20.0)
