@@ -62,6 +62,12 @@ Setup: `clang++`, `python3` (PIL for `underwater.bed`), and the two LFS worlds t
    (the cook sat on the air at the range), the station halls' seats have a seat's height and the stands none, an
    interior act taken for a radio only by a `*_radio` wildcard is a machine (the radio club's note), the life jacket's
    own Vest slot and every slot's name key.
+6. **What was written but never connected** (docs/audits/unconnected_j_1222.md; each exits 1 on an error, with an
+   allow-list of reasons inside): `tools/check_event_wiring.py` (every event a quest, the diary, a rumour or a circle
+   listens for is sent by the code or the data with that kind and target; `--orphans` lists events nobody hears),
+   `tools/check_save_roundtrip.py` (a model's saved keys are read back and its read keys written, save records written
+   and read under one key, saved structs' members flagged SaveGame, game-instance fields cleared on a load),
+   `tools/check_unused_lines.py` (a word of a family the code says key by key that nothing ever says).
 
 ## Tonight's features together (tools/togethersim)
 

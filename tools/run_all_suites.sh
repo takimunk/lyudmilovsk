@@ -316,6 +316,11 @@ suite check_data              - python3 tools/check_data.py
 suite check_localization      - python3 tools/check_localization.py
 suite check_console_names     - python3 tools/check_console_names.py
 suite check_engine_data       - python3 tools/check_engine_data.py
+# what was written but never connected (docs/audits/unconnected_j_1222.md): events listened for that nobody sends, saved
+# values never read back or never cleared, words written and never said
+suite check_event_wiring      - python3 tools/check_event_wiring.py
+suite check_save_roundtrip    - python3 tools/check_save_roundtrip.py
+suite check_unused_lines      - python3 tools/check_unused_lines.py
 
 # --- the table ----------------------------------------------------------------------------------------------------------
 echo
