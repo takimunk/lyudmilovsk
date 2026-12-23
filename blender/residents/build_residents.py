@@ -39,7 +39,10 @@ LOOKS = os.path.join(HERE, "cache", "looks.json")
 SCAN = os.path.join(HERE, "cache", "wardrobe")
 ATLASES = os.path.join(HERE, "atlases")
 EXPORT = os.path.join(HERE, "export")
-BUILD_VERSION = 4          # bump when the build itself changes (forces every model to rebuild)
+BUILD_VERSION = 5          # bump when the build itself changes (forces every model to rebuild)
+#                            5: rest_fix.py after the export (eyes/jaw/feet rest as the clips expect, soles lifted
+#                            onto the floor); it
+#                            upgrades models of build 4 in place (sidecar build 4 -> 5), so 4 -> 5 needs no rebuild
 
 MAX_BODY_M = 1.88          # CharacterStandard.h MaxNpcHeight 195 cm with hair, shoes and headroom
 BUDGET = 24000             # docs/characters.md: 24k triangles for an adult (18k for a hi3d child; MakeHuman children
@@ -579,6 +582,10 @@ def build_one(look, data, mats, out_dir):
         stats["sections"][mesh.data.materials[p.material_index].name] += len(p.vertices) - 2
     path = os.path.join(out_dir, name + ".glb")
     export(arm, mesh, path)
+    import rest_fix
+    _, lift = rest_fix.fix_glb(path, rest_fix.reference())
+    stats["rest_fix"] = rest_fix.REST_VERSION
+    stats["lift_cm"] = round(lift * 100, 2)
     stats["seconds"] = round(time.time() - t0, 2)
     with open(os.path.join(out_dir, name + ".json"), "w", encoding="utf-8") as f:
         json.dump(stats, f, indent=1)
@@ -1040,6 +1047,10 @@ def add_accessories(look, bm, arm):
         params[kind] = p
     try:
         objs = A.add_many(kinds, ctx, params)
+    except ImportError:
+        # the environment, not this person (the Mac's Blender has no Pillow): every model would lose its hats,
+        # glasses, bags and beards without a word, so the model fails instead
+        raise
     except Exception:                                       # noqa: BLE001
         import traceback
         traceback.print_exc()
