@@ -65,8 +65,8 @@ public:
 	/** Thrown (G): off the hand with Velocity, falling under gravity, the heap opening out as it flies, and Seconds later it
 	 *  lies scattered on the ground at Land (LieScattered). Ticks only while it flies. */
 	void Fly(const FVector& Velocity, float Seconds, const FVector& Land);
-	/** The grains lying on the ground about Where, thicker in the middle, over Radius cm (one rebuild of the instances). */
-	void LieScattered(const FVector& Where, float Radius);
+	/** The grains lying on the ground about Where, thicker in the middle, over Spread cm (one rebuild of the instances). */
+	void LieScattered(const FVector& Where, float Spread);
 	bool HasLanded() const { return bLanded; }
 	virtual void Tick(float DeltaSeconds) override;
 
