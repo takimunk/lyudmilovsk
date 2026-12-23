@@ -257,7 +257,7 @@ private:
 		const FName WasPicked = Picked;
 		ChildSlot
 		[
-			SNew(SLyudFade).Duration(0.2f).Offset(FVector2f(0.f, 0.f))
+			SNew(SLyudFade).Duration(LyudFadeTime::In).Offset(FVector2f(0.f, 0.f))
 			[
 				SNew(SOverlay)
 				+ SOverlay::Slot()[SNew(SImage).Image(LyudUI::ShadeBrush())]
@@ -560,7 +560,23 @@ void ULyudBirdGuideScreen::Close()
 	{
 		if (UGameViewportClient* Viewport = World->GetGameViewport())
 		{
-			Viewport->RemoveViewportWidgetContent(Page.ToSharedRef());
+			const TSharedRef<SWidget> Going = Page.ToSharedRef();
+			if (bGoing)
+			{
+				Viewport->RemoveViewportWidgetContent(Going);
+			}
+			else
+			{
+				// fades in place with its shade and leaves the viewport then (the keys are the game's at once)
+				SLyudFade::FadeAway(Going, [WeakViewport = TWeakObjectPtr<UGameViewportClient>(Viewport), WeakGoing = TWeakPtr<SWidget>(Going)]
+				{
+					UGameViewportClient* V = WeakViewport.Get();
+					if (const TSharedPtr<SWidget> G = WeakGoing.Pin(); V && G.IsValid())
+					{
+						V->RemoveViewportWidgetContent(G.ToSharedRef());
+					}
+				}, LyudFadeTime::Out, FVector2f(0.f, 0.f));
+			}
 		}
 	}
 	Page.Reset();

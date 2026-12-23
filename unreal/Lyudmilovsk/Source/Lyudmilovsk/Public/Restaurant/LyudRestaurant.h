@@ -170,7 +170,8 @@ public:
 	bool SitHero(int32 Seat = -1);
 	void StandHero();
 	void OpenMenu();
-	void CloseMenu();
+	/** Puts the card down: the keys are the game's at once, the card fades out (SLyudFade::FadeAway) unless bAtOnce. */
+	void CloseMenu(bool bAtOnce = false);
 	bool IsMenuOpen() const { return Menu_.IsValid(); }
 	/** Orders these dishes for the hero's table: pays for them (false and nothing ordered when he can't). */
 	/** Why an order was refused (PlaceOrder). */

@@ -616,7 +616,7 @@ namespace
 			}
 			const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
 			const FSlateFontInfo NameFont = LyudUI::Font(15, "Bold");
-			const FSlateFontInfo RoleFont = LyudUI::Font(11);
+			const FSlateFontInfo RoleFont = LyudUI::Font(12);
 			const FSlateFontInfo HintFont = LyudUI::Font(12, "Bold");
 			const FString* Lang = &LyudText::Language();
 			if (View->HintLanguage != Lang)
@@ -671,7 +671,7 @@ namespace
 				Rows.Emplace(L.Name, NameFont, NpcDialogueWarm);
 				if (!L.Role.IsEmpty())
 				{
-					Rows.Emplace(L.Role, RoleFont, NpcDialoguePaper * FLinearColor(1, 1, 1, 0.8f));
+					Rows.Emplace(L.Role, RoleFont, NpcDialoguePaper * FLinearColor(1, 1, 1, 0.92f));
 				}
 				if (L.bTarget)
 				{
@@ -733,7 +733,8 @@ namespace
 					[
 						// (when the talk ends the panel goes out with its last line instead of vanishing)
 						SNew(SBorder).BorderImage(LyudUI::RoundBrush())
-						.BorderBackgroundColor_Lambda([View] { return FSlateColor(FLinearColor(0.02f, 0.017f, 0.014f, 0.8f * NpcPanelAlpha(*View))); })
+						// 0.88 (was 0.8): the line 10:1, the count and the hero's name 4.3-5.8:1 over snow or a lit sky (tools/ui_contrast.py)
+						.BorderBackgroundColor_Lambda([View] { return FSlateColor(FLinearColor(0.02f, 0.017f, 0.014f, 0.88f * NpcPanelAlpha(*View))); })
 						.ColorAndOpacity_Lambda([View] { return FLinearColor(1.f, 1.f, 1.f, NpcPanelAlpha(*View)); })
 						.Padding(FMargin(0, 14, 24, 14))
 						[
@@ -769,7 +770,7 @@ namespace
 									SNew(SHorizontalBox)
 									+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
 									[
-										SNew(STextBlock).Font(LyudUI::Font(12)).ColorAndOpacity(LyudUI::Faint)
+										SNew(STextBlock).Font(LyudUI::Font(12)).ColorAndOpacity(LyudUI::Dim)
 										.Text_Lambda([View] { return View->Count; })
 									]
 									+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 7, 0)

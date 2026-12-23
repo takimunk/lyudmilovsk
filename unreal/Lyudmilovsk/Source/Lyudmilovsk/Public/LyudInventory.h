@@ -278,7 +278,9 @@ protected:
 	}
 
 private:
-	void CloseShop();
+	/** Closes the trade screen: the game has the keys back at once, the panel fades out (SLyudFade::FadeAway) unless bAtOnce
+	 *  (the world going away). */
+	void CloseShop(bool bAtOnce = false);
 
 	TSharedPtr<SLyudShop> Shop;
 	TArray<FLyudShopGood> ShopGoods;

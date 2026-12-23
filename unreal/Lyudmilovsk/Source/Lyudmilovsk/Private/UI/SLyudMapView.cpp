@@ -402,7 +402,7 @@ int32 SLyudMapView::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 					Normal = -Normal;
 				}
 				Label(KeyWords(T.NameKey), ToScreen(T.Pts[Mid], Size) + Normal * (bInk ? 20.f : 13.f),
-					bInk ? LyudDiary::Hand(20.f) : LyudUI::Font(11, "Italic"), WalkC, LayerId + 3);
+					bInk ? LyudDiary::Hand(20.f) : LyudUI::Font(12, "Italic"), WalkC, LayerId + 3);
 			}
 		}
 	}

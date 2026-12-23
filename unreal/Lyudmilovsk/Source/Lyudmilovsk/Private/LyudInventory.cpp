@@ -986,7 +986,7 @@ public:
 		[
 			SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Center)
 			[
-				SNew(SLyudFade).Duration(0.18f).Offset(FVector2f(0.f, 12.f))
+				SNew(SLyudFade).Duration(LyudFadeTime::In).Offset(FVector2f(0.f, LyudFadeTime::Rise))
 				[
 					SNew(SBorder)
 					.BorderImage(LyudUI::PanelBrush())
@@ -1235,7 +1235,7 @@ void ULyudInventoryUI::OnWorldBeginPlay(UWorld& InWorld)
 
 void ULyudInventoryUI::Deinitialize()
 {
-	CloseShop();
+	CloseShop(true);
 	if (UWorld* World = GetWorld())
 	{
 		if (UGameViewportClient* Viewport = World->GetGameViewport(); Viewport && Prompt)
@@ -1524,7 +1524,7 @@ bool ULyudInventoryUI::ShopState(int32& OutSelected, float& OutOffset, float& Ou
 	return true;
 }
 
-void ULyudInventoryUI::CloseShop()
+void ULyudInventoryUI::CloseShop(bool bAtOnce)
 {
 	if (!bShop)
 	{
@@ -1535,7 +1535,24 @@ void ULyudInventoryUI::CloseShop()
 	{
 		if (UGameViewportClient* Viewport = World->GetGameViewport(); Viewport && Shop)
 		{
-			Viewport->RemoveViewportWidgetContent(Shop.ToSharedRef());
+			if (bAtOnce)
+			{
+				Viewport->RemoveViewportWidgetContent(Shop.ToSharedRef());
+			}
+			else
+			{
+				// fades out on its own and leaves the viewport then; from here on it is no longer this screen's (Shop is reset
+				// below: a T at once opens a new one over it, the keys and the mouse go to the game this frame)
+				const TSharedRef<SWidget> Going = Shop.ToSharedRef();
+				SLyudFade::FadeAway(Going, [WeakViewport = TWeakObjectPtr<UGameViewportClient>(Viewport), WeakGoing = TWeakPtr<SWidget>(Going)]
+				{
+					UGameViewportClient* V = WeakViewport.Get();
+					if (const TSharedPtr<SWidget> G = WeakGoing.Pin(); V && G.IsValid())
+					{
+						V->RemoveViewportWidgetContent(G.ToSharedRef());
+					}
+				});
+			}
 		}
 		if (ULyudInventory* Inv = ULyudInventory::Get(World))
 		{
