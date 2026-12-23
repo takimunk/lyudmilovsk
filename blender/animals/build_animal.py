@@ -365,7 +365,7 @@ def eye_frame(look):
 
 def measure_lids(ob):
     """Where each eye's opening is, seen from the eyeball's middle (AN.lid_eyes): rays fanned out from it about the eye's
-    lid axis (AN.lid_axis, the axis the lid bones turn about) at a few latitudes across the eye, the first skin each
+    lid axis (AN.lid_axis, the axis the lid bones turn about) at 21 latitudes across the eye, the first skin each
     meets within two eye radii. Sets B["_lid_rims"] (per eye: the latitudes off the turn's plane, the upper and lower rims'
     elevations there (rad, NaN where shut), the eye's frame, the look's elevation) and B["lid_close"]: the turn that brings the upper rim down onto the lower one in the middle of the eye, plus 6 deg so
     the shut lid tucks past it. Nothing for painted eyes (Maru: the eye is the skin itself, a lid would drag it)."""
@@ -374,7 +374,7 @@ def measure_lids(ob):
         return None
     me = ob.data
     bvh = BVHTree.FromPolygons([v.co.copy() for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
-    lats = np.radians(np.linspace(-50, 50, 11))
+    lats = np.radians(np.linspace(-60, 60, 21))
     rims = []
     for s, c, r, look in AN.lid_eyes(B):
         E = eye_frame(look)
@@ -397,7 +397,7 @@ def measure_lids(ob):
             up_.append(el_u if el_u is not None and el_l is not None else np.nan)
             lo_.append(el_l if el_u is not None and el_l is not None else np.nan)
         rims.append((lats, np.array(up_), np.array(lo_), E, e0))
-    mid = [(u[5] - l[5]) for _y, u, l, _a, _b in rims if np.isfinite(u[5])]
+    mid = [(u[10] - l[10]) for _y, u, l, _a, _b in rims if np.isfinite(u[10])]
     if not mid:
         # (the cloud's procedural dogs: the eyeball sits proud of the face like a marble, no skin round it to close;
         # the generated bodies have their eyes set into the skin)
@@ -473,7 +473,7 @@ def lid_rho(P):
     (lid_weights)."""
     out = []
     al = B.get("lid_close", 1.2)
-    for (s, c, r, look), (lats, up_, _lo, E, e0) in zip(AN.lid_eyes(B), B["_lid_rims"]):
+    for (s, c, r, look), (lats, up_, lo_, E, e0) in zip(AN.lid_eyes(B), B["_lid_rims"]):
         d = (P - c) @ E                      # the eye's frame: look, lid axis, up
         dist = np.linalg.norm(d, axis=1)
         ok = np.isfinite(up_)
@@ -489,9 +489,13 @@ def lid_rho(P):
         a1 = 0.3 * al
         rho = np.clip((a + math.radians(5)) / math.radians(5), 0, 1) * (1 - smooth01((a - a1) / (1.3 * al)))
         rho = rho * (1 - smooth01((dist - 1.7 * r) / (0.8 * r)))
-        # across: out to the corners of the opening, fading past them
+        # across: each latitude turns as far as its own opening needs (the gap between the rims, + 10 deg), so the lid
+        # closes in a lens, the corners hardly moving; past the last open latitude the gap runs out to nothing over
+        # 25 deg (a whole turn at the corners tore the skin beside them)
         la, lb = lats[ok].min(), lats[ok].max()
-        rho = rho * (1 - smooth01((lat - lb) / math.radians(25))) * (1 - smooth01((la - lat) / math.radians(25)))
+        gap = np.interp(np.clip(lat, la, lb), lats[ok], (up_ - lo_)[ok]) + math.radians(10)
+        gap = gap * (1 - np.clip((lat - lb) / math.radians(25), 0, 1)) * (1 - np.clip((la - lat) / math.radians(25), 0, 1))
+        rho = rho * np.clip(gap / al, 0, 1)
         out.append((rho, dist))
     return out
 
