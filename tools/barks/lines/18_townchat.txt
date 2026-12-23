@@ -898,6 +898,7 @@ age = kid teen
 weight = 2
 say town.tc_town_young.1 | На площадке есть горка и качели! А в клубе — компьютеры. | The playground has a slide and swings! And the club has computers. | 遊び場にすべり台とブランコがあるよ！クラブにはパソコンも。
 say town.tc_town_young.2 | На пляже после отлива остаются ракушки. Самые красивые — у пирса. | The tide leaves shells on the beach. The prettiest are by the pier. | 潮が引くと浜に貝がらが残るの。桟橋のそばがいちばんきれい。
+say town.tc_town_young.3 | После школы во дворах играем в прятки. Приходи, будешь водить! | After school we play hide-and-seek in the yards. Come along, you can be it! | 放課後は中庭でかくれんぼしてるよ。おいでよ、鬼やって！
 
 [tc_town_elder]
 on = tc_town
@@ -915,6 +916,18 @@ say town.tc_town_winter.1 | Зимой у пруда заливают каток
 on = tc_town
 months = 6-8
 say town.tc_town_summer.1 | Летом — на пляж, тут и думать нечего. | In summer it's the beach, no question. | 夏は浜だね。考えるまでもない。
+
+## --- the town in autumn (the first days: late October): what a newcomer would not find alone (docs/audits/first_days_wander_1222.md)
+[tc_town_autumn]
+on = tc_town
+months = 9-11
+say town.tc_town_autumn.1 | Ветер с моря — значит, на пляже змеи. Готовых продают в «Волне», в игрушках. | A sea wind means kites on the beach. The toy shop in the Wave house sells ready-made ones. | 海風の日は浜に凧があがる。「ヴォルナ」のおもちゃ屋で売ってるよ。
+say town.tc_town_autumn.2 | Под обрывом у клуба — станция «Пляж». Оттуда поезд идёт прямо по морю, на остров. | Below the club's cliff is the Beach halt. The train runs from there over the sea to the island. | クラブの崖の下に「海辺」駅がある。列車が海の上を島まで走るんだ。
+say town.tc_town_autumn.3 | За домом-коммуной огороды. Грядку дают в аренду, хоть и осень. | The commune house has allotments behind it. They'll rent you a bed, autumn or not. | コミューンの家の裏に菜園がある。秋でも畑を貸してくれるよ。
+say town.tc_town_autumn.4 | Нужны деньги? Загляни в доме-коммуне на листок «Требуется помощь». | Short of money? Look at the Help wanted sheet in the commune house. | お金が要るなら、コミューンの家の「手伝い募集」を見てごらん。
+say town.tc_town_autumn.5 | Удочки и наживка — в рыбной лавке на набережной или в «Гастрономе» № 7 в Академгородке. | Rods and bait: the fish shop on the promenade, or Grocery No. 7 up in the Academgorodok. | 釣りざおとえさは、遊歩道の魚屋か、アカデムゴロドクの第7食料品店で。
+say town.tc_town_autumn.6 | В «Сводах» на сцене рояль. Когда зал пустой, играй — никто не против. | There's a piano on the stage at the Vaults hall. When the hall's empty, play: nobody minds. | 集会所「ヴォールト」の舞台にピアノがある。空いてたら弾いていいよ。
+say town.tc_town_autumn.7 | Раз в жизни поужинай в «Янтаре» на набережной. Официант сам скажет, что сегодня удалось. | Dine at the Amber on the embankment once. The waiter will tell you what turned out well today. | 一度は海岸通りの「ヤンタル」で夕食を。今日のおすすめは給仕が教えてくれる。
 
 ## --- a question back to him (tools/townchat/content.py ASKS: his answers are townchat.ask.<id>.a<n>), then their reply to answer n
 
