@@ -45,6 +45,8 @@ namespace LyudHome
 		std::string Colour;
 		/** The green desk lamp: its own switch on its base (bDesk); the others go with the door's switch (bLight). */
 		bool bDesk = false;
+		/** The lumens it keeps with its switch off ("night" in home.json; 0 = dark): the desk lamp's faint night glow. */
+		double NightLumens = 0;
 	};
 
 	/** The plant: its species ("" none), the day it was planted, the days it was watered on, the times somebody else watered
@@ -131,6 +133,7 @@ namespace LyudHome
 				Lamp.Radius = L["radius"].F();
 				Lamp.Colour = L["colour"].S();
 				Lamp.bDesk = L["desk"].F() > 0.5f;
+				Lamp.NightLumens = L["night"].F();
 				Lamps.push_back(Lamp);
 			}
 			for (const LyudJson::FValue& T : Root["trophies"].Items)

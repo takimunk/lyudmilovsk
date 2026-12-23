@@ -386,7 +386,13 @@ void ULyudHeroRoom::ApplyLight()
 	{
 		if (Lights[I] && I < (int32)Model->Lamps.size())
 		{
-			Lights[I]->SetVisibility(Model->LampLit(Model->Lamps[(size_t)I]));
+			// a lamp with a night glow (the desk lamp) is never dark: off, it keeps a few lumens close round its shade
+			const LyudHome::FLamp& L = Model->Lamps[(size_t)I];
+			const bool bLit = Model->LampLit(L);
+			const bool bGlow = !bLit && L.NightLumens > 0.0;
+			Lights[I]->SetIntensity((float)(bLit ? L.Lumens : L.NightLumens));
+			Lights[I]->SetAttenuationRadius((float)(bLit ? L.Radius : FMath::Min(L.Radius, 120.0)));
+			Lights[I]->SetVisibility(bLit || bGlow);
 		}
 	}
 }

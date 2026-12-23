@@ -7,7 +7,7 @@
  "box": {"min": [-690.0, -10.0, -20.0], "max": [-300.0, 480.0, 280.0]},
  "wall": {"x": [-350.0, -300.0], "y": [0.0, 750.0], "z1": 360.0, "paint_z": 150.0, "mesh_prefix": "Hall_Wall_L", "door_y": [40.0, 160.0], "door_z": 220.0},
  "lamps": [
-  {"ue": [-622.0, 200.0, 108.0], "lumens": 260, "colour": "#FFB878", "radius": 260.0, "desk": true},
+  {"ue": [-622.0, 200.0, 108.0], "lumens": 260, "colour": "#FFB878", "radius": 260.0, "desk": true, "night": 14},
   {"ue": [-505.0, 230.0, 210.0], "lumens": 140, "colour": "#FFA060", "radius": 280.0}
  ],
  "slots": [

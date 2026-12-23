@@ -190,6 +190,8 @@ int main(int Argc, char** Argv)
 			(Lamp.bDesk ? Desk : Other) = &Lamp;
 		}
 		Check(Desks == 1 && Other, "one lamp is the desk lamp, another the ceiling's");
+		Check(Desk && Desk->NightLumens > 0.0 && Desk->NightLumens < 40.0 && Other && Other->NightLumens == 0.0,
+			"the desk lamp keeps a faint night glow, the ceiling's goes dark");
 		LyudHome::FModel D;
 		Check(D.Load(Buf.str(), Error), "loads for the desk lamp");
 		D.bLight = false;
