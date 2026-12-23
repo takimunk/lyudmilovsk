@@ -54,6 +54,14 @@ of it again + a new render state, a couple of kinds a frame). For the same camer
 instances at the same transforms, with the same cull distances, density and seeds; only the instances' order differs.
 `tools/forestfloorsim/run.sh` checks this headless (below). Kinds are hierarchical instances (HISM), each culled at
 its own distance with a fade.
+Under a roof (`lyud.ForestFloor.IndoorHold`, metres, off by default) the far bands (mid and far: the shadow-casting
+wood and stones, most of the traces) keep their own ring centre until the camera is that far from it (at most 10 m,
+the 12 m margin less 2 m for the commits' lag), so walking the club's corridor relays and sends them about half as
+often. Their kinds have the whole margin past their cull, so everything within a kind's cull of the camera is still
+shown, under the roof and out of the door; the near band keeps its 6 m step everywhere (its wavy hair-grass reaches
+6 m past the band). The roof is a trace up from the camera at 10 Hz with the sky's rule (not an outdoor mesh on
+lighting channel 1, or tagged `Roof`): two roofs running to hold, the first open sky to let go. Not held, the two
+centres are one and move together, exactly as before.
 
 ## Season and weather
 
@@ -79,7 +87,8 @@ Parameters (added to `/Game/Weather/MPC_LyudWeather`: a landscape material may r
 
 `lyud.ForestFloor 0` hides it all (and the ground's litter). `lyud.ForestFloor.Guard 0` drops the site guard, `-1` also ignores the terrain mask (the old placement on a ground built before its forest channel: any landscape among any trees); both lay out again, tests only. `lyud.ForestFloor.Density` (next layout),
 `lyud.ForestFloor.Shadows 0` (no piece casts a shadow; the graphics levels set it, off at Low, docs/graphics.md),
-`lyud.ForestFloor.Incremental 0` (the old full commit at every relayout, for an A/B), `lyud.ForestFloor.Debug 1` (also the
+`lyud.ForestFloor.Incremental 0` (the old full commit at every relayout, for an A/B), `lyud.ForestFloor.IndoorHold 10`
+(the far bands' ring held under a roof, above), `lyud.ForestFloor.Debug 1` (also the
 commits so far, instances touched per commit and per kind), `lyud.ForestFloor.Wet / Rime / Dry` force the weather (negative:
 the weather's).
 
@@ -119,6 +128,10 @@ shadow map; no WPO); moss and leaves culled at ~13-15 m, herbs at 26-42 m with a
   instances touched per 6 m step. 2026-12-22, a 1.2 km walk: full commit 226k instances touched a step (58 kinds
   cleared and sent again, 14 shadow kinds with 597 instances re-sent); incremental 16k a step (the rings' edges; the
   shadow kinds 33 instances), no render state made again, 0 mismatches, with in-order and swap removal both.
+  It also walks into a building and out (60 m of woods, 59 m inside at 1.5 m/s with a 5 s stand, 80 m out) and counts
+  what a camera would see missing (pieces of a fresh layout within their kind's cull, not shown). 2026-12-23: inside,
+  frames sending instances 81 -> 66 with `lyud.ForestFloor.IndoorHold 10` (shadow kinds' frames 26 -> 15; the far
+  bands relaid 9 -> 5 times), none while standing; 0 pieces missing outdoors, 0 mismatches.
 
 ## Known gaps
 

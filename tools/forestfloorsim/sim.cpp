@@ -68,6 +68,8 @@ public:
 
 	float CellSize = 800.f, Margin = 1200.f, Relayout = 600.f;
 	FVector Centre = FVector(1e12);
+	/** The far bands' centre (lyud.ForestFloor.IndoorHold), as in ForestFloor.h. */
+	FVector FarCentre = FVector(1e12);
 	FVector2D GridOrigin = { 37.0, -12.0 };
 	TArray<FKind*> Kinds;
 	TArray<UHierarchicalInstancedStaticMeshComponent*> Comps;
@@ -177,13 +179,14 @@ public:
 			const ULyudWinterSubsystem* W = ULyudWinterSubsystem::Get(this);
 			const bool bSnow = W && W->IsReady() && W->GetNow().LevelCm > 0.5f;
 			const double Reach2 = (double)FMath::Square(K.Cull + Margin);
+			const FVector KC = K.Band > 0 ? FarCentre : Centre;
 			for (TPair<FIntPoint, FCell>& P : Cells)
 			{
 				if (!(P.Value.Bands & (1 << K.Band)) || !P.Value.ByKind.IsValidIndex(Index)) continue;
 				for (const FCellItem& It : P.Value.ByKind[Index])
 				{
 					const FVector At(It.Xf.GetLocation());
-					if (FVector::DistSquared2D(At, Centre) > Reach2) continue;
+					if (FVector::DistSquared2D(At, KC) > Reach2) continue;
 					if (bSnow && W->GetSnowDepthAt(At) > It.Top * (K.Type == EKindType::Debris ? 0.7f : 0.9f)) continue;
 					Out.push_back({ It.Xf.Loc.X, It.Xf.Loc.Y, It.Xf.Loc.Z, It.Xf.Yaw, It.Custom0, It.Custom1 });
 				}
@@ -198,6 +201,43 @@ public:
 		for (const auto& In : Comps[Kinds[Index]->Comp]->Inst) Out.push_back({ In.Xf.Loc.X, In.Xf.Loc.Y, In.Xf.Loc.Z, In.Xf.Yaw, In.Custom[0], In.Custom[1] });
 		std::sort(Out.begin(), Out.end());
 		return Out;
+	}
+	/**
+	 * What the camera would see of the floor that is not shown: every piece of a fresh layout round Camera (the same
+	 * hashed cells) within its kind's cull of the camera (the components' own distance cull), not among the kind's
+	 * instances. The falling leaves (no margin, as before) are left out. Returns the count; OutShadow the shadow kinds'.
+	 */
+	int64 MissingInView(const FVector& Camera, int64& OutShadow)
+	{
+		int64 Missing = 0;
+		OutShadow = 0;
+		std::vector<std::set<std::pair<float, float>>> Have(Kinds.Num());
+		for (int32 KI = 0; KI < Kinds.Num(); KI++)
+			for (const auto& In : Comps[Kinds[KI]->Comp]->Inst) Have[KI].insert({ In.Xf.Loc.X, In.Xf.Loc.Y });
+		float MaxCull = 0.f;
+		for (auto* K : Kinds) if (K->Type != EKindType::Falling) MaxCull = FMath::Max(MaxCull, K->Cull);
+		const int32 N = (int32)std::ceil(MaxCull / CellSize) + 1;
+		const FIntPoint C0((int32)std::floor((Camera.X - GridOrigin.X) / CellSize), (int32)std::floor((Camera.Y - GridOrigin.Y) / CellSize));
+		for (int32 Y = -N; Y <= N; Y++)
+			for (int32 X = -N; X <= N; X++)
+			{
+				const FIntPoint C(C0.X + X, C0.Y + Y);
+				FCell Fresh;
+				for (int32 B = 0; B < 3; B++) LayCell(C, Fresh, B);
+				for (int32 KI = 0; KI < Kinds.Num(); KI++)
+				{
+					const FKind& K = *Kinds[KI];
+					if (K.Type == EKindType::Falling) continue;
+					for (const FCellItem& It : Fresh.ByKind[KI])
+					{
+						if (FVector::DistSquared2D(FVector(It.Xf.GetLocation()), Camera) > (double)K.Cull * K.Cull) continue;
+						if (Have[KI].count({ It.Xf.Loc.X, It.Xf.Loc.Y })) continue;
+						Missing++;
+						if (K.bShadow) OutShadow++;
+					}
+				}
+			}
+		return Missing;
 	}
 	/** The books agree with the component: every shown piece's slot shows it, every slot's owner points back. */
 	bool BooksOk(int32 Index)
@@ -313,7 +353,7 @@ static FRun Walk(bool bIncremental, bool bSwap, bool bSnowPhase, bool bRelay, in
 		const FVector Camera(X, Y, 0.0);
 		if (!bStarted)
 		{
-			F.Centre = Camera;
+			F.Centre = F.FarCentre = Camera;
 			LayAll();
 			for (int32 I = 0; I < F.Kinds.Num(); I++) { F.CommitKind(I); Check(I); }
 			bStarted = true;
@@ -344,7 +384,7 @@ static FRun Walk(bool bIncremental, bool bSwap, bool bSnowPhase, bool bRelay, in
 		if (FVector::DistSquared2D(Camera, F.Centre) > FMath::Square((double)F.Relayout))
 		{
 			bRelayout = true;
-			F.Centre = Camera;
+			F.Centre = F.FarCentre = Camera;
 			for (int32 I = 0; I < F.Kinds.Num(); I++)
 			{
 				const AForestFloor::FKind& K = *F.Kinds[I];
@@ -396,6 +436,172 @@ static FRun Walk(bool bIncremental, bool bSwap, bool bSnowPhase, bool bRelay, in
 	return R;
 }
 
+/**
+ * lyud.ForestFloor.IndoorHold: a walk out of the woods into a building (the club: a corridor, a turn, the hall), a stand
+ * inside, and out again, at walking pace (5 cm a frame: 1.5 m/s at 30 fps). AForestFloor::Tick's two centres: the near band
+ * every Relayout, the far bands every HoldM under a roof (the roof trace at 10 Hz: two roofs to go in, the first sky out).
+ * Checks every commit against the full layout round its kind's centre, and counts what a camera would see missing (pieces
+ * within their kind's cull of the camera, laid fresh round it, not shown) indoors and, what matters, outdoors.
+ */
+struct FIndoorRun
+{
+	int64 Errors = 0, Checks = 0;
+	int64 InFrames = 0, InChangeFrames = 0, InShadowFrames = 0, InTouched = 0, InNearSteps = 0, InFarSteps = 0;
+	int64 StillFrames = 0, StillChangeFrames = 0;
+	int64 OutFrames = 0, OutChangeFrames = 0, OutShadowFrames = 0;
+	int64 OutMissing = 0, OutMissingShadow = 0, OutChecked = 0, InMissing = 0, InChecked = 0;
+	double InMetres = 0.0, OutMetres = 0.0;
+};
+
+static FIndoorRun WalkIndoor(bool bIncremental, float HoldM, bool bSwap)
+{
+	CVarFloorIncremental.Value = bIncremental ? 1 : 0;
+	UHierarchicalInstancedStaticMeshComponent::bSwapRemove = bSwap;
+	ULyudWinterSubsystem Winter;
+	ULyudWinterSubsystem::GWinter = &Winter;
+	AForestFloor F;
+	F.MakeKinds();
+	float MaxReach = 0.f;
+	for (auto* K : F.Kinds) MaxReach = FMath::Max(MaxReach, K->Cull);
+	TArray<int32> DirtyKinds;
+	auto AddDirty = [&](int32 I) { bool bIn = false; for (int32 D : DirtyKinds) bIn |= D == I; if (!bIn) DirtyKinds.Add(I); };
+	FIndoorRun R;
+	auto Check = [&](int32 Index)
+	{
+		R.Checks++;
+		if (F.Shown(Index) != F.Expected(Index) || !F.BooksOk(Index))
+		{
+			if (R.Errors++ < 5) std::printf("  MISMATCH kind %d (shown %zu, expected %zu)\n", Index, F.Shown(Index).size(), F.Expected(Index).size());
+		}
+	};
+	auto LayAll = [&]()
+	{
+		for (int32 B = 0; B < 3; B++)
+		{
+			const FVector BC = B > 0 ? F.FarCentre : F.Centre;
+			const float Rr = BandReach[B] + F.Margin;
+			const int32 N = (int32)std::ceil(Rr / F.CellSize);
+			const FIntPoint C0((int32)std::floor((BC.X - F.GridOrigin.X) / F.CellSize), (int32)std::floor((BC.Y - F.GridOrigin.Y) / F.CellSize));
+			for (int32 Y = -N; Y <= N; Y++)
+				for (int32 X = -N; X <= N; X++)
+				{
+					const FIntPoint C(C0.X + X, C0.Y + Y);
+					const FVector Mid(F.GridOrigin.X + (C.X + 0.5) * F.CellSize, F.GridOrigin.Y + (C.Y + 0.5) * F.CellSize, 0.0);
+					if (FVector::DistSquared2D(Mid, BC) > FMath::Square((double)Rr + F.CellSize)) continue;
+					AForestFloor::FCell& Cell = F.Cells.FindOrAdd(C);
+					if (!(Cell.Bands & (1 << B))) F.LayCell(C, Cell, B);
+				}
+		}
+	};
+	// the path: legs of (metres, heading in degrees, indoors), at 5 cm a frame; a stand of 150 frames inside
+	struct FLeg { double Metres, HeadingDeg; bool bIndoor; };
+	const FLeg Legs[] = { { 60, 0, false }, { 4, 0, true }, { 22, -90, true }, { 6, 180, true }, { 10, 90, true }, { 0, 0, true },
+		{ 12, 90, true }, { 5, 0, true }, { 80, 30, false } };
+	std::vector<std::pair<FVector, bool>> Path;
+	double X = 0, Y = 0;
+	for (const FLeg& L : Legs)
+	{
+		const int32 N = L.Metres > 0 ? (int32)(L.Metres / 0.05) : 150;
+		const double Step = L.Metres > 0 ? 5.0 : 0.0;
+		for (int32 I = 0; I < N; I++)
+		{
+			X += Step * std::cos(L.HeadingDeg * 3.14159265358979 / 180.0);
+			Y += Step * std::sin(L.HeadingDeg * 3.14159265358979 / 180.0);
+			Path.push_back({ FVector(X, Y, 0.0), L.bIndoor });
+		}
+	}
+	int32 RoofVotes = 0;
+	bool bUnderRoof = false;
+	int32 SinceOut = 1 << 30;
+	FVector Last = Path[0].first;
+	for (size_t Fr = 0; Fr < Path.size(); Fr++)
+	{
+		const FVector Camera = Path[Fr].first;
+		const bool bIndoor = Path[Fr].second;
+		const double Moved = std::sqrt(FVector::DistSquared2D(Camera, Last));
+		Last = Camera;
+		if (Fr == 0)
+		{
+			F.Centre = F.FarCentre = Camera;
+			LayAll();
+			for (int32 I = 0; I < F.Kinds.Num(); I++) { F.CommitKind(I); Check(I); }
+			continue;
+		}
+		// AForestFloor::UpdateRoof: a sample every 3 frames
+		if (HoldM > 0.f && Fr % 3 == 0)
+		{
+			RoofVotes = bIndoor ? std::min(RoofVotes + 1, 2) : 0;
+			bUnderRoof = RoofVotes >= 2;
+		}
+		if (HoldM <= 0.f) bUnderRoof = false;
+		const double HoldCm = std::min((double)HoldM * 100.0, (double)F.Margin - 200.0);
+		const double FarRelayout = bUnderRoof ? std::max((double)F.Relayout, HoldCm) : (double)F.Relayout;
+		const bool bNearStep = FVector::DistSquared2D(Camera, F.Centre) > FMath::Square((double)F.Relayout);
+		const bool bFarStep = FVector::DistSquared2D(Camera, F.FarCentre) > FarRelayout * FarRelayout;
+		if (bNearStep || bFarStep)
+		{
+			if (bNearStep) F.Centre = Camera;
+			if (bFarStep) F.FarCentre = Camera;
+			if (bIndoor) { R.InNearSteps += bNearStep; R.InFarSteps += bFarStep; }
+			for (int32 I = 0; I < F.Kinds.Num(); I++)
+			{
+				const AForestFloor::FKind& K = *F.Kinds[I];
+				const FVector KC = K.Band > 0 ? F.FarCentre : F.Centre;
+				const float Step = K.Type == EKindType::Falling ? F.Relayout
+					: std::min(std::max(0.2f * K.Cull, F.Relayout), FMath::Max(F.Relayout, F.Margin - F.Relayout));
+				if ((K.Band > 0 ? bFarStep : bNearStep) && FVector::DistSquared2D(KC, K.CommittedAt) > FMath::Square((double)Step)) AddDirty(I);
+			}
+			const double Drop2 = FMath::Square((double)MaxReach + F.Margin + 2.f * F.CellSize);
+			std::vector<FIntPoint> Gone;
+			for (TPair<FIntPoint, AForestFloor::FCell>& P : F.Cells)
+			{
+				const FVector Mid(F.GridOrigin.X + (P.Key.X + 0.5) * F.CellSize, F.GridOrigin.Y + (P.Key.Y + 0.5) * F.CellSize, 0.0);
+				if (FVector::DistSquared2D(Mid, Camera) <= Drop2 || FVector::DistSquared2D(Mid, F.FarCentre) <= Drop2) continue;
+				for (int32 K = 0; K < P.Value.ByKind.Num(); K++) if (F.ReleaseCellKind(P.Value, K)) AddDirty(K);
+				Gone.push_back(P.Key);
+			}
+			for (const FIntPoint& G : Gone) F.Cells.Remove(G);
+		}
+		LayAll();
+		const int32 MaxKinds = bIncremental ? 8 : 2;
+		int32 FrameTouched = 0;
+		bool bShadowFrame = false;
+		for (int32 N = 0; N < MaxKinds && !DirtyKinds.IsEmpty() && (N < 2 || FrameTouched < 3000); N++)
+		{
+			const int32 I = DirtyKinds[0];
+			const int32 T = F.CommitKind(I);
+			FrameTouched += T;
+			bShadowFrame |= T > 0 && F.Kinds[I]->bShadow;
+			DirtyKinds.V.erase(DirtyKinds.V.begin());
+			Check(I);
+		}
+		const bool bChange = FrameTouched > 0;
+		if (bIndoor)
+		{
+			R.InFrames++; R.InMetres += Moved / 100.0; R.InChangeFrames += bChange; R.InShadowFrames += bShadowFrame; R.InTouched += FrameTouched;
+			if (Moved == 0.0) { R.StillFrames++; R.StillChangeFrames += bChange; }
+			SinceOut = 0;
+			if (Fr % 20 == 0) { int64 Sh = 0; R.InMissing += F.MissingInView(Camera, Sh); R.InChecked++; }
+		}
+		else
+		{
+			R.OutFrames++; R.OutMetres += Moved / 100.0; R.OutChangeFrames += bChange; R.OutShadowFrames += bShadowFrame;
+			SinceOut++;
+			// every frame for the first 3 s out of the door, then every 20th
+			if (SinceOut < 90 || Fr % 20 == 0)
+			{
+				int64 Sh = 0;
+				R.OutMissing += F.MissingInView(Camera, Sh);
+				R.OutMissingShadow += Sh;
+				R.OutChecked++;
+			}
+		}
+	}
+	for (auto* K : F.Kinds) delete K;
+	for (auto* C : F.Comps) delete C;
+	return R;
+}
+
 int main(int Argc, char** Argv)
 {
 	const int32 Metres = Argc > 1 ? std::atoi(Argv[1]) : 1200;
@@ -418,6 +624,23 @@ int main(int Argc, char** Argv)
 			(long long)R.Dirty, (long long)R.Clears, (long long)R.Checks, (long long)R.Errors);
 		Bad += R.Errors > 0;
 	}
-	std::printf(Bad ? "FAIL\n" : "OK: the incremental commit shows exactly the full layout's instances after every commit\n");
+	std::printf("indoor walk (lyud.ForestFloor.IndoorHold): 60 m of woods, 59 m inside (a corridor, a turn, the hall, a 5 s stand), 80 m out\n");
+	struct { const char* Name; bool bInc; float Hold; bool bSwap; } In[] = {
+		{ "full, no hold", false, 0.f, false }, { "incremental, no hold", true, 0.f, false },
+		{ "incremental, hold 10 m", true, 10.f, false }, { "incremental, hold 10 m, swap remove", true, 10.f, true },
+		{ "full, hold 10 m", false, 10.f, false }, { "incremental, hold 30 m (clamped to 10)", true, 30.f, false },
+	};
+	for (const auto& C : In)
+	{
+		const FIndoorRun R = WalkIndoor(C.bInc, C.Hold, C.bSwap);
+		std::printf("%-40s inside: %.1f m, relayouts near %lld far %lld, frames sending %lld (%.2f a metre; shadow kinds %lld), %lld instances; "
+			"standing %lld frames, %lld sending | out: frames sending %.2f a metre | seen missing: out %lld (shadow %lld) in %lld checks, inside %lld in %lld | %lld checks, %lld mismatches\n",
+			C.Name, R.InMetres, (long long)R.InNearSteps, (long long)R.InFarSteps, (long long)R.InChangeFrames, R.InChangeFrames / std::max(R.InMetres, 1.0),
+			(long long)R.InShadowFrames, (long long)R.InTouched, (long long)R.StillFrames, (long long)R.StillChangeFrames,
+			R.OutChangeFrames / std::max(R.OutMetres, 1.0), (long long)R.OutMissing, (long long)R.OutMissingShadow, (long long)R.OutChecked,
+			(long long)R.InMissing, (long long)R.InChecked, (long long)R.Checks, (long long)R.Errors);
+		Bad += R.Errors > 0 || R.OutMissing > 0;
+	}
+	std::printf(Bad ? "FAIL\n" : "OK: the incremental commit shows exactly the full layout's instances after every commit, and nothing within a cull is missing outdoors\n");
 	return Bad ? 1 : 0;
 }
