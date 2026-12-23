@@ -155,7 +155,8 @@ gets Crouch, Pounce, Hiss (never played: PlayBow, Play, Bark stand in).
 
 Rebuild and import every breed for them (`--gen` on the Mac; `import_animals.sh` also refreshes `animal_bodies.json`'s
 speeds, which changed by up to 5%). Weak still: the transitions blend body poses linearly (a hind paw shuffles up to ~0.5 m
-forward sitting, as the Sit pose wants it); no blink (no eyelid bones); the procedural cloud body hides the neck's
+forward sitting, as the Sit pose wants it); no blink (no eyelid bones: since 2026-12-23 there are, "Lids and
+transitions"); the procedural cloud body hides the neck's
 motion, so the gen bodies want a look in the game.
 
 ### Round 2 (the same day, from the gen bodies' sheets)
@@ -293,6 +294,66 @@ Before/after pages: `renders/animals-1222/<Breed>_r2_before_after.jpg` (round 1 
 
 Rebuild: `Blender -b --python blender/animals/build_animal.py -- <Breed> --gen --previews --sheet` for Mutt, Shepherd,
 Laika, then `unreal/scripts/import_animals.sh Laika Shepherd Mutt`.
+
+## Lids and transitions 2026-12-23
+
+Pictures: `renders/animals-1223/` (`<Breed>_transitions_before_after.jpg`, `Cat_lids.jpg`).
+
+**Eyelids.** `anatomy.bones` ends with four bones: `lid_l`, `lid_r` on the head and `lid2_l`, `lid2_r` on them, all with
+their heads at the eyeball's middle (`anatomy.lid_eyes`: the template's eye, or a generated head's `eyes_at`; a hand
+read `"eyes": [[x, y, z, r, nx, ny, nz], ...]` in `gen/<Breed>/head.json` wins over the texture's guess,
+`anatomy.gen_eyes_from_head`). Each turns half the closing about the eye's own level side axis (`anatomy.lid_axis`: an
+eye looking 14-22 deg outward closes along its own opening), so lid2 carries the whole turn.
+- `build_animal.measure_lids` (on LOD0, before the weights) fans rays out from the eyeball's middle about that axis at
+  21 latitudes across the eye: the first skin outside the eyeball's own radius above and below is the rim. The closing
+  turn `lid_close` is the opening in the middle of the eye + 6 deg (at most 130); `lid_push` (at most 1.5) is how much
+  the lid bones grow by shut so the lid's edge clears an eyeball set proud of the skin.
+- `lid_weights` gives every vertex the share rho of the turn it takes: 1 from the upper rim up over the lid's edge
+  (0.3 of the turn), then less and less up the brow (that skin stretches down after the lid), fading past 1.7-2.5 eye
+  radii; across the eye each latitude only as far as its own opening needs (the gap between its rims + 10 deg: it
+  closes in a lens, the corners hardly moving), to nothing 25 deg past the corners (a whole turn there tore the
+  skin). rho <= 0.5 is lid's weight x 2, above it lid2 takes the rest: no vertex blends between turns more than half
+  the closing apart (one bone's 87 deg blend cut the chord and pulled the half-weighted brow into the eyeball). Taken from the head's weight only; the fur shells copy their vertex's weights.
+- Rig json `"lids": {"close_deg", "push", "out_deg": [l, r]}` -> `import_animals.py` -> animal_bodies.json `"lids"`.
+  None when no lid was found: the cloud's procedural dogs (their eyeball sits proud of the face like a marble, no
+  skin round it to bring down) and painted eyes (Maru: the eye is the skin itself). The Cat's procedural body (LOD0):
+  opening 81 deg, close 87, push 1.27.
+- The clips key them (`gaits.py` pose `"lid"`, 0 open .. 1 shut; `Rig.solve` turns both bones, `make_actions` scales
+  them uniformly by `lid_scale`): Sleep 1, Rest / Perch 0.15, ChinRest 0.4 (lifting with the sigh), Nestle 0.45, the
+  cat's and the dog's Petted 0.5 breathing with the stroke; LieDown / GetUp blend into and out of Rest's.
+- The engine (`UAnimalAnimInstance`, `FAnimalAnimProxy::Evaluate`): in the local pose, before the head's look, each
+  eye's two lid bones get only what the clip lacks of `Over.Lid` (the clip's own closing read off lid's turn from its
+  reference, `AngularDistance`), turned about the eye's side axis in the head's frame and scaled by the push. Nothing
+  without the bones (a body imported before them) or without `"lids"`. No allocation, a few multiplies per eye.
+- `AAnimalActor::TickLids` sets `Over.Lid` every tick: the rest closing by what it does (asleep or on the lap 1,
+  petted 0.55, lying in the sun 0.6 / sitting in it 0.45: `SetBasking`, its life's goal Bask from
+  `AAnimalLifeRenderer::Drive`; lying 0.12; afraid wide open), eased (closing slowly, opening quicker), and blinks
+  over it: every 2-6 s a quick one (0.15-0.22 s, one in six doubled), drowsy a slow one (0.45-0.75 s) more often than
+  not, a cat at ease looking at someone the slow blink of trust (0.9-1.3 s, a third of its blinks). Down in a third of
+  the blink, held, up slower.
+
+**Transitions** (`gaits.py statics`). They blended the body linearly between Idle's and Sit's / Rest's first frames.
+Now `body_arc` puts the hips (the pelvis joint) and the withers (neck_01) each on a curve of its own between the two
+poses' heights, solving the body's height and pitch for them (two Newton steps on `Rig.solve`), keeps the head's line
+through the change of pitch (0.7 of it counter-turned in the neck and head) and adds a lead or lag of the head;
+`ease_back` ends a curve with a slight overshoot (3.7% x c) and settles, still at both ends.
+- SitDown (1.1 s): the haunches go down and back first (the body 3.5% of the withers back), the hind paws shuffling
+  under, while the withers stay; then the chest settles onto straightened forelegs, the fore paws stepping back, the
+  hips a touch past and back; the head dips forward as the hips go back.
+- StandUp (0.85 s): the weight forward and the front pushes up (the fore paws step out first), then the hind legs
+  extend and the hips rise past and settle; the head forward and down with the push.
+- LieDown: a dog (1.7 s) goes down front first, the fore paws walking out, the chest onto the elbows (a bow), then the
+  hips and the hind legs; a cat (1.3 s) sinks as a loaf, the hips a beat first. It no longer goes through the sit.
+  The fore legs' IK pole is tipped toward the ground under a chest pitched onto them (`ik_morph(elbow_down=)`: the
+  chest's own back pointed up and folded the elbows the wrong way, 70-90 deg).
+- GetUp: a dog's forelegs push the chest up first, the hind legs follow; a cat rises from its loaf more evenly.
+- clip_check: the planted paws' slide 0.0 cm/s mean, 98th percentile 0.0 (Maru's SitDown 0.3; the Mutt's were 2-4
+  before), no joint past its allowance, nothing in the ground, for Cat, Laika, Mutt, Shepherd, Maru; `--check`: 0 clips
+  over the limits.
+
+Weak still: the lid weights were tuned on the Cat's procedural body only (the Mac builds the generated ones: look at
+`previews/lids_half.png`, `lids_shut.png` per breed); the shut lid is a soft bulge over the eyeball, not a crease; no
+lower lid; the procedural dogs have none.
 
 ## LOD and cost
 

@@ -162,6 +162,9 @@ _derive("Laika", "Maru", scale=0.92, body=0.98, legs=1.04, head=0.96, muzzle=1.0
 for _b in ("Laika", "Mutt", "Shepherd"):
     # the same taper toward the bare face for every generated dog (their shells stood round the face as plates too)
     BREEDS[_b].setdefault("face_fade", 0.06)
+    BREEDS[_b].setdefault("eye_subdiv", True)  # the skin round the eyes cut finer for the lids (2026-12-23)
+    BREEDS[_b].setdefault("lid_extra_deg", 16.0)   # and the lid turned past the measured opening (its edge fell short)
+    BREEDS[_b].setdefault("lid_push_min", 1.1)
 # her generated head's own painted eyes (iris, pupil, the dark lid rims) are better than any ball set into them
 # (2026-10-28: "no lids, scary"): build_animal keeps the paint, the face denser, the fur on it short and bare
 # further round the eyes (the shells hid half of each), the strands finer
@@ -206,7 +209,75 @@ def bones(b):
                 ("shin_" + s, m(J["shin"]), m(J["foot"]), "thigh_" + s),
                 ("foot_" + s, m(J["foot"]), m(J["toe"]), "shin_" + s),
                 ("toe_" + s, m(J["toe"]), m(J["toe_end"]), "foot_" + s)]
+    # the upper eyelids (2026-12-23): two bones per eye on the head, both at the eyeball's middle, pointing out along
+    # its look, lid2 the child of lid. Each turns about the eye's level side axis (lid_axis: + = down, like the jaw) by half of
+    # lid x b["lid_close"], so lid2 has the whole turn: the lid's edge is on lid2, the skin above it on lid, and no
+    # vertex blends between two turns more than half the closing apart (a linear blend of rotations cuts the chord: one
+    # bone's 85 deg pulled the half-weighted brow into the eyeball). The clips key them (gaits.py pose "lid": Sleep
+    # shut, Rest heavy) and the engine blinks them (UAnimalAnimInstance). Last in the list, so the older bones keep
+    # their order; a body imported before them simply has none (the engine checks)
+    for s, c, r, look in lid_eyes(b):
+        out.append(("lid_" + s, c, c + look * r * 1.5, "head"))
+    for s, c, r, look in lid_eyes(b):
+        out.append(("lid2_" + s, c, c + look * r * 1.2, "lid_" + s))
     return out
+
+
+# the turn (rad) that brings an upper lid down onto the lower one, before build_animal measures it on the body (the
+# opening seen from the eyeball's middle; measure_lids): a cat's round, wide-open eye needs more than a dog's
+LID_CLOSE = {"cat": math.radians(78.0), "dog": math.radians(64.0)}
+
+
+def lid_eyes(b):
+    """[(side, the eyeball's middle, its radius, the look (unit))] per eye, where build_animal sets the eyeballs: the
+    template's eye place (b["eye"], b["eye_out"]), or a generated head's own eyes (b["eyes_at"]: (middle of the painted
+    eye on the skin, radius, outward normal) per eye, left first; gen_fit.find_eyes). The lid bones turn about these
+    middles; build_animal.lid_weights weights the skin above each eye to them.
+
+    Hook for the generated bodies: put eyes_at (or a hand-read "eyes" in gen/<Breed>/head.json, see gen_eyes_from_head)
+    on the breed before the skeleton is made and the lids follow the body's real eyes."""
+    out = []
+    if b.get("eyes_at"):
+        for (s, k), (c0, r, nk) in zip(SIDES, b["eyes_at"]):
+            nk = v3(nk)
+            look = nk * 0.6 + v3((1.0, 0.0, 0.0)) * 0.4
+            look = look / np.linalg.norm(look)
+            out.append((s, v3(c0) - nk * r * 0.62, float(r), look))
+        return out
+    e = v3(b["eye"])
+    a = math.radians(b["eye_out"])
+    for s, k in SIDES:
+        look = v3((math.cos(a), k * math.sin(a), 0.05))
+        c = v3((e[0], e[1] * k, e[2])) - look * b["eye_r"] * 0.18
+        out.append((s, c, float(b["eye_r"]), look / np.linalg.norm(look)))
+    return out
+
+
+def lid_axis(look):
+    """The axis a lid turns about: level, square to the eye's own look (an eye set 14-22 deg outward closes along its
+    own opening, not the skull's), pointing to the animal's left for both eyes, so + turns the lid down like ry."""
+    a = np.cross(v3((0.0, 0.0, 1.0)), v3((look[0], look[1], 0.0)))
+    return a / np.linalg.norm(a)
+
+
+def lid_out_deg(look):
+    """The eye's look turned outward off straight ahead, degrees (the engine's lid axis: animal_bodies.json lids)."""
+    return abs(math.degrees(math.atan2(look[1], look[0])))
+
+
+def gen_eyes_from_head(b, head_json):
+    """eyes_at from a generated body's gen/<Breed>/head.json, when it has "eyes": [[x, y, z, r, nx, ny, nz], ...] (left
+    first, metres, the oriented body's frame: read by hand like its "eye" and "mouth"). None when it has no such list
+    (the build then finds the eyes in the texture, or keeps the template's place)."""
+    import json
+    try:
+        h = json.load(open(head_json))
+    except (OSError, ValueError):
+        return None
+    ev = h.get("eyes")
+    if not ev or len(ev) != 2:
+        return None
+    return [(v3(q[:3]), float(q[3]), sdf.norm(v3(q[4:7]))) for q in ev]
 
 
 # ====================================================================== primitives
