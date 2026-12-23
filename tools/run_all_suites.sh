@@ -316,6 +316,9 @@ suite check_data              - python3 tools/check_data.py
 suite check_localization      - python3 tools/check_localization.py
 suite check_console_names     - python3 tools/check_console_names.py
 suite check_engine_data       - python3 tools/check_engine_data.py
+suite check_unconnected_sounds - python3 tools/check_unconnected_sounds.py
+suite check_dead_fades        - python3 tools/check_dead_fades.py
+suite silent_sounds.strict    - python3 tools/city/silent_sounds_audit.py --strict
 
 # --- the table ----------------------------------------------------------------------------------------------------------
 echo

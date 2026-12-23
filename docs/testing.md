@@ -62,6 +62,13 @@ Setup: `clang++`, `python3` (PIL for `underwater.bed`), and the two LFS worlds t
    (the cook sat on the air at the range), the station halls' seats have a seat's height and the stands none, an
    interior act taken for a radio only by a `*_radio` wildcard is a machine (the radio club's note), the life jacket's
    own Vest slot and every slot's name key.
+6. **`tools/check_unconnected_sounds.py`**: every sound id or `/Game/Audio` path the C++ names (any literal in a sound
+   call's argument, a file's own wrappers, the names it reads, model headers, path templates) and the town's data
+   (`Content/City/interiors.json`, sound points) plays: an imported pool, a C++ table stand-in, a lazy pool; and of the
+   right kind (no loop through `PlayEffect`, no one-shot through `AttachLoop`). `tools/check_dead_fades.py`: a Slate
+   `OnPaint` that ignores its `FWidgetStyle` under a fade (`SetRenderOpacity` on it, an `SLyudFade` around it), an audio
+   fade of 0 s, a material parameter no builder names. Both have an allow-list (`tools/check_*_allow.json`, a reason per
+   line; a stale line fails). `tools/city/silent_sounds_audit.py --strict` (the full report) also runs.
 
 ## Tonight's features together (tools/togethersim)
 
