@@ -1,0 +1,2252 @@
+{
+  "run": "run_b",
+  "about": "PRs #298, #302, #311, #327: their 'On the Mac, in order' lists and their audits' 'Must be seen in the engine' sections (unconnected_i/j/k, reward_after_work, quest_walk*, first_days_*), as one engine run (docs/interact_run.md). Ordered by game day (Tue, the new game's day, then Wed, Thu, the ship last) and within a day by place. Gaps the format cannot check yet: docs/interact_run_b_notes.md. unreal/scripts/test_interact_run.sh run_b",
+  "defaults": {
+    "timeout": 12,
+    "settle": 2.5,
+    "wait": 0.5
+  },
+  "setup": [
+    "lyud.Language en",
+    "lyud.Weather.Preset clear"
+  ],
+  "items": [
+    {
+      "id": "diary_places",
+      "pr": 298,
+      "title": "The diary hears places: the lighthouse, the brook and the cable car's upper station each write their day line (UpdatePosition sends reach to the diary too)",
+      "weekday": "tue",
+      "time": "16:10",
+      "tp": "mayak_lighthouse",
+      "settle": 3,
+      "act": [
+        {
+          "wait": 2
+        },
+        {
+          "cmd": "Dev.Tp brook_bridge"
+        },
+        {
+          "wait": 3
+        },
+        {
+          "cmd": "Dev.Tp cable_upper"
+        },
+        {
+          "wait": 3
+        }
+      ],
+      "checks": [
+        {
+          "kind": "state",
+          "cmd": "lyud.DayLog.Report",
+          "match": "DAYLOG\\s+(Was at the lighthouse|The lighthouse smells|Sat with the lighthouse keeper|Walked out to the lighthouse)"
+        },
+        {
+          "kind": "state",
+          "cmd": "lyud.DayLog.Report",
+          "match": "DAYLOG\\s+(Sat by the brook|By the brook I saw|Crossed the brook)"
+        },
+        {
+          "kind": "state",
+          "cmd": "lyud.DayLog.Report",
+          "match": "DAYLOG\\s+(Rode the cable car|The cable-car station was busy|Waited for a cabin)"
+        }
+      ],
+      "wait": 9,
+      "timeout": 12
+    },
+    {
+      "id": "no_feed_line_en",
+      "pr": 327,
+      "title": "F with no feed (en): 'Nothing to offer: bird feed is sold at the club owner's window, in the vending machines and at the grocery', on one prompt line, not cut off",
+      "time": "16:15",
+      "take": [
+        "bird_feed"
+      ],
+      "setup": [
+        "lyud.Language en"
+      ],
+      "tp": "club_door",
+      "act": [
+        "F",
+        {
+          "wait": 0.6
+        }
+      ],
+      "checks": [],
+      "wait": 0.6,
+      "timeout": 3,
+      "shot": 0.5,
+      "after": [
+        "Escape",
+        {
+          "cmd": "lyud.Language en"
+        }
+      ]
+    },
+    {
+      "id": "no_feed_line_ru",
+      "pr": 327,
+      "title": "F with no feed (ru): 'Nothing to offer: bird feed is sold at the club owner's window, in the vending machines and at the grocery', on one prompt line, not cut off",
+      "time": "16:15",
+      "take": [
+        "bird_feed"
+      ],
+      "setup": [
+        "lyud.Language ru"
+      ],
+      "tp": "club_door",
+      "act": [
+        "F",
+        {
+          "wait": 0.6
+        }
+      ],
+      "checks": [],
+      "wait": 0.6,
+      "timeout": 3,
+      "shot": 0.5,
+      "after": [
+        "Escape",
+        {
+          "cmd": "lyud.Language en"
+        }
+      ]
+    },
+    {
+      "id": "no_feed_line_ja",
+      "pr": 327,
+      "title": "F with no feed (ja): 'Nothing to offer: bird feed is sold at the club owner's window, in the vending machines and at the grocery', on one prompt line, not cut off",
+      "time": "16:15",
+      "take": [
+        "bird_feed"
+      ],
+      "setup": [
+        "lyud.Language ja"
+      ],
+      "tp": "club_door",
+      "act": [
+        "F",
+        {
+          "wait": 0.6
+        }
+      ],
+      "checks": [],
+      "wait": 0.6,
+      "timeout": 3,
+      "shot": 0.5,
+      "after": [
+        "Escape",
+        {
+          "cmd": "lyud.Language en"
+        }
+      ]
+    },
+    {
+      "id": "library_guide_desk",
+      "pr": 327,
+      "title": "Library lending counter on the first Tuesday: the librarian's counter opens and sells the bird guide for 60 (waxwing's prepare hint names this desk)",
+      "time": "16:20",
+      "money": 100,
+      "quest": {
+        "id": "waxwing",
+        "stage": "prepare"
+      },
+      "tp": "city.q.library_diary.2",
+      "aim": {
+        "thing": "P-LIBRARY/lending_counter"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 1.0
+        }
+      ],
+      "checks": [
+        {
+          "kind": "prompt",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "thing",
+          "id": "P-LIBRARY/lending_counter"
+        }
+      ],
+      "timeout": 5,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "library_rules_board",
+      "pr": 327,
+      "title": "The library keeps its own rules: the catalogue board reads 'Library rules... Books are lent for 14 days'",
+      "time": "16:25",
+      "tp": "city.p_library",
+      "aim": {
+        "thing": "P-LIBRARY/catalogue_2"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 1.0
+        }
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        }
+      ],
+      "timeout": 5,
+      "shot": 1.2,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "clinic_wall_clock",
+      "pr": 298,
+      "title": "Clinic wall clock: one dry click at E (clock_wind, alias sail_block_click), no stopwatch ticking on after",
+      "time": "16:35",
+      "tp": "city.q.clinic_mitten.2",
+      "aim": {
+        "thing": "P-CLINIC/kit_clock_1"
+      },
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "sound",
+          "id": [
+            "clock_wind",
+            "sail_block_click"
+          ]
+        },
+        {
+          "kind": "sound",
+          "id": "sail_stopwatch",
+          "not": true
+        }
+      ],
+      "wait": 3,
+      "timeout": 5,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "serpentine_pump",
+      "pr": 298,
+      "title": "Dariush's pump at the Serpentine: a motor coming on (lift_start), then quiet: no vending hum loop",
+      "time": "16:45",
+      "tp": "city.q.home_pemberton.1",
+      "aim": {
+        "thing": "P-SERPENTINE/pem_pump"
+      },
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "sound",
+          "id": "lift_start"
+        },
+        {
+          "kind": "sound",
+          "id": "vending_hum",
+          "not": true
+        }
+      ],
+      "wait": 3,
+      "timeout": 5,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "pemberton_bosun_before_food",
+      "pr": 311,
+      "title": "home_pemberton: E on Bosun before the mealworms gives his everyday line; the quest stays on 'buy', no ending",
+      "time": "16:50",
+      "take": [
+        "feed_mealworm"
+      ],
+      "quest": {
+        "id": "home_pemberton",
+        "stage": "food"
+      },
+      "tp": "city.pt.sp_pem",
+      "aim": {
+        "thing": "P-SERPENTINE/pem_bosun"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 1.5
+        }
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "quest",
+          "quest": "home_pemberton",
+          "stage": "food"
+        },
+        {
+          "kind": "quest",
+          "quest": "home_pemberton",
+          "stage": "done",
+          "not": true
+        }
+      ],
+      "wait": 2,
+      "timeout": 5,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "pemberton_bosun_fed",
+      "pr": 311,
+      "title": "home_pemberton: with the mealworms in the pocket the quest moves to 'show Bosun'; E on Bosun: the feeding line, done, ship postcard and 30 roubles",
+      "time": "16:55",
+      "tp": "city.pt.sp_pem",
+      "aim": {
+        "thing": "P-SERPENTINE/pem_bosun"
+      },
+      "prep": [
+        "Inventory.Give feed_mealworm 1"
+      ],
+      "act": [
+        {
+          "wait": 1.0
+        },
+        "E",
+        {
+          "wait": 1.5
+        }
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "quest",
+          "quest": "home_pemberton",
+          "stage": "done"
+        },
+        {
+          "kind": "money",
+          "delta": 30
+        },
+        {
+          "kind": "item",
+          "id": "ship_postcard",
+          "delta": 1
+        }
+      ],
+      "timeout": 6,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "store_umbrella_mic",
+      "pr": 311,
+      "title": "store_umbrella at the department store's lost-and-found microphone (cashier on shift): the announcement for Lidiya Sergeyevna on any day, then done",
+      "time": "17:05",
+      "quest": {
+        "id": "store_umbrella",
+        "stage": "mic"
+      },
+      "tp": "city.q.store_umbrella.3",
+      "aim": {
+        "thing": "P-STORE/f1_lost_mic"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 1.5
+        }
+      ],
+      "checks": [
+        {
+          "kind": "quest",
+          "quest": "store_umbrella",
+          "stage": "done"
+        },
+        {
+          "kind": "sound",
+          "id": "radio_tune"
+        }
+      ],
+      "timeout": 5,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "sail_wash_pour",
+      "pr": 298,
+      "title": "Hosing a dinghy down at the sailing school: a pour (tap_water, alias rest_pour), not a hose that keeps running (sail_hose loop)",
+      "time": "17:15",
+      "tp": "sailing.park",
+      "aim": {
+        "thing": "S-SAIL-SCHOOL/wash_tap"
+      },
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "sound",
+          "id": [
+            "tap_water",
+            "rest_pour"
+          ]
+        },
+        {
+          "kind": "sound",
+          "id": "sail_hose",
+          "not": true
+        }
+      ],
+      "wait": 3,
+      "timeout": 5,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "sail_brave_whistle",
+      "pr": 311,
+      "title": "sail_brave at the coach's desk (coach on shift): the whistle round Petka's neck, the gulls rising; done",
+      "time": "17:20",
+      "quest": {
+        "id": "sail_brave",
+        "stage": "back"
+      },
+      "tp": "city.q.sail_brave.2",
+      "aim": {
+        "thing": "S-SAIL-SCHOOL/coach_desk"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 1.5
+        }
+      ],
+      "checks": [
+        {
+          "kind": "quest",
+          "quest": "sail_brave",
+          "stage": "done"
+        }
+      ],
+      "timeout": 5,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "beach_castle_save",
+      "pr": 298,
+      "title": "A sand castle on the town beach is saved and comes back after the load at its place with its wear",
+      "time": "17:25",
+      "tp": "tq3.beach_castle",
+      "act": [
+        {
+          "cmd": "lyud.Beach.Castle 4"
+        },
+        {
+          "wait": 1
+        }
+      ],
+      "checks": [
+        {
+          "kind": "state",
+          "cmd": "lyud.Beach.Info",
+          "match": "castle 1 work 4",
+          "saved": true
+        }
+      ],
+      "timeout": 5,
+      "save": true
+    },
+    {
+      "id": "pier_bollard_creak",
+      "pr": 298,
+      "title": "The pier's bollard: one short wooden creak (wood_creak, alias sail_mast_creak) per use; walking away leaves nothing creaking (no ship_creak loop)",
+      "time": "17:35",
+      "tp": "city.q.px_tea.1",
+      "aim": {
+        "thing": "P-PIER/pier_bollard"
+      },
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "sound",
+          "id": [
+            "wood_creak",
+            "sail_mast_creak"
+          ]
+        },
+        {
+          "kind": "sound",
+          "id": "ship_creak",
+          "not": true
+        }
+      ],
+      "wait": 3,
+      "timeout": 5,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "keeper_room_tone",
+      "pr": 298,
+      "title": "The lighthouse keeper's room: its tone's shots are a meow now and then (no purr loop piling up); in rain, morse pips and a dial (no endless static)",
+      "time": "17:40",
+      "tp": "city.q.px_tea.1",
+      "act": [
+        {
+          "wait": 2
+        },
+        {
+          "cmd": "lyud.Weather.Preset rain"
+        },
+        {
+          "wait": 4
+        }
+      ],
+      "checks": [
+        {
+          "kind": "state",
+          "cmd": "lyud.City.Tone",
+          "match": "lighthouse_room"
+        },
+        {
+          "kind": "state",
+          "cmd": "lyud.City.Tone",
+          "match": "lighthouse_storm"
+        },
+        {
+          "kind": "sound",
+          "id": "cat_purr",
+          "not": true
+        },
+        {
+          "kind": "sound",
+          "id": "radio_static",
+          "not": true
+        }
+      ],
+      "wait": 6,
+      "timeout": 10,
+      "after": [
+        {
+          "cmd": "lyud.Weather.Preset clear"
+        }
+      ]
+    },
+    {
+      "id": "px_tea_cat",
+      "pr": 311,
+      "title": "px_tea at the cat's basket: the saucer, the slow blink, the note under the cups; done",
+      "time": "17:50",
+      "quest": {
+        "id": "px_tea",
+        "stage": "cat"
+      },
+      "tp": "city.q.px_tea.3",
+      "aim": {
+        "thing": "P-PIER/keeper_cat"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 1.5
+        }
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "quest",
+          "quest": "px_tea",
+          "stage": "done"
+        }
+      ],
+      "timeout": 5,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "rentals_rules_board",
+      "pr": 327,
+      "title": "The Rentals on the promenade (W1-U03): the rules board reads the generic house rules ('Rules. 1: Wipe your feet...'), not the library's",
+      "time": "18:00",
+      "tp": "city.q.unit_regatta.1",
+      "aim": {
+        "thing": "W1-U03/rental_rules"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 1.0
+        }
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        }
+      ],
+      "timeout": 5,
+      "shot": 1.2,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "beer_bar_rules_board",
+      "pr": 327,
+      "title": "A beer bar on the promenade (W1-U11): the poster on the wall reads the generic house rules too",
+      "time": "18:05",
+      "tp": "city.w1_u11",
+      "aim": {
+        "thing": "W1-U11/beer_poster"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 1.0
+        }
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        }
+      ],
+      "timeout": 5,
+      "shot": 1.2,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "holm_write_early",
+      "pr": 311,
+      "title": "Holm's flat (no_skip): after the sea log, writing in the kitchen before the radio does not end the quest; the radio step is still asked for",
+      "time": "18:10",
+      "quest": {
+        "id": "home_holm",
+        "stage": "radio"
+      },
+      "tp": "city.q.home_holm.1",
+      "aim": {
+        "thing": "P-T1H2/flat_kitchen_seat"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 2
+        }
+      ],
+      "checks": [
+        {
+          "kind": "quest",
+          "quest": "home_holm",
+          "stage": "radio"
+        },
+        {
+          "kind": "quest",
+          "quest": "home_holm",
+          "stage": "done",
+          "not": true
+        }
+      ],
+      "wait": 3,
+      "timeout": 6,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "holm_in_order",
+      "pr": 311,
+      "title": "Holm's flat in order: the radio, then the kitchen: the quest ends with its 40 roubles",
+      "time": "18:15",
+      "tp": "city.q.home_holm.3",
+      "aim": {
+        "thing": "P-T1H2/lobby_radio"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 1.5
+        },
+        "Escape",
+        {
+          "cmd": "Dev.Tp city.q.home_holm.1"
+        },
+        {
+          "wait": 2
+        },
+        {
+          "cmd": "lyud.City.Do P-T1H2/flat_kitchen_seat"
+        },
+        {
+          "wait": 1.5
+        }
+      ],
+      "checks": [
+        {
+          "kind": "sound",
+          "id": "radio_tune"
+        },
+        {
+          "kind": "quest",
+          "quest": "home_holm",
+          "stage": "done"
+        },
+        {
+          "kind": "money",
+          "delta": 40
+        }
+      ],
+      "timeout": 9,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "rassvet_click_no_whirr",
+      "pr": 298,
+      "title": "Rassvet session: a click as the film starts (slide_click, alias sail_cleat_snap), no projector whirr loop (projector_whirr) through PlayEffect",
+      "time": "18:25",
+      "money": 100,
+      "tp": "city.q.cinema_night.1",
+      "act": [
+        {
+          "cmd": "lyud.City.Do P-CLUB2/seat_r10_b1"
+        },
+        {
+          "wait": 3
+        }
+      ],
+      "checks": [
+        {
+          "kind": "sound",
+          "id": [
+            "slide_click",
+            "sail_cleat_snap"
+          ]
+        },
+        {
+          "kind": "sound",
+          "id": "projector_whirr",
+          "not": true
+        },
+        {
+          "kind": "money",
+          "delta": -30
+        }
+      ],
+      "wait": 3,
+      "timeout": 7
+    },
+    {
+      "id": "rassvet_newsreel_save_load",
+      "pr": 302,
+      "title": "Rassvet: saved during the newsreel and loaded, the 30 roubles are back, no ticket stub, no film stamp, cinema_night not done (needs the day's films: tools/films/fetch_films.py)",
+      "time": "18:30",
+      "money": 100,
+      "tp": "city.q.cinema_night.1",
+      "act": [
+        {
+          "cmd": "lyud.City.Do P-CLUB2/seat_r10_b1"
+        },
+        {
+          "wait": 2
+        },
+        {
+          "cmd": "lyud.Save InteractRunB"
+        },
+        {
+          "wait": 0.5
+        },
+        {
+          "cmd": "lyud.Load 0"
+        },
+        {
+          "wait": 30
+        }
+      ],
+      "checks": [
+        {
+          "kind": "item",
+          "id": "ticket_stub",
+          "delta": 1,
+          "not": true
+        },
+        {
+          "kind": "quest",
+          "quest": "cinema_night",
+          "stage": "done",
+          "not": true
+        }
+      ],
+      "wait": 30,
+      "timeout": 34
+    },
+    {
+      "id": "rassvet_feature_stamp",
+      "pr": 302,
+      "title": "Rassvet: buy again and stay: when the feature starts the ticket stub, the film stamp and cinema_night's step come",
+      "time": "18:35",
+      "money": 100,
+      "tp": "city.q.cinema_night.1",
+      "act": [
+        {
+          "cmd": "lyud.City.Do P-CLUB2/seat_r10_b1"
+        },
+        {
+          "wait": 2
+        },
+        {
+          "cmd": "lyud.Cinema.Stop"
+        },
+        {
+          "wait": 3
+        }
+      ],
+      "checks": [
+        {
+          "kind": "money",
+          "delta": -30
+        },
+        {
+          "kind": "item",
+          "id": "ticket_stub",
+          "delta": 1
+        },
+        {
+          "kind": "quest",
+          "quest": "cinema_night",
+          "stage": "done"
+        }
+      ],
+      "timeout": 9,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "bread_store_evening",
+      "pr": 327,
+      "title": "town_road after 18:00: the bread objective fits one line in the HUD tracker; the department store's grocery counter is open and sells bread",
+      "time": "18:45",
+      "money": 50,
+      "quest": {
+        "id": "town_road",
+        "stage": "bread"
+      },
+      "tp": "city.q.store_fitting.1",
+      "aim": {
+        "thing": "P-STORE/g_counter_1"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 1.0
+        }
+      ],
+      "checks": [
+        {
+          "kind": "prompt",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "thing",
+          "id": "P-STORE/g_counter_1"
+        }
+      ],
+      "timeout": 5,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "bread_tracker_ru",
+      "pr": 327,
+      "title": "town_road's bread objective in the HUD tracker fits on one line (ru)",
+      "time": "18:46",
+      "setup": [
+        "lyud.Language ru"
+      ],
+      "tp": "city.q.store_fitting.1",
+      "act": [
+        {
+          "wait": 0.6
+        }
+      ],
+      "checks": [],
+      "wait": 0.6,
+      "timeout": 3,
+      "shot": 0.5,
+      "after": [
+        {
+          "cmd": "lyud.Language en"
+        }
+      ]
+    },
+    {
+      "id": "bread_tracker_ja",
+      "pr": 327,
+      "title": "town_road's bread objective in the HUD tracker fits on one line (ja)",
+      "time": "18:46",
+      "setup": [
+        "lyud.Language ja"
+      ],
+      "tp": "city.q.store_fitting.1",
+      "act": [
+        {
+          "wait": 0.6
+        }
+      ],
+      "checks": [],
+      "wait": 0.6,
+      "timeout": 3,
+      "shot": 0.5,
+      "after": [
+        {
+          "cmd": "lyud.Language en"
+        }
+      ]
+    },
+    {
+      "id": "photo_strip_reward",
+      "pr": 311,
+      "title": "photo_strip at the photo booth (20 r.): the strip line, the quest done and its reward, a roll of film (+1 photo_film)",
+      "time": "18:55",
+      "money": 50,
+      "quest": {
+        "id": "photo_strip",
+        "stage": "photo"
+      },
+      "tp": "city.q.cog_clock.2",
+      "aim": {
+        "thing": "P-CLUB3/photo_booth"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 2
+        }
+      ],
+      "checks": [
+        {
+          "kind": "sound",
+          "id": [
+            "camera_flash",
+            "sail_megaphone_click"
+          ]
+        },
+        {
+          "kind": "money",
+          "delta": -20
+        },
+        {
+          "kind": "item",
+          "id": "photo_film",
+          "delta": 1
+        },
+        {
+          "kind": "quest",
+          "quest": "photo_strip",
+          "stage": "done"
+        }
+      ],
+      "timeout": 6,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "pev_stamp_before_poster",
+      "pr": 311,
+      "title": "A stamp got before its quest (BeginStage): the band's stamp first, then the summer evening poster: the quest starts and its band stage is done at once (next step: the dance)",
+      "time": "19:05",
+      "setup": [
+        "Dev.Quest pev_summer_evening forget",
+        "lyud.City.Collections stamp pev_evening/band"
+      ],
+      "tp": "city.pt.pev_poster",
+      "aim": {
+        "thing": "P-PROM-BOARD/pev_poster"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 2
+        }
+      ],
+      "checks": [
+        {
+          "kind": "stamp",
+          "stamp": "pev_evening/band"
+        },
+        {
+          "kind": "quest",
+          "quest": "pev_summer_evening",
+          "stage": "dance"
+        }
+      ],
+      "timeout": 6,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "pev_poster_then_stamp",
+      "pr": 311,
+      "title": "A quest taken first: the poster, then the band's stamp: the band stage finishes on the stamp event as before",
+      "time": "19:08",
+      "setup": [
+        "Dev.Quest pev_summer_evening forget",
+        "lyud.City.Collections clear pev_evening"
+      ],
+      "tp": "city.pt.pev_poster",
+      "aim": {
+        "thing": "P-PROM-BOARD/pev_poster"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 1.5
+        },
+        "Escape",
+        {
+          "cmd": "lyud.City.Collections stamp pev_evening/band"
+        },
+        {
+          "wait": 1
+        }
+      ],
+      "checks": [
+        {
+          "kind": "quest",
+          "quest": "pev_summer_evening",
+          "stage": "dance"
+        }
+      ],
+      "timeout": 6
+    },
+    {
+      "id": "wfair_ride_before_poster",
+      "pr": 311,
+      "title": "Weekend fair: the chain carousel's stamp before the poster; with the ticket the ride stage is done at once and the quest asks for the candy apple",
+      "time": "19:12",
+      "setup": [
+        "Dev.Quest wfair_weekend forget",
+        "lyud.City.Collections stamp wfair_rides/chain"
+      ],
+      "tp": "city.pt.wf_cash",
+      "aim": {
+        "thing": "P-WFAIR-CASH/wfair_poster"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 1.5
+        },
+        "Escape",
+        {
+          "cmd": "Inventory.Give fair_ticket 1"
+        },
+        {
+          "wait": 1.5
+        }
+      ],
+      "checks": [
+        {
+          "kind": "stamp",
+          "stamp": "wfair_rides/chain"
+        },
+        {
+          "kind": "quest",
+          "quest": "wfair_weekend",
+          "stage": "apple"
+        }
+      ],
+      "timeout": 7
+    },
+    {
+      "id": "kiosk6_clocks",
+      "pr": 298,
+      "title": "Kiosk 6's clocks: one click at E, no stopwatch ticking on; the kiosk's room tone (clock_room) still ticks as its tone",
+      "time": "19:20",
+      "tp": "city.q.kiosk_watch.1",
+      "aim": {
+        "thing": "P-KIOSK6/k6_clocks"
+      },
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "sound",
+          "id": [
+            "clock_wind",
+            "sail_block_click"
+          ]
+        },
+        {
+          "kind": "sound",
+          "id": "sail_stopwatch",
+          "not": true
+        },
+        {
+          "kind": "state",
+          "cmd": "lyud.City.Tone",
+          "match": "clock_room"
+        }
+      ],
+      "wait": 3,
+      "timeout": 5,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "kiosk6_keycut",
+      "pr": 298,
+      "title": "Kiosk 6 key cutting (seller on shift): after the 10 minutes the seller holds out a small key (the corvids' key mesh, no red ball) and the hero's hand takes it",
+      "time": "19:25",
+      "money": 50,
+      "tp": "city.q.kiosk_watch.1",
+      "aim": {
+        "thing": "P-KIOSK6/k6_keycut"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 3
+        }
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "any",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "money",
+          "delta": -6
+        },
+        {
+          "kind": "item",
+          "id": "find_key",
+          "delta": 1
+        }
+      ],
+      "timeout": 10,
+      "shot": "hand",
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "t3_tomato_door",
+      "pr": 311,
+      "title": "t3_tomato: with the tomatoes, Akosua answers her door 3-04 in the evening; done, dried fish",
+      "time": "19:40",
+      "quest": {
+        "id": "t3_tomato",
+        "stage": "give"
+      },
+      "tp": "city.pt.t3_door304",
+      "aim": {
+        "thing": "P-T3H2/door_3_04"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 1.5
+        }
+      ],
+      "checks": [
+        {
+          "kind": "quest",
+          "quest": "t3_tomato",
+          "stage": "done"
+        },
+        {
+          "kind": "item",
+          "id": "dried_fish",
+          "delta": 1
+        }
+      ],
+      "timeout": 5,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "capsule_qsl_wall_first",
+      "pr": 311,
+      "title": "capsule_qsl: the QSL wall looked at first gives no ending; the quest stays on its first step",
+      "time": "19:50",
+      "setup": [
+        "Dev.Quest capsule_qsl forget"
+      ],
+      "tp": "city.q.capsule_qsl.3",
+      "aim": {
+        "thing": "P-CAPSULE/capsule_qsl"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 1.5
+        }
+      ],
+      "checks": [
+        {
+          "kind": "quest",
+          "quest": "capsule_qsl",
+          "stage": "done",
+          "not": true
+        }
+      ],
+      "wait": 2,
+      "timeout": 5,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "capsule_qsl_in_order",
+      "pr": 311,
+      "title": "capsule_qsl at its last step (tuned, the radio log read): the wall gives the pinning line, then the done toast",
+      "time": "19:55",
+      "quest": {
+        "id": "capsule_qsl",
+        "stage": "pin"
+      },
+      "tp": "city.q.capsule_qsl.3",
+      "aim": {
+        "thing": "P-CAPSULE/capsule_qsl"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 1.5
+        }
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "quest",
+          "quest": "capsule_qsl",
+          "stage": "done"
+        }
+      ],
+      "timeout": 5,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "rcb_socks_box",
+      "pr": 311,
+      "title": "rcb_socks, the Ribbon Block laundry's Lost Property box: the red sock with the darn (city.rcb.lost_box.3), done, tea",
+      "time": "20:05",
+      "quest": {
+        "id": "rcb_socks",
+        "stage": "box"
+      },
+      "tp": "city.q.rcb_socks.3",
+      "aim": {
+        "thing": "P-T4H2/laundry_lost_box"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 1.5
+        }
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "quest",
+          "quest": "rcb_socks",
+          "stage": "done"
+        },
+        {
+          "kind": "item",
+          "id": "tea",
+          "delta": 1
+        }
+      ],
+      "timeout": 5,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "rcb_mitten_slip_first",
+      "pr": 311,
+      "title": "rcb_mitten: reading the 'Whose?' slip before the mitten no longer ends the quest",
+      "time": "20:10",
+      "take": [
+        "lost_mitten"
+      ],
+      "quest": {
+        "id": "rcb_mitten",
+        "stage": "pair"
+      },
+      "tp": "city.pt.rcb_landing",
+      "aim": {
+        "thing": "P-T4H2/landing_2_slip"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 1.5
+        }
+      ],
+      "checks": [
+        {
+          "kind": "quest",
+          "quest": "rcb_mitten",
+          "stage": "pair"
+        },
+        {
+          "kind": "quest",
+          "quest": "rcb_mitten",
+          "stage": "done",
+          "not": true
+        }
+      ],
+      "wait": 2,
+      "timeout": 5,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "rcb_mitten_pair",
+      "pr": 311,
+      "title": "rcb_mitten: with a lost mitten the pair stage passes; the slip again: city.rcb.slip.pair, done, lollipop and 10 roubles",
+      "time": "20:12",
+      "tp": "city.pt.rcb_landing",
+      "aim": {
+        "thing": "P-T4H2/landing_2_slip"
+      },
+      "prep": [
+        "Inventory.Give lost_mitten 1"
+      ],
+      "act": [
+        {
+          "wait": 1
+        },
+        "E",
+        {
+          "wait": 1.5
+        }
+      ],
+      "checks": [
+        {
+          "kind": "quest",
+          "quest": "rcb_mitten",
+          "stage": "done"
+        },
+        {
+          "kind": "item",
+          "id": "lollipop",
+          "delta": 1
+        },
+        {
+          "kind": "money",
+          "delta": 10
+        }
+      ],
+      "timeout": 6,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "okada_letter_early",
+      "pr": 311,
+      "title": "Okada's flat (no_skip on the wall): the letter read before the paintings does not end the quest",
+      "time": "20:20",
+      "quest": {
+        "id": "home_okada",
+        "stage": "wall"
+      },
+      "tp": "city.q.home_okada.3",
+      "aim": {
+        "thing": "P-T4H1/flat_dining_seat"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 1.5
+        }
+      ],
+      "checks": [
+        {
+          "kind": "quest",
+          "quest": "home_okada",
+          "stage": "wall"
+        },
+        {
+          "kind": "quest",
+          "quest": "home_okada",
+          "stage": "done",
+          "not": true
+        }
+      ],
+      "wait": 2,
+      "timeout": 5,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "okada_in_order",
+      "pr": 311,
+      "title": "Okada's flat in order: the paintings, then the letter: the ending line at the letter, tea",
+      "time": "20:25",
+      "tp": "city.q.home_okada.2",
+      "aim": {
+        "thing": "P-T4H1/flat_paintings"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 1.5
+        },
+        "Escape",
+        {
+          "cmd": "lyud.City.Do P-T4H1/flat_dining_seat"
+        },
+        {
+          "wait": 1.5
+        }
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "quest",
+          "quest": "home_okada",
+          "stage": "done"
+        },
+        {
+          "kind": "item",
+          "id": "tea",
+          "delta": 1
+        }
+      ],
+      "timeout": 7,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "chess_esc_no_stamp",
+      "pr": 298,
+      "title": "The commune's chess corner: E, then Esc at once: the try comes back and no 'commune corners' stamp",
+      "time": "20:35",
+      "setup": [
+        "lyud.City.Collections clear commune_corners"
+      ],
+      "tp": "city.q.commune_charter.3",
+      "aim": {
+        "thing": "P-T2H2/hall_chess"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 1.5
+        },
+        "Escape",
+        {
+          "wait": 1
+        }
+      ],
+      "checks": [
+        {
+          "kind": "stamp",
+          "stamp": "commune_corners/chess",
+          "not": true
+        }
+      ],
+      "wait": 3,
+      "timeout": 6
+    },
+    {
+      "id": "chess_walk_off_no_stamp",
+      "pr": 298,
+      "title": "Walking off in the middle of a chess game (after a move): no corner stamp",
+      "time": "20:38",
+      "tp": "city.q.commune_charter.3",
+      "aim": {
+        "thing": "P-T2H2/hall_chess"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 1.5
+        },
+        {
+          "cmd": "lyud.City.Game press 1"
+        },
+        {
+          "wait": 1.5
+        },
+        {
+          "cmd": "Dev.Tp city.q.commune_cloud.1"
+        },
+        {
+          "wait": 2
+        }
+      ],
+      "checks": [
+        {
+          "kind": "stamp",
+          "stamp": "commune_corners/chess",
+          "not": true
+        }
+      ],
+      "wait": 6,
+      "timeout": 9,
+      "after": [
+        {
+          "cmd": "lyud.City.Game quit"
+        }
+      ]
+    },
+    {
+      "id": "chess_played_stamp",
+      "pr": 298,
+      "title": "Chess played to the end (win or lose): the corner stamp comes with the result page",
+      "time": "20:41",
+      "tp": "city.q.commune_charter.3",
+      "aim": {
+        "thing": "P-T2H2/hall_chess"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 1.5
+        },
+        {
+          "cmd": "lyud.City.Game win"
+        },
+        {
+          "wait": 2
+        }
+      ],
+      "checks": [
+        {
+          "kind": "stamp",
+          "stamp": "commune_corners/chess"
+        }
+      ],
+      "timeout": 7,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "route_map_fade",
+      "pr": 298,
+      "title": "The cable car's route map fades in with its panel over 0.2 s (no pop); the shot is taken mid-fade",
+      "time": "20:50",
+      "tp": "cable_upper",
+      "act": [
+        {
+          "cmd": "Transport.Diagram"
+        }
+      ],
+      "checks": [],
+      "wait": 0.6,
+      "timeout": 3,
+      "shot": 0.1,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "bosun_flat_no_fair",
+      "pr": 298,
+      "title": "A weekday (no fair) in the bosun's flat W2-D090: the bed, the chart and the photo write no 'fair' line that day",
+      "weekday": "wed",
+      "time": "10:00",
+      "tp": "city.w2_d090.2",
+      "aim": {
+        "thing": "W2-D090/bosun_chart"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 1
+        },
+        "Escape",
+        {
+          "cmd": "lyud.City.Do W2-D090/bosun_bed"
+        },
+        {
+          "wait": 1
+        },
+        "Escape",
+        {
+          "cmd": "lyud.City.Do W2-D090/bosun_photo"
+        },
+        {
+          "wait": 1
+        },
+        "Escape",
+        {
+          "cmd": "Dev.Do time.evening"
+        },
+        {
+          "wait": 1
+        }
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "state",
+          "cmd": "lyud.DayLog.Report",
+          "match": "DAYLOG\\s+(Went to the fair|The weekend fair is on|Walked round the fair)",
+          "not": true
+        }
+      ],
+      "wait": 6,
+      "timeout": 8
+    },
+    {
+      "id": "falling_stars_diary",
+      "pr": 311,
+      "title": "Naked-eye meteors and a satellite write the night-sky line in the evening's day, not 'looked through a telescope'",
+      "time": "22:30",
+      "tp": "beach_under_club",
+      "act": [
+        {
+          "cmd": "Quest.Event observe meteor 10"
+        },
+        {
+          "cmd": "Quest.Event observe satellite"
+        },
+        {
+          "wait": 1
+        }
+      ],
+      "checks": [
+        {
+          "kind": "state",
+          "cmd": "lyud.DayLog.Report",
+          "match": "DAYLOG\\s+(Lay on my back|Watched a satellite crawl|The night sky isn't still)"
+        },
+        {
+          "kind": "state",
+          "cmd": "lyud.DayLog.Report",
+          "match": "DAYLOG\\s+(Looked through a telescope|A telescope shows)",
+          "not": true
+        }
+      ],
+      "wait": 3,
+      "timeout": 5
+    },
+    {
+      "id": "sanatorium_exercise_left",
+      "pr": 298,
+      "title": "Sanatorium morning exercise left before the first beat: no san_cure/exercise stamp",
+      "time": "07:30",
+      "setup": [
+        "lyud.City.Collections clear san_cure"
+      ],
+      "tp": "city.q.sanatorium_regime.3",
+      "aim": {
+        "thing": "P-SANATORIUM/lobby_exercise"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 1.5
+        },
+        "Escape",
+        {
+          "wait": 1
+        }
+      ],
+      "checks": [
+        {
+          "kind": "stamp",
+          "stamp": "san_cure/exercise",
+          "not": true
+        }
+      ],
+      "wait": 3,
+      "timeout": 6
+    },
+    {
+      "id": "sanatorium_exercise_played",
+      "pr": 298,
+      "title": "Sanatorium morning exercise played out: the san_cure/exercise stamp",
+      "time": "07:35",
+      "tp": "city.q.sanatorium_regime.3",
+      "aim": {
+        "thing": "P-SANATORIUM/lobby_exercise"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 1.5
+        },
+        {
+          "cmd": "lyud.City.Game win"
+        },
+        {
+          "wait": 2
+        }
+      ],
+      "checks": [
+        {
+          "kind": "stamp",
+          "stamp": "san_cure/exercise"
+        },
+        {
+          "kind": "sound",
+          "id": "rest_bell"
+        }
+      ],
+      "timeout": 7,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "k1_papers_save_in_fade",
+      "pr": 302,
+      "title": "Kiosk K1's papers job: saved during the fade to black and loaded: the purse as before E, no work-book stamp (and the pay never came at E)",
+      "time": "08:30",
+      "money": 100,
+      "setup": [
+        "lyud.City.Collections clear work_book"
+      ],
+      "tp": "city.q.kiosk_watch.2",
+      "aim": {
+        "thing": "P-KIOSK1/price_board"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 0.4
+        },
+        {
+          "cmd": "lyud.Save InteractRunB"
+        },
+        {
+          "cmd": "lyud.Load 0"
+        },
+        {
+          "wait": 30
+        }
+      ],
+      "checks": [
+        {
+          "kind": "money",
+          "delta": 25,
+          "not": true
+        },
+        {
+          "kind": "stamp",
+          "stamp": "work_book/kiosk",
+          "not": true
+        }
+      ],
+      "wait": 30,
+      "timeout": 34
+    },
+    {
+      "id": "k1_papers_full_shift",
+      "pr": 302,
+      "title": "Kiosk K1's papers job offered again after that load, done fully: the money comes only when the black lifts, with the seller's hand and the coins; the work-book stamp",
+      "time": "08:35",
+      "tp": "city.q.kiosk_watch.2",
+      "aim": {
+        "thing": "P-KIOSK1/price_board"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 4
+        }
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "any",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "money",
+          "delta": 25
+        },
+        {
+          "kind": "stamp",
+          "stamp": "work_book/kiosk"
+        },
+        {
+          "kind": "sound",
+          "id": "rest_menu"
+        }
+      ],
+      "wait": 2,
+      "timeout": 12,
+      "shot": "end",
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "school_lesson_reward",
+      "pr": 311,
+      "title": "school_lesson on a weekday: a desk lesson (its fade), then the blackboard: the teacher's B and the exercise book (+1 notebook)",
+      "time": "09:10",
+      "quest": {
+        "id": "school_lesson",
+        "stage": "lesson"
+      },
+      "tp": "city.q.school_lesson.1",
+      "aim": {
+        "thing": "P-SCHOOL/seat_0_0"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 5
+        },
+        "Escape",
+        {
+          "cmd": "lyud.City.Do P-SCHOOL/bio_blackboard"
+        },
+        {
+          "wait": 1.5
+        }
+      ],
+      "checks": [
+        {
+          "kind": "quest",
+          "quest": "school_lesson",
+          "stage": "done"
+        },
+        {
+          "kind": "item",
+          "id": "notebook",
+          "delta": 1
+        }
+      ],
+      "timeout": 10,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "kettle_save_before_tea",
+      "pr": 302,
+      "title": "The bosun's kettle: saved within the 0.6 s before the tea and loaded: no tea, the kettle can be used again today",
+      "time": "10:30",
+      "tp": "city.w2_d090",
+      "aim": {
+        "thing": "W2-D090/bosun_kettle"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 0.15
+        },
+        {
+          "cmd": "lyud.Save InteractRunB"
+        },
+        {
+          "cmd": "lyud.Load 0"
+        },
+        {
+          "wait": 30
+        }
+      ],
+      "checks": [
+        {
+          "kind": "sound",
+          "id": "kettle_whistle"
+        },
+        {
+          "kind": "item",
+          "id": "tea",
+          "delta": 1,
+          "not": true
+        }
+      ],
+      "wait": 30,
+      "timeout": 34
+    },
+    {
+      "id": "kettle_tea_after",
+      "pr": 302,
+      "title": "The kettle again (the day's use came back with the load): the kettle's sound at E, the tea in the bag about 0.6 s later with its toast",
+      "time": "10:35",
+      "tp": "city.w2_d090",
+      "aim": {
+        "thing": "W2-D090/bosun_kettle"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 1.5
+        }
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "sound",
+          "id": "kettle_whistle"
+        },
+        {
+          "kind": "item",
+          "id": "tea",
+          "delta": 1
+        }
+      ],
+      "timeout": 5,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "lg_flags_pay_in_talk",
+      "pr": 302,
+      "title": "Lifeguard tower, the flags job (a talk counter): E opens the talk; after the 5 minutes' jump the pay toast and the coins arrive while the talk is up",
+      "time": "11:00",
+      "setup": [
+        "lyud.City.Collections clear work_book"
+      ],
+      "tp": "city.q.lifeguard_sandal.4",
+      "aim": {
+        "thing": "P-LIFEGUARD1/flag_halyard"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 3
+        }
+      ],
+      "checks": [
+        {
+          "kind": "money",
+          "delta": 10
+        },
+        {
+          "kind": "stamp",
+          "stamp": "work_book/lifeguard"
+        },
+        {
+          "kind": "sound",
+          "id": "sail_block_run"
+        }
+      ],
+      "timeout": 7,
+      "after": [
+        "Escape",
+        "Escape"
+      ]
+    },
+    {
+      "id": "cafe_scoops_one_move_save",
+      "pr": 302,
+      "title": "A small job's mini-game (the cafe's ice-cream scoops): one move, save, load: no pay, and the day's try is offered again",
+      "time": "12:00",
+      "money": 100,
+      "tp": "city.q.cafe_kesha.2",
+      "aim": {
+        "thing": "P-CAFE/cake_vitrine"
+      },
+      "act": [
+        "E",
+        {
+          "wait": 1.5
+        },
+        {
+          "cmd": "lyud.City.Game press"
+        },
+        {
+          "wait": 0.5
+        },
+        {
+          "cmd": "lyud.Save InteractRunB"
+        },
+        {
+          "cmd": "lyud.Load 0"
+        },
+        {
+          "wait": 30
+        }
+      ],
+      "checks": [
+        {
+          "kind": "money",
+          "min": 101,
+          "not": true
+        }
+      ],
+      "wait": 30,
+      "timeout": 34
+    },
+    {
+      "id": "px_watch_from_across_town",
+      "pr": 302,
+      "title": "Developer mode: lyud.City.Do the lighthouse keeper's watch job from across town: the pay still arrives after the jump, not at the command",
+      "time": "19:00",
+      "tp": "city.q.commune_cloud.1",
+      "act": [
+        {
+          "cmd": "lyud.City.Do P-PIER/keeper_clockwork"
+        },
+        {
+          "wait": 5
+        }
+      ],
+      "checks": [
+        {
+          "kind": "money",
+          "delta": 15
+        },
+        {
+          "kind": "stamp",
+          "stamp": "work_book/lighthouse"
+        }
+      ],
+      "timeout": 9
+    },
+    {
+      "id": "book_club_unread",
+      "pr": 298,
+      "title": "The book club on Thursday 18:40 with the month's book unread: one toast 'The club is talking about ... Finish it and you can join in.', once a session",
+      "weekday": "thu",
+      "setup": [
+        "Dev.Do reading.club_now"
+      ],
+      "act": [
+        {
+          "wait": 3
+        }
+      ],
+      "checks": [
+        {
+          "kind": "state",
+          "cmd": "lyud.Reading report",
+          "match": "sits now 1"
+        }
+      ],
+      "wait": 3,
+      "timeout": 7,
+      "shot": 2.5
+    },
+    {
+      "id": "book_club_join_prompt",
+      "pr": 298,
+      "title": "After reading.finish_month the club's 'E - join the talk about the book' prompt appears as before, and no second unread toast",
+      "setup": [
+        "Dev.Do reading.finish_month"
+      ],
+      "act": [
+        {
+          "wait": 1
+        }
+      ],
+      "checks": [
+        {
+          "kind": "prompt",
+          "owner": "LyudReading"
+        }
+      ],
+      "timeout": 5,
+      "shot": 0.5
+    },
+    {
+      "id": "ship_wardrobe_creak",
+      "pr": 298,
+      "title": "Aboard the motor ship, a cabin wardrobe: one short wooden creak, nothing creaking on afterwards (no ship_creak loop)",
+      "tp": "ship_cabin_std",
+      "settle": 8,
+      "aim": {
+        "thing": "P-SHIP/cabin1_wardrobe"
+      },
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "sound",
+          "id": [
+            "wood_creak",
+            "sail_mast_creak"
+          ]
+        },
+        {
+          "kind": "sound",
+          "id": "ship_creak",
+          "not": true
+        }
+      ],
+      "wait": 3,
+      "timeout": 5,
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "ship_key_handover",
+      "pr": 298,
+      "title": "Quest ship_key with find_key in the pocket, talk to Senya: the key goes from the hero's hand into his",
+      "skip": "needs a give-to-person act (the quest's find_key@Ship_senya hand-over through the talk) and a hand check on the receiving NPC: notes 7",
+      "quest": {
+        "id": "ship_key",
+        "stage": "open"
+      },
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "quest",
+          "quest": "ship_key",
+          "stage": "done"
+        }
+      ],
+      "timeout": 12
+    },
+    {
+      "id": "friend_gift_coin",
+      "pr": 298,
+      "title": "A friend's gift: a coin crosses with its own mesh; binoculars or the feeder cross as a grey ball, not red",
+      "skip": "no command opens a friend's gift chooser and no check names the mesh that crosses hands: notes 6",
+      "act": [
+        "E"
+      ],
+      "checks": [],
+      "timeout": 12
+    },
+    {
+      "id": "rowing_boat_after_load",
+      "pr": 298,
+      "title": "The rowing boat after a load lies where the save left it, never at another game's place",
+      "skip": "needs a new game between save and load and a way to move the boat off its mooring: notes 5",
+      "act": [],
+      "checks": [],
+      "timeout": 12
+    },
+    {
+      "id": "rs_dish_icons",
+      "pr": 298,
+      "title": "The restaurant's menu and the pocket show the rs_* dishes, not grey squares",
+      "skip": "waits for the Mac's import of the rs_* icons; a picture check, not an engine state",
+      "act": [],
+      "checks": [],
+      "timeout": 12
+    },
+    {
+      "id": "whats_worth_seeing",
+      "pr": 327,
+      "title": "October: an adult on the promenade asked 'What's worth seeing round here?' gives one of the seven autumn answers three times in five",
+      "skip": "no command asks a townsperson the tc_town topic and no check reads the line said: notes 4",
+      "act": [],
+      "checks": [],
+      "timeout": 12
+    },
+    {
+      "id": "lev_on_bench",
+      "pr": 327,
+      "title": "overdue_journal: Lev Zotov is on academ_bench_1 at 17:30",
+      "skip": "no check kind places a person (Lev Zotov on academ_bench_1 at 17:30): notes 4",
+      "act": [],
+      "checks": [],
+      "timeout": 12
+    }
+  ]
+}
