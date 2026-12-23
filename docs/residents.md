@@ -310,6 +310,43 @@ model is imported, else their October one. A change of season is put on at most 
 and taken again), at once when the cvar is switched. The story's people (not `bTown`) keep their own model for now.
 Memory and draws: one model per person drawn, as in October (3 sections); disk ~1.2 GB more for the 940.
 
+## Close-up pass 2026-12-23 (build 8, off by default)
+
+120 residents (every age band, sex, ancestry, hair style, beard, glasses and hat) were rendered at close range
+(Cycles, head front, 3/4 in daylight and in a low warm sun, both hands; `faults.md` in the previews folder
+residents-winter-1222/closeup/ has the ranked list). What build 8 changes, all behind one switch so the October
+models (build 7) stay byte for byte what they are:
+
+- **Lids** (`atlases.py --next`, `skin_paint`): MakeHuman paints the lids round the opening a pale blue-grey, and
+  build 7's open eyes show more of them: a light grey ring round every eye. The lid inside the opening takes the
+  colour of the lid skin round it, a little deeper and rosier. Only the Skin atlas's pixels change; the layout (and
+  the layout id the models point into) is the same.
+- **Lower lashes** (`shorten_lower_lashes`): they stood out of the lid and caught the sky as a white comb under the
+  eye; each vertex now keeps 40 % of its height over the lid skin, so they lie along the lid as a lash line.
+- **Light brows and beards** (`light_hair_tint`, used by `brow_tint` and `beard_rgb`): blond, grey and white brows
+  read as pale bars and light beards as white paint spatter, worst on dark skin (the strands are opaque in the masked
+  Hair material). Above a knee their tint keeps 30 % (brows) / 35 % (beards) of the rest and is capped at the face's
+  own colour (brows) or 1.6 times it (beards), from `SKIN_FACE_LUM` (each skin tile's face luminance) times the
+  look's `skin_tint` and `skin_rgb`. Grey is warmed a little. looks.py is untouched (`brow_rgb` stays the look's).
+- **Resting lids** (`next_lid`, `NEXT_LIDS`): the upper-lid lift of build 7 (`eye-*-opened-up`) is halved and the
+  backwards closure kept at 40 %: white showed above the iris all round, a stare, on about half the faces.
+- **Wrists in the cuffs** (`wrist_masks`, `hide_body_under`): the garments' delete groups (MPFB's MASK modifiers)
+  and the ray test cut the forearm in a zigzag, and its torn skin edge showed just inside the cuff (side view, from
+  below; 14 of the 120, mostly kids' and elders' jackets). On the forearms and hands the delete groups give back
+  three edge rings, and the ray test keeps the body three rings deeper. About 380 more Skin triangles on average;
+  the budget loop takes them off the clothes (still 24k, three sections). Not fixed: on ~10 % of the coats a flap of
+  the wrist lies outside the sleeve near the hem (body through the garment); it needs the forearm pushed inside.
+
+To build it: `RES_NEXT=1` (or `--next`) for both `atlases.py` and `build_residents.py`; the sidecars say `build: 8`,
+so a build without the switch rebuilds those models back to 7, and the other way round. Check October first:
+`python3 blender/residents/looks.py` leaves `town_looks.json` unchanged and a default build of any person is the same
+glb as before (BUILD_VERSION 7, same hash and atlas id). A full rebuild is every model (940 x ~6-9 s on four cores,
+about 25-30 minutes, plus ~2 minutes for the atlases) and a re-import of the atlases and all models in Unreal.
+
+Not fixed (in faults.md): hair shells with hard edges and dark insides (bob01/bob02/short03/braid01), bob02's dark
+crown parting and the side lock by the eye, the beard tile's patchy coverage at any colour, the baseball cap's flat
+brim, the fishing hat dropped for its wearers (`add_accessories`), the wrist through the cuff (above).
+
 ## Limits and next steps
 
 - The Skin atlas has 1024 px tiles (`--skin-tile`, 8192 x 4096, the Mac's MakeHuman skins are 2048 px), the other

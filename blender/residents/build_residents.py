@@ -40,7 +40,10 @@ LOOKS = os.path.join(HERE, "cache", "looks.json")
 SCAN = os.path.join(HERE, "cache", "wardrobe")
 ATLASES = os.path.join(HERE, "atlases")
 EXPORT = os.path.join(HERE, "export")
-BUILD_VERSION = 7          # bump when the build itself changes (forces every model to rebuild)
+# the close-up pass (docs/residents.md "Close-up pass") is the next build, off by default so the October models (build 7)
+# stay exactly reproducible: RES_NEXT=1 (or --next) turns it on, and every model rebuilds as build 8
+NEXT = os.environ.get("RES_NEXT", "") == "1" or "--next" in sys.argv
+BUILD_VERSION = 8 if NEXT else 7   # bump when the build itself changes (forces every model to rebuild)
 #                            5: rest_fix.py after the export (eyes/jaw/feet rest as the clips expect, soles lifted
 #                            onto the floor); it
 #                            upgrades models of build 4 in place (sidecar build 4 -> 5), so 4 -> 5 needs no rebuild
@@ -48,6 +51,8 @@ BUILD_VERSION = 7          # bump when the build itself changes (forces every mo
 #                            in the tint, beard colour): every model rebuilds
 #                            7: look pass round 2 (open eyes, resting expression, feathered beards, hats on the
 #                            skull, autumn coats and tights for everyone, even hems)
+#                            8 (NEXT only): close-up pass (resting lids, light brows and beards, lower lashes, wrists in
+#                            the cuffs; atlases.py --next: the lids round the eyes)
 
 MAX_BODY_M = 1.88          # CharacterStandard.h MaxNpcHeight 195 cm with hair, shoes and headroom
 BUDGET = 24000             # docs/characters.md: 24k triangles for an adult (18k for a hi3d child; MakeHuman children
@@ -192,8 +197,63 @@ def expression_units(look):
     """[(unit, race, weight)] of the person's resting expression (looks.py `expression`, MakeHuman expression units in
     their ancestry mix): baked into the base shape like the modelling targets, so the six morphs work on top of it."""
     race = look["macro"]["race"]
-    return [(u, r, float(w) * rw) for u, w in sorted(look.get("expression", {}).items())
+    expr = look.get("expression", {})
+    if NEXT:
+        expr = {u: next_lid(u, float(w)) for u, w in expr.items()}
+    return [(u, r, float(w) * rw) for u, w in sorted(expr.items())
             for r, rw in sorted(race.items()) if rw > 1e-3 and abs(float(w)) > 1e-4]
+
+
+# NEXT: the resting lids of build 7 (opened-up 0.3-0.55 and the closure run backwards) showed white above the iris
+# all round on 4 in 10 faces at close range, a stare: the lift kept at about half
+NEXT_LIDS = {"eye-opened-up": 0.5, "eye-closure": 0.4}
+
+
+def next_lid(unit, w):
+    k = NEXT_LIDS.get(unit.replace("left-", "").replace("right-", ""))
+    return w * k if k is not None and (w < 0 or "opened" in unit) else w
+
+
+# NEXT: the face's mean linear luminance of every skin tile (atlases.py's Skin atlas round the eyes, measured once on
+# the build 7 atlases), for light_hair_tint
+SKIN_FACE_LUM = {
+    "middleage_african_female": 0.05, "middleage_african_male": 0.049, "middleage_asian_female": 0.437,
+    "middleage_asian_male": 0.374, "middleage_caucasian_female": 0.396, "middleage_caucasian_male": 0.372,
+    "old_african_female": 0.033, "old_african_male": 0.047, "old_asian_female": 0.342, "old_asian_male": 0.222,
+    "old_caucasian_female": 0.39, "old_caucasian_male": 0.409, "young_african_female": 0.052,
+    "young_african_male": 0.041, "young_asian_female": 0.445, "young_asian_male": 0.364,
+    "young_caucasian_female": 0.464, "young_caucasian_female2": 0.433, "young_caucasian_male": 0.458,
+    "young_caucasian_male2": 0.365}
+_LUM = (0.2126, 0.7152, 0.0722)
+
+
+def light_hair_tint(rgb, look, knee, rest, skin_cap):
+    """NEXT: light brows and beards (blond, grey, white) read as pale bars and white paint spatter at close range,
+    worst on dark skin: the strands are opaque (masked Hair) and their tint is a solid light shape on the face.
+    Above a luminance of `knee` the tint keeps `rest` of what is over it, and never ends up lighter than `skin_cap`
+    times the face's own colour (the strands' grey detail is about half white, so a tint equal to the skin's
+    albedo draws them about as light as the skin): light, but reading as hair. Grey ones are warmed a little."""
+    rgb = np.array(rgb, dtype=np.float64)
+    lum = float(rgb @ np.array(_LUM))
+    if lum <= knee:
+        return rgb
+    skin = SKIN_FACE_LUM.get(look.get("skin", ""), 0.35) * float(look.get("skin_tint", 1.0)) * \
+        float(np.array(look.get("skin_rgb", (1.0, 1.0, 1.0)), dtype=np.float64) @ np.array(_LUM))
+    target = min(knee + rest * (lum - knee), max(skin_cap * skin, 0.02))
+    if target >= lum:
+        return rgb
+    out = rgb * (target / lum)
+    if rgb.max() - rgb.min() < 0.05:
+        out = out * np.array([1.06, 1.0, 0.90])
+    return out
+
+
+def brow_tint(look):
+    """The brows' tint (NEXT: light_hair_tint, no lighter than the face)."""
+    rgb = tuple(float(c) for c in look["brow_rgb"])
+    if not NEXT:
+        return rgb
+    return tuple(float(c) for c in light_hair_tint(rgb, look, 0.10, 0.30, 1.0))
 
 
 def add_expression(bm, look, troot):
@@ -571,8 +631,12 @@ def build_one(look, data, mats, out_dir):
     for o in [bm] + [p for p, _ in parts]:
         fold_keys(o)
     shape_hair(parts, body_tree)
+    if NEXT:
+        shorten_lower_lashes(parts, body_tree)
     oidx = bm.data.attributes.new("oidx", "INT", "POINT")
     oidx.data.foreach_set("value", np.arange(len(bm.data.vertices)))
+    if NEXT:
+        wrist_masks(bm)
     apply_modifiers(bm, {"MASK"})
     if len(bm.data.vertices) and not hasattr(bm.data.attributes.get("oidx"), "data"):
         raise RuntimeError("lost the vertex index attribute")
@@ -605,7 +669,7 @@ def build_one(look, data, mats, out_dir):
         elif k in ("teeth", "tongue"):
             sec = set_uvs(p, data, "%s/%s" % (k, p["res_name"]), uniform(nf, (0.5, 0.5, 0.5), 0.0))
         elif k == "eyebrows":
-            sec = set_uvs(p, data, "eyebrows/" + p["res_name"], uniform(nf, look["brow_rgb"], 1.0))
+            sec = set_uvs(p, data, "eyebrows/" + p["res_name"], uniform(nf, brow_tint(look), 1.0))
         elif k == "eyelashes":
             sec = set_uvs(p, data, "eyelashes/" + p["res_name"], uniform(nf, LASH_RGB, 1.0))
         elif k == "hair":
@@ -1107,6 +1171,18 @@ def hide_body_under(bm, garments):
                 ok = False
                 break
         hidden[i] = ok
+    if NEXT:
+        # the hidden body's edge zigzagged just inside the cuffs and collars (one vertex in, the next out): the
+        # body under a garment is kept three edge rings deeper, so its torn edge sits out of sight
+        ev = np.empty(len(me.edges) * 2, dtype=np.int64)
+        me.edges.foreach_get("vertices", ev)
+        ev = ev.reshape(-1, 2)
+        for _ in range(3):
+            vis = ~hidden
+            grow = np.zeros(n, bool)
+            grow[ev[vis[ev[:, 0]], 1]] = True
+            grow[ev[vis[ev[:, 1]], 0]] = True
+            hidden &= ~grow
     b = bmesh.new()
     b.from_mesh(me)
     b.verts.ensure_lookup_table()
@@ -1308,6 +1384,43 @@ def shape_hair(parts, body_tree):
             b.to_mesh(hair.data)
             hair.data.update()
         b.free()
+
+
+def shorten_lower_lashes(parts, body_tree, keep=0.4):
+    """NEXT: the lower lashes (MakeHuman's are as long as a third of the upper ones and stand out from the lid) caught
+    the sky as a light grey fringe under every eye at close range (the Hair material's sheen on near-black strands):
+    they are laid down onto the lid, so they read as the lower lid's lash line."""
+    lash = next((p for p, k in parts if k == "eyelashes"), None)
+    eyes = next((p for p, k in parts if k == "eyes"), None)
+    if lash is None or eyes is None or not len(lash.data.vertices):
+        return
+    n = len(lash.data.vertices)
+    co = np.empty(n * 3)
+    lash.data.vertices.foreach_get("co", co)
+    co = world(lash, co.reshape(-1, 3))
+    ne = len(eyes.data.vertices)
+    ec = np.empty(ne * 3)
+    eyes.data.vertices.foreach_get("co", ec)
+    ec = world(eyes, ec.reshape(-1, 3))
+    for side in (ec[:, 0] > 0, ec[:, 0] <= 0):
+        if not side.any():
+            continue
+        c = ec[side].mean(0)
+        r = float(np.linalg.norm(ec[side] - c, axis=1).max())
+        mine = (np.sign(co[:, 0]) == np.sign(c[0])) & (np.linalg.norm(co - c, axis=1) < 3 * r)
+        lower = mine & (co[:, 2] < c[2] - 0.25 * r)
+        if lower.sum() < 4:
+            continue
+        # each vertex keeps `keep` of its height over the lid's skin (never under 0.6 mm): the strip lies down along
+        # the lid instead of standing out of it
+        from mathutils import Vector
+        for i in np.nonzero(lower)[0]:
+            loc, nrm, _, dist = body_tree.find_nearest(Vector(co[i]), 0.02)
+            if loc is None or dist < 0.0006:
+                continue
+            loc = np.array(loc)
+            co[i] = loc + (co[i] - loc) * max(keep, 0.0006 / dist)
+    _set_world(lash, co)
 
 
 # styles that stood off the head like a helmet: (share of their height over the scalp kept, irregularity)
@@ -1540,6 +1653,54 @@ def garment_rest_y(name):
     return _REST_Y[name]
 
 
+def wrist_masks(bm, rings=3):
+    """NEXT: the garments' delete groups (MPFB's MASK modifiers) end in a zigzag at the forearm, and the torn skin edge
+    showed inside the cuffs (side view, from below; kids' jackets most). On the forearms and hands the hidden body
+    is kept `rings` edge rings further in under the sleeve, out of sight."""
+    masks = [m for m in bm.modifiers if m.type == "MASK" and m.vertex_group and bm.vertex_groups.get(m.vertex_group)]
+    if not masks:
+        return
+    me = bm.data
+    n = len(me.vertices)
+    gidx = {g.name: g.index for g in bm.vertex_groups}
+    arm_g = {gidx[k] for k in ("lowerarm_l", "lowerarm_r", "hand_l", "hand_r", "lowerarm_twist_01_l",
+                               "lowerarm_twist_01_r") if k in gidx}
+    if not arm_g:
+        return
+    region = np.zeros(n, bool)
+    member = {m.vertex_group: np.zeros(n, bool) for m in masks}
+    mi = {gidx[k]: k for k in member}
+    for v in me.vertices:
+        for g in v.groups:
+            if g.group in arm_g and g.weight > 0.3:
+                region[v.index] = True
+            if g.group in mi and g.weight > 0.5:
+                member[mi[g.group]][v.index] = True
+    hidden = np.zeros(n, bool)
+    for m in masks:
+        mem = member[m.vertex_group]
+        hidden |= mem if m.invert_vertex_group else ~mem
+    ev = np.empty(len(me.edges) * 2, dtype=np.int64)
+    me.edges.foreach_get("vertices", ev)
+    ev = ev.reshape(-1, 2)
+    keep = np.zeros(n, bool)
+    for _ in range(rings):
+        vis = ~hidden | keep
+        grow = np.zeros(n, bool)
+        grow[ev[vis[ev[:, 0]], 1]] = True
+        grow[ev[vis[ev[:, 1]], 0]] = True
+        keep |= grow & hidden & region
+    idx = np.nonzero(keep)[0].tolist()
+    if not idx:
+        return
+    for m in masks:
+        vg = bm.vertex_groups[m.vertex_group]
+        if m.invert_vertex_group:
+            vg.remove(idx)
+        else:
+            vg.add(idx, 1.0, "REPLACE")
+
+
 def delete_members(bm):
     """Body vertices in the delete groups that the MASK modifiers hide: {group name: set of vertex indices}."""
     names = {m.vertex_group for m in bm.modifiers if m.type == "MASK" and m.vertex_group}
@@ -1698,6 +1859,8 @@ def beard_rgb(look):
     rgb = rgb * dark
     if (h >> 8) % 10 < 3 and rgb.max() > 0.12:          # warmer
         rgb = rgb * np.array([1.08, 0.99, 0.90])
+    if NEXT:
+        rgb = light_hair_tint(rgb, look, 0.12, 0.35, 1.6)     # salt and pepper rather than white flecks
     return [float(c) for c in np.clip(rgb, 0, 1)]
 
 
@@ -1854,6 +2017,7 @@ def main():
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--shard", default="0/1")
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--next", action="store_true", help="the next build (8, the close-up pass): RES_NEXT=1 does the same")
     a = ap.parse_args(argv)
     shard, nshards = (int(x) for x in a.shard.split("/"))
     # the accessories' tiles (atlases.py writes them): stop here, once, rather than fail every model that wears one
