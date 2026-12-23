@@ -76,7 +76,17 @@ namespace LyudAudio
 			float TownDistM = 0.f;
 			/** 0..1 how closed the crowns are overhead (a wood's canopy: no field crickets under it). */
 			float Canopy = 0.f;
+			/** To Akademgorodok's middle (Content/UI/map.json "academ", -240, 625), metres along the ground. */
+			float AcademDistM = 1e9f;
 		};
+
+		/** Akademgorodok's lanes (map.json "academ", r 70 m): a campus among trees on the town's edge, its people indoors at
+		 *  their benches: the town's murmur half as loud there (-6 dB), back to the town's own by 160 m out
+		 *  (docs/audits/sound_places_1223.md: it was the market's to the decibel). */
+		inline float CampusHush(float AcademDistM)
+		{
+			return 1.f - 0.5f * Ramp(160.f, 70.f, AcademDistM);
+		}
 
 		/** The town's own clock, 0 at dead of night .. 1 through the day: up from half past five, full by eight, an evening
 		 *  that falls from eight (from nine in high summer, when the promenade is full till late) to a third by eleven,
@@ -95,16 +105,20 @@ namespace LyudAudio
 		}
 
 		/** The town's far murmur (the `town_far` loop, "a small town heard from a hill"), 0..1 of its full level: the
-		 *  town's clock, round the town (full within ~700 m of its centre, gone past ~1.8 km: the club's hill hears it, the North does not), stepping back near the surf
+		 *  town's clock, round the town (full in its streets, within ~350 m of its centre; half by 750 m; gone past ~1.8 km:
+		 *  the club's hill hears it, the North does not), stepping back near the surf
 		 *  (which covers it), fewer people out in heavy rain, dulled by a fog, outdoors only. */
 		inline float TownMurmur(const FDayInput& In)
 		{
-			const float Near = Ramp(1800.f, 700.f, In.TownDistM);
+			// in its own streets (within ~350 m of the centre: the town's 260 m and the terraces' ends) all of it; out past
+			// them half (-6 dB by 750 m: the woods behind the Aton coast, the orchard, the spring's ravine, the club's hill
+			// were the market's to the decibel, docs/audits/sound_places_1223.md); gone past ~1.8 km
+			const float Near = Ramp(1800.f, 700.f, In.TownDistM) * (1.f - 0.5f * Ramp(350.f, 750.f, In.TownDistM));
 			const float Surf = 0.45f + 0.55f * Ramp(60.f, 350.f, In.SeaDistM);
 			const float Wet = 1.f - 0.45f * Ramp(0.5f, 6.f, In.Rain);
 			// a thick fog swallows the far town too (the bed's hush dulls its own far sounds the same way)
 			const float Mist = 1.f - 0.3f * Clamp01(In.Fog);
-			return TownActivity(In.Hour, In.DayOfYear) * Near * Surf * Wet * Mist * Clamp01(In.Outdoors);
+			return TownActivity(In.Hour, In.DayOfYear) * Near * Surf * Wet * Mist * CampusHush(In.AcademDistM) * Clamp01(In.Outdoors);
 		}
 
 		/** Field crickets, 0..1 of the chorus: summer (mid-June .. mid-September) evenings and nights, dry, not in a strong

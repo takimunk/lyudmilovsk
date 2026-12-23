@@ -860,4 +860,7 @@ private:
 	uint64 ToneDice = 0x5EEDull;
 	/** The loop's level last set (it is adjusted only when it moves). */
 	float ToneLevelSet = -1.f;
+	/** The loop's slow wander (LyudAudio::Places::ToneDrift*): its share of the level now and the seconds to the next. */
+	float ToneDrift = 1.f;
+	double ToneDriftIn = 0.0;
 };

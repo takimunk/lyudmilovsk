@@ -102,5 +102,52 @@ namespace LyudAudio
 			OutLevel = Lo + (Hi - Lo) * U1;
 			OutSeconds = MinS + (MaxS - MinS) * U2;
 		}
+
+		/** Where a loop starts in its take, s, from a uniform U: anywhere but its last half second, so one of many of the same
+		 *  take (the valley's vents, the vending machines, a room tone heard in the next shop again) is not in step with
+		 *  the others or with the last time; a take of a second or less, or of no known length, from its start. */
+		inline float LoopStart(float U, float LenS)
+		{
+			return LenS > 1.f && LenS < 600.f ? U * (LenS - 0.5f) : 0.f;
+		}
+
+		/** Its pitch, 1 +- Vary from a uniform U: each vent of a field, each machine a voice of its own. */
+		inline float LoopPitch(float U, float Vary)
+		{
+			return 1.f + Vary * (2.f * U - 1.f);
+		}
+
+		/** A room tone's slow wander (ULyudCityThings): 0.88..1.06 of its level, a new one every 7..16 s, glided to over 4 s. */
+		constexpr float ToneDriftLo = 0.88f, ToneDriftHi = 1.06f, ToneDriftMinS = 7.f, ToneDriftMaxS = 16.f, ToneDriftGlideS = 4.f;
+
+		/**
+		 * The far grumble of the North's steaming cinder cone (north.json cones "cone", the Fumarole Valley round its foot),
+		 * per minute: a deep roll now and then, heard within a kilometre of it (the valley, the saddle, the rim, the
+		 * snowfield, the lava field; now and then at the camp and the meadows' edge; nothing at the gate or the hut), most
+		 * often near it, a little more at night when the valley is still (not louder: only nothing covers it), not in a
+		 * gale (the wind covers it). About one an hour at the edge, one in five minutes at the rim.
+		 * The bed's thunder voice plays it (FAmbience::Strike) at the cone's distance plus Depth: always a far, low roll
+		 * under 300 Hz, never a crack (a strike's crack is nearer than 1.5 km), quieter than a summer storm's far thunder.
+		 */
+		constexpr float VolcanoDepthM = 3000.f;
+		constexpr float VolcanoReachM = 1000.f;
+		/** How loud a grumble is against a thunderclap at its distance: a sixth at the cone's foot, a tenth at the reach's
+		 *  edge (the thunder voice is a storm's; the cone's roll is felt more than heard). */
+		inline float VolcanoGain(float DistM)
+		{
+			const float T = DistM <= 0.f ? 0.f : (DistM >= VolcanoReachM ? 1.f : DistM / VolcanoReachM);
+			return 0.17f - 0.07f * T;
+		}
+		inline float VolcanoRumble(float DistM, float WindEar, float SunDeg)
+		{
+			if (DistM >= VolcanoReachM)
+			{
+				return 0.f;
+			}
+			const float Near = DistM <= 250.f ? 1.f : 1.f - (DistM - 250.f) / (VolcanoReachM - 250.f);
+			const float Calm = WindEar <= 8.f ? 1.f : (WindEar >= 14.f ? 0.f : 1.f - (WindEar - 8.f) / 6.f);
+			const float Night = SunDeg < -4.f ? 1.25f : 1.f;
+			return (0.017f + 0.183f * Near * Near) * Calm * Night;
+		}
 	}
 }

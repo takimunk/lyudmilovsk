@@ -3,7 +3,8 @@
 // snow; the player's steps on each place's floor as it was (linoleum everywhere outside the town's rooms) and now; and
 // each place's own layers at the ear (the committed takes' measured loudness, tools/audio_levels.py, times the code's
 // gains). PlacesTest() (part of run.sh test) checks the rules of Private/Audio/SoundscapePlaces.h: the club's people's
-// bursts, the cable car's grip over the supports, a station hall's announcements.
+// bursts, the cable car's grip over the supports, a station hall's announcements; loops of one take side by side, the
+// North's cone (run.sh north, docs/audits/sound_places_1223.md).
 #include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/Audio/AmbienceDSP.h"
 #include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/Audio/SoundscapePlaces.h"
 
@@ -228,8 +229,144 @@ namespace PlacesSim
 
 using namespace PlacesSim;
 
-int PlacesMain(int, char**)
+namespace PlacesSim
 {
+	/** The North by ear (run.sh north; docs/audits/sound_places_1223.md): its places (Content/North/north.json "places",
+	 *  map metres), how many fumaroles each has within the 70 m they are heard in (vents, steams on the same north_vent
+	 *  take, mud pots and the spring), and the steaming cone at (-560, 3535). */
+	struct FNorthPlace { const char* Name; float X, Y; int Vents, Steams, Pots; };
+	const FNorthPlace NorthPlaces[] = {
+		{ "north_gate", 103.0f, 2437.0f, 0, 0, 0 }, { "north_hut", 121.0f, 2500.0f, 0, 0, 0 },
+		{ "north_meadows", 40.0f, 2760.0f, 0, 0, 0 }, { "north_old_cone", -370.0f, 2780.0f, 0, 0, 0 },
+		{ "north_camp", 134.0f, 3095.0f, 0, 0, 0 }, { "north_snowfield", -626.2f, 3156.7f, 0, 0, 0 },
+		{ "north_rim", -455.0f, 3212.0f, 0, 0, 0 }, { "north_saddle", -455.0f, 3345.0f, 0, 0, 0 },
+		{ "north_lava", -190.0f, 3606.0f, 0, 0, 0 }, { "north_spring", -290.0f, 3496.0f, 0, 1, 4 },
+		{ "north_fumaroles", -370.0f, 3507.0f, 3, 7, 4 }, { "north_crater", -538.0f, 3527.0f, 5, 4, 1 },
+		{ "north_beach", 833.4f, 3050.2f, 0, 0, 0 },
+	};
+	constexpr float ConeX = -560.f, ConeY = 3535.f;
+
+	/** A rumble at DistM over a calm bed (2 m/s, no sea): its loudest half second and the bed's level, dBFS; and where its
+	 *  energy is (the share over 300 Hz). */
+	void Rumble(float DistM, float& OutPeakDb, float& OutBedDb, float& OutLength, float Gain = 1.f)
+	{
+		FAmbience A;
+		A.Init(SR, 23);
+		FAmbienceParams P;
+		P.WindSpeed = 2.f;
+		P.TempC = 6.f;
+		std::vector<float> L(Buf), R(Buf);
+		double Bed = 0.0;
+		int NBed = 0;
+		const int Win = int(0.5f * SR / Buf);
+		std::vector<double> Th;
+		const int Blocks = int(40.f * SR / Buf);
+		for (int B = 0; B < Blocks; B++)
+		{
+			const float T = float(B * Buf) / SR;
+			if (B == int(3.f * SR / Buf))
+			{
+				A.Strike(DistM, 0.3f, Gain);
+			}
+			std::fill(L.begin(), L.end(), 0.f);
+			std::fill(R.begin(), R.end(), 0.f);
+			A.Render(L.data(), R.data(), Buf, P);
+			double E = 0.0;
+			for (int K = 0; K < Buf; K++)
+			{
+				E += 0.5 * (double(L[K]) * L[K] + double(R[K]) * R[K]);
+			}
+			if (T > 1.f && T < 3.f)
+			{
+				Bed += E;
+				NBed += Buf;
+			}
+			Th.push_back(double(A.VoiceRms[Thunder]) * A.VoiceRms[Thunder] * Buf);
+		}
+		double Best = 0.0;
+		int Over = 0;
+		const double BedMs = Bed / std::max(NBed, 1);
+		for (size_t I = 0; I + Win < Th.size(); I++)
+		{
+			double E = 0.0;
+			for (int K = 0; K < Win; K++)
+			{
+				E += Th[I + K];
+			}
+			Best = std::max(Best, E / (Win * Buf));
+		}
+		for (double E : Th)
+		{
+			Over += E / Buf > BedMs ? 1 : 0;
+		}
+		OutPeakDb = Db(float(std::sqrt(Best)));
+		OutBedDb = Db(float(std::sqrt(BedMs)));
+		OutLength = float(Over) * Buf / SR;
+	}
+
+	/** Of N copies of one take near at once, how many pairs stay in step (their pitches within 0.4%: the phase between
+	 *  them drifts less than a quarter second a minute, one loop heard twice, combed); Vary 0: the old start at pitch 1. */
+	int InStep(int N, float Vary, float BasePitch, FDice& Rng, std::vector<float>& Pitches)
+	{
+		for (int I = 0; I < N; I++)
+		{
+			Pitches.push_back(BasePitch * (Vary > 0.f ? Places::LoopPitch(Rng.Unit(), Vary) : 1.f));
+		}
+		int Locked = 0;
+		for (size_t I = 0; I < Pitches.size(); I++)
+		{
+			for (size_t J = I + 1; J < Pitches.size(); J++)
+			{
+				Locked += std::fabs(Pitches[I] - Pitches[J]) < 0.004f * Pitches[I] ? 1 : 0;
+			}
+		}
+		return Locked;
+	}
+
+	int North()
+	{
+		std::printf("The North by ear: the steaming cone's grumble (the bed's thunder at the cone's distance + %.0f m) and the valley's loops\n\n",
+			Places::VolcanoDepthM);
+		std::printf("%-16s %6s  %-23s %-26s %s\n", "place", "cone", "rumbles/h day / night", "a rumble: peak, bed, over", "north_vent pairs in step old -> new");
+		for (const FNorthPlace& Pl : NorthPlaces)
+		{
+			const float D = std::sqrt((Pl.X - ConeX) * (Pl.X - ConeX) + (Pl.Y - ConeY) * (Pl.Y - ConeY));
+			const float Day = 60.f * Places::VolcanoRumble(D, 2.f, 20.f), Night = 60.f * Places::VolcanoRumble(D, 2.f, -10.f);
+			char Lv[64] = "-";
+			if (Day > 0.f)
+			{
+				float Peak = 0.f, Bed = 0.f, Len = 0.f;
+				Rumble(D + Places::VolcanoDepthM, Peak, Bed, Len, Places::VolcanoGain(D));
+				std::snprintf(Lv, sizeof(Lv), "%.1f, %.1f dBFS, %.0f s", Peak, Bed, Len);
+			}
+			FDice Rng;
+			std::vector<float> OldP, NewP;
+			// old: every vent at pitch 1, every steam at 0.75, from their takes' top; new: AttachLoop's Vary, the vents by size
+			const int Old = InStep(Pl.Vents, 0.f, 1.f, Rng, OldP);
+			std::vector<float> OldS;
+			const int OldSteam = InStep(Pl.Steams, 0.f, 0.75f, Rng, OldS);
+			const int New = InStep(Pl.Vents, 0.07f, 1.f, Rng, NewP);
+			std::vector<float> NewS;
+			const int NewSteam = InStep(Pl.Steams, 0.08f, 0.75f, Rng, NewS);
+			std::printf("%-16s %5.0fm  %5.1f / %-15.1f %-26s %d -> %d (%d vents, %d steams, %d pots/spring)\n", Pl.Name, D, Day, Night, Lv,
+				Old + OldSteam, New + NewSteam, Pl.Vents, Pl.Steams, Pl.Pots);
+		}
+		float Storm = 0.f, Bed = 0.f, Len = 0.f;
+		Rumble(3000.f, Storm, Bed, Len);
+		std::printf("\nfor scale: a summer storm's thunder 3 km off peaks at %.1f dBFS over the same bed (%.1f)\n", Storm, Bed);
+		return 0;
+	}
+}
+
+int PlacesMain(int Argc, char** Argv)
+{
+	for (int K = 1; K < Argc; K++)
+	{
+		if (std::strcmp(Argv[K], "north") == 0)
+		{
+			return PlacesSim::North();
+		}
+	}
 	return Table();
 }
 
@@ -296,6 +433,36 @@ int PlacesTest()
 			Smin = std::fmin(Smin, Sec);
 		}
 		Check(Lo >= 0.85f && Hi <= 1.08f && Hi - Lo > 0.15f && Smin >= 6.f, "a room's loop wanders 0.85..1.08, slowly", Lo, Hi);
+	}
+	{
+		// loops of one take side by side (docs/audits/sound_places_1223.md): from anywhere in the take, each its own pitch
+		FDice Rng;
+		float Hi = 0.f, Lo = 99.f, PLo = 9.f, PHi = 0.f;
+		for (int I = 0; I < 2000; I++)
+		{
+			const float S = Places::LoopStart(Rng.Unit(), 4.f);
+			Lo = std::fmin(Lo, S);
+			Hi = std::fmax(Hi, S);
+			const float Pt = Places::LoopPitch(Rng.Unit(), 0.07f);
+			PLo = std::fmin(PLo, Pt);
+			PHi = std::fmax(PHi, Pt);
+		}
+		Check(Lo < 0.1f && Hi > 3.3f && Hi <= 3.5f, "a loop starts anywhere in its take but its last half second", Lo, Hi);
+		Check(Places::LoopStart(0.7f, 0.f) == 0.f && Places::LoopStart(0.7f, 1e4f) == 0.f, "a take of no known length (or endless) from its start");
+		Check(PLo >= 0.93f && PHi <= 1.07f && PHi - PLo > 0.12f, "its pitch within 1 +- Vary", PLo, PHi);
+		std::vector<float> OldP, NewP;
+		const int Old = PlacesSim::InStep(10, 0.f, 1.f, Rng, OldP), New = PlacesSim::InStep(10, 0.07f, 1.f, Rng, NewP);
+		Check(Old == 45 && New <= 4, "ten vents near at once: every pair in step before, hardly any now", float(Old), float(New));
+		// the North's cone: often at its foot, now and then at the camp, never at the gate; none in a gale; a far low roll
+		Check(Places::VolcanoRumble(200.f, 2.f, 20.f) > 0.15f && Places::VolcanoRumble(822.f, 2.f, 20.f) < 0.05f
+			&& Places::VolcanoRumble(822.f, 2.f, 20.f) > 0.f && Places::VolcanoRumble(1283.f, 2.f, 20.f) == 0.f,
+			"the cone: a rumble every few minutes at its foot, now and then at the camp, none at the gate",
+			Places::VolcanoRumble(200.f, 2.f, 20.f), Places::VolcanoRumble(822.f, 2.f, 20.f));
+		Check(Places::VolcanoRumble(200.f, 15.f, 20.f) == 0.f, "the cone: lost in a gale");
+		float Peak = 0.f, Bed = 0.f, Len = 0.f, Storm = 0.f;
+		PlacesSim::Rumble(Places::VolcanoDepthM + 20.f, Peak, Bed, Len, Places::VolcanoGain(20.f));
+		PlacesSim::Rumble(3000.f, Storm, Bed, Len);
+		Check(Peak > Bed + 8.f && Peak < Storm - 10.f, "the cone at its foot: over a calm bed, well under a storm's thunder 3 km off", Peak, Storm);
 	}
 	{
 		// the floors: the steps are heard on each (a cabin's terrazzo clicks, as the station's)
