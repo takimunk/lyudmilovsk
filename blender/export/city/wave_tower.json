@@ -1446,10 +1446,10 @@
     10.18,
     2.9
    ],
-   "lumens": 1824.0,
-   "colour": "#FFD2A0",
+   "lumens": 1500,
+   "colour": "#FFC487",
    "kind": "public",
-   "radius": 10.0
+   "radius": 8.0
   },
   {
    "pos": [
@@ -1545,10 +1545,10 @@
     13.163,
     2.9
    ],
-   "lumens": 1920.0,
-   "colour": "#FFE2B8",
+   "lumens": 1750,
+   "colour": "#F6F2EA",
    "kind": "public",
-   "radius": 10.0
+   "radius": 9.0
   },
   {
    "pos": [
@@ -1556,10 +1556,10 @@
     14.384,
     2.9
    ],
-   "lumens": 1920.0,
-   "colour": "#FFF0DC",
+   "lumens": 1700,
+   "colour": "#FFEBD2",
    "kind": "public",
-   "radius": 10.0
+   "radius": 9.0
   },
   {
    "pos": [
@@ -27905,7 +27905,7 @@
  ],
  "tris": {
   "shell": 50416,
-  "detail": 99450,
+  "detail": 104220,
   "windows": 3804,
   "dress": 2384
  }

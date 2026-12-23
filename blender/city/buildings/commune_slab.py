@@ -29,6 +29,7 @@ import math
 import dress_kit as dk
 import interior_kit as kit
 import _homes2kit as h2
+import _r7pubkit as rk
 
 from citykit import box, prism, ring, DOOR_W
 from _cons_util import wall, win, hface, rect
@@ -476,6 +477,7 @@ def _furnish_hall(B, mirror=False):
     _depth2(B, H)                 # last: new wall clocks take kit_clock_<n> numbers after the old ones
     _dress_hall(B, H)             # the swappable sets go after everything else (docs/city_dress.md)
     _homes_hall(B, H)
+    _r7_hall(B, H)
 
 
 def _homes_hall(B, H):
@@ -492,6 +494,87 @@ def _homes_hall(B, H):
     H.p(kit.mosaic_panel, -22.4, 6.4, 270.0, name="tile_6", w=2.4, h=2.4, zc=4.7)
     H.p(h2.toy_blocks, -32.95, 3.3, 0.0, seed=4)
     H.p(h2.teddy, -32.2, 3.32, 200.0, mat="CT_Wood")
+
+
+def _r7_wall(H, pts, holes=(), **kw):
+    """A wall finish of the hall given in the west variant (room on the left); mirrored for the east one."""
+    P = [(H.X(x), y) for x, y in pts]
+    L = rk.wall_length(P)
+    if H.mir:
+        P = P[::-1]
+        holes = [(L - s1, L - s0, z0, z1) for (s0, s1, z0, z1) in holes]
+    rk.wall(H.B.detail, P, 0.0, holes=holes, rail_holes=rk.hung_holes(H.B, P), **kw)
+
+
+def _r7_hall(B, H):
+    """2026-12-23 round 7 (public rooms): the house's own canteen-laundry-club, run by the residents on duty and used by
+    everybody from the pensioners at the dominoes to the children on the rug. Told by its surfaces: a sage oil-paint
+    dado with a wooden rail all round (the paint every house hall had), pale blue tiles with white joints where the water is
+    (behind the serving line and the five machines), the gym corner boarded in pale wood, warm cream paint above to a red constructivist band
+    high on the walls; terracotta quarry tiles under the serving line worn grey where the queue stands, a striped
+    runner up the aisle from the door, a chequer under the machines, pale boards under the gym mats. The light: the six
+    table pendants warmer and lower in lumens so they make pools, the serving line the brightest warm place, a cooler
+    light over the laundry and the gym, enamel shades hung low over the counter and the machines (decor). No things,
+    spots or lamps added; every new floor piece is a flat finish (3-6 mm) or stays off the ways."""
+    d = B.detail
+    X = H.X
+    GREEN, RAIL, RED, CREAM = "CT_PlasterGreen", "CT_Wood", "CT_PlasterRed", "CT_PlasterYellow"
+    band_ = (3.3, 3.55, RED)
+    # ---- walls (west variant: x -34.6 .. -22.4, y 1.4 .. 12.6)
+    # back wall (kitchen): white tiles to 1.8 behind the serving line, sage paint beyond it
+    _r7_wall(H, [(-22.4, 12.6), (-24.4, 12.6)], lower=GREEN, dado=1.6, rail=RAIL, upper=CREAM, top=3.3, skirt="CT_ConcreteDark",
+             holes=[(1.0, 2.1, 4.0, 5.6)], frieze=band_)
+    _r7_wall(H, [(-24.4, 12.6), (-34.0, 12.6)], lower="CT_PlasterBlue", dado=1.8, rail=RED, grout=(0.15, "CT_TileWhite"), upper=CREAM, top=3.3,
+             holes=[(0.0, 9.6, 4.0, 5.6)], frieze=band_)
+    _r7_wall(H, [(-34.0, 12.6), (-34.6, 12.6)], lower=GREEN, dado=1.6, rail=RAIL, upper=CREAM, top=3.3, frieze=band_)
+    # west wall: paint, the laundry tiled (y 9.4 .. 3.4), the high windows (z 3 .. 5.6, y 11 .. 3.5)
+    win_w = [(1.6, 9.1, 3.0, 5.6)]
+    _r7_wall(H, [(-34.6, 12.6), (-34.6, 9.4)], lower=GREEN, dado=1.6, rail=RAIL, upper=CREAM, top=3.3, skirt="CT_ConcreteDark",
+             holes=[(1.6, 3.2, 3.0, 5.6)], frieze=band_)
+    _r7_wall(H, [(-34.6, 9.4), (-34.6, 3.4)], lower="CT_PlasterBlue", dado=1.8, rail=RED, grout=(0.15, "CT_TileWhite"), upper=CREAM, top=3.3,
+             holes=[(0.0, 5.9, 3.0, 5.6)], frieze=band_)
+    _r7_wall(H, [(-34.6, 3.4), (-34.6, 1.4)], lower=GREEN, dado=1.3, rail=RAIL, upper=CREAM, top=3.3, skirt="CT_ConcreteDark", frieze=band_)
+    # front wall: the piers between the big windows and the door, and the strip under the windows
+    _r7_wall(H, [(-34.6, 1.4), (-22.4, 1.4)], lower=GREEN, dado=1.6, rail=RAIL, upper=CREAM, top=3.3, skirt="CT_ConcreteDark",
+             holes=[(0.2, 4.0, 0.5, 5.6), (4.9, 7.3, 0.0, 2.7), (4.9, 7.3, 3.0, 5.6), (8.2, 12.0, 0.5, 5.6)], frieze=band_)
+    # east wall (blind): paint up to the gym, then the gym's boarding
+    _r7_wall(H, [(-22.4, 1.4), (-22.4, 8.0)], lower=GREEN, dado=1.6, rail=RAIL, upper=CREAM, top=3.3, skirt="CT_ConcreteDark", frieze=band_)
+    _r7_wall(H, [(-22.4, 8.0), (-22.4, 12.6)], dado=1.6, rail=RAIL, upper=CREAM, top=3.3, board=((WOODL_, WOODL_, "CT_Wood"), 0.11), seed=7,
+             frieze=band_)
+    # ---- floors (flat, 3-6 mm over the hall floor)
+    P = lambda u, v: (X(u), v)
+    rk.cells(d, P, (-33.95, 9.55, -24.45, 12.55), 0.004, mats=(RED, RED, "CT_Leather", RED), size=0.3, gap=0.01,
+             seed=5, under="CT_ConcreteDark")
+    for k, (u, v) in enumerate(((-31.8, 9.95), (-29.4, 9.9), (-27.0, 9.95))):      # the queue's grey wear in the terracotta
+        rk.blob(d, "CT_PlasterGrey", X(u), v, 0.0055, 0.9, 0.28, seed=k + 3, rough=0.3)
+    rk.cells(d, P, (-34.55, 3.45, -33.05, 9.35), 0.004, mats=("CT_TileWhite", "CT_PlasterGrey"), size=0.3, seed=-1)
+    rk.planks(d, P, (-25.2, 8.1, -22.45, 12.55), 0.003, (WOODL_, WOODL_, "CT_Wood"), w=0.12, seed=11, along="u")
+    # the aisle runner from the door mat to the queue (striped home-woven, a red border)
+    rk.cells(d, P, (-28.95, 2.6, -28.05, 9.45), 0.005, cell="rug_3", size=0.9)
+    rk.border(d, P, (-29.03, 2.52, -27.97, 9.53), 0.0045, 0.08, RED)
+    # ---- the light of the rooms within the room
+    for x in (-32.0, -29.0, -26.0):
+        for y in (5.0, 7.9):
+            rk.relamp(B, (X(x), y, 6.4 - 1.5), maxd=0.1, lumens=820, colour="#FFC890", radius=5.0)
+    rk.relamp(B, (X(-31.0), 10.0, 5.0), maxd=0.1, lumens=1100, colour="#FFCF94", radius=7.0)   # the serving line
+    rk.relamp(B, (X(-26.5), 10.0, 5.0), maxd=0.1, lumens=1000, colour="#FFD7A2", radius=7.0)
+    rk.relamp(B, (X(-28.5), 3.0, 5.0), maxd=0.1, lumens=520, colour="#FFE6C8", radius=6.5)    # the door: dimmer
+    rk.relamp(B, (X(-23.4), 6.5, 5.0), maxd=0.1, lumens=620, colour="#F2F0EA", radius=7.0)    # gym, dominoes: cool
+    for x in (-32.2, -29.2, -26.2):                       # enamel shades low over the serving line (decor)
+        rk.enamel_shade(B, X(x), 10.7, HALL_H - 0.012, drop=3.75, mat=GREEN, r=0.24)
+    for y in (4.75, 7.95):                                 # and over the machines, cooler white ones
+        rk.tube_light(B, X(-33.9), y, HALL_H - 0.012, yaw=90.0, L=1.25, drop=3.65)
+    # ---- life: the duty cooks' aprons by the kitchen, the cleaner's bucket in the laundry corner, a cardigan left on
+    # a chair at the table nearest the radiator, a thermos and a mug at the dominoes
+    H.p(rk.apron_hooks, -25.05, 12.6, 0.0, zc=1.75, w=0.75,
+        items=(("CT_TileWhite", 0.8), ("CT_PlasterRed", 0.65), ("CT_TileWhite", 0.7)))
+    H.p(rk.mop_bucket, -34.2, 9.75, 30.0)
+    H.p(rk.cardigan, -32.0, 4.25 - 0.23, 180.0, z=0.84, mat="CT_PlasterBlue" if H.mir else "CT_PlasterYellow")
+    H.p(rk.thermos, -24.15, 6.35, 0.0, z=0.72, mat="CT_PlasterGreen")
+    H.p(rk.mug, -23.9, 6.36, 30.0, z=0.72, mat="CT_PlasterRed")
+
+
+WOODL_ = "CT_WoodLight"
 
 
 def _switch_plate(B, x, y, z=0.0, yaw=0.0, zc=1.3):
