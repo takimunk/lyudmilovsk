@@ -616,6 +616,13 @@ void ULyudBiteSubsystem::TickJaw(float DeltaTime)
 	{
 		return;
 	}
+	if (!LyudPlayer::PawnHero(GetWorld()))
+	{
+		// flown off as a bird, the pawn gone: no jaw heard at the world's origin
+		JawChewNext = JawSwallowIn = JawAgain = -1.f;
+		JawOwed = 0.f;
+		return;
+	}
 	LyudBiteBeats::FJaw Jaw{ JawChewNext, JawOwed, JawSwallowIn, JawAgain };
 	const LyudBiteBeats::EJaw Heard = LyudBiteBeats::Step(Jaw, DeltaTime);
 	JawChewNext = Jaw.ChewNext;
