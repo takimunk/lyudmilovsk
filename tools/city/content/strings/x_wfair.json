@@ -725,9 +725,9 @@
   "ja": "縁日の切符売り場で切符を買う"
  },
  "quest.wfair_weekend.ticket.log": {
-  "ru": "Билет в кармане: розовый, с дырочкой для нитки.",
-  "en": "The ticket is in my pocket: pink, with a hole for a thread.",
-  "ja": "切符はポケットの中。ピンク色で、糸を通す穴があいている。"
+  "ru": "Касса ярмарки — будка у входа, где висит афиша. Сначала билет: без него ни на одну карусель не пустят.",
+  "en": "The fair's ticket booth is by the entrance, under the poster. A ticket first: no ride lets you on without one.",
+  "ja": "縁日の切符売り場は入口のポスターの下にある。まずは切符。切符がないと、どの乗り物にも乗せてもらえない。"
  },
  "quest.wfair_weekend.ride.obj": {
   "ru": "Прокатиться на цепочной карусели",
@@ -735,9 +735,9 @@
   "ja": "回転ブランコに乗る"
  },
  "quest.wfair_weekend.ride.log": {
-  "ru": "Летал над набережной на цепочках. Кеды чуть не улетели отдельно.",
-  "en": "I flew over the promenade on the chains. My sneakers nearly flew off on their own.",
-  "ja": "鎖のブランコで遊歩道の上を飛んだ。スニーカーだけ別に飛んでいきそうだった。"
+  "ru": "Билет в кармане: розовый, с дырочкой для нитки. Теперь на цепочную карусель.",
+  "en": "The ticket is in my pocket: pink, with a hole for a thread. Now for the chain swing.",
+  "ja": "切符はポケットの中。ピンク色で、糸を通す穴があいている。さあ、回転ブランコへ。"
  },
  "quest.wfair_weekend.apple.obj": {
   "ru": "Купить карамельное яблоко",
@@ -745,9 +745,9 @@
   "ja": "りんご飴を買う"
  },
  "quest.wfair_weekend.apple.log": {
-  "ru": "Яблоко в карамели: хрустит, как тонкий лёд, а внутри кислое.",
-  "en": "A candy apple: it cracks like thin ice, and it's sour inside.",
-  "ja": "りんご飴。薄い氷みたいにぱりっと割れて、中は酸っぱい。"
+  "ru": "Летал над набережной на цепочках. Кеды чуть не улетели отдельно. Теперь бы чего-нибудь сладкого: у палатки с яблоками пахнет карамелью.",
+  "en": "I flew over the promenade on the chains. My sneakers nearly flew off on their own. Now for something sweet: the apple tent smells of caramel.",
+  "ja": "鎖のブランコで遊歩道の上を飛んだ。スニーカーだけ別に飛んでいきそうだった。今度は甘いものを。りんごのテントからカラメルの匂いがする。"
  },
  "quest.wfair_weekend.lights.obj": {
   "ru": "Вечером посмотреть на огни ярмарки с парапета",
@@ -755,9 +755,9 @@
   "ja": "夕方、欄干から縁日の灯りをながめる"
  },
  "quest.wfair_weekend.lights.log": {
-  "ru": "Гирлянды зажглись на закате. Стоял у парапета, пока не доел яблоко.",
-  "en": "The garlands came on at sunset. I stood by the parapet till I'd finished my apple.",
-  "ja": "日没に電飾がともった。りんご飴を食べ終わるまで欄干のそばに立っていた。"
+  "ru": "Яблоко в карамели: хрустит, как тонкий лёд, а внутри кислое. Гирлянды зажгут на закате, смотреть на них лучше с парапета.",
+  "en": "A candy apple: it cracks like thin ice, and it's sour inside. The garlands come on at sunset; the parapet is the place to watch them from.",
+  "ja": "りんご飴。薄い氷みたいにぱりっと割れて、中は酸っぱい。電飾は日没にともる。ながめるなら欄干からがいちばんだ。"
  },
  "city.wf.pt.cash": {
   "ru": "Ярмарка: касса",
