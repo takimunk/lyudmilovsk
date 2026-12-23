@@ -356,6 +356,195 @@ def check_saveload(t, allow, used, verbose):
                 break
     return probs, ['loads walked: %d' % loads], None
 
+# ------------------------------------------------------------------------------------------------------------ hints
+
+SLACK_M = 20.0   # a door or a bench just outside a place's circle is still "there"
+# places whose map circle is only a marker on a long strip: not judged
+STRIPS = {'promenade': "the sea front runs the town's whole length (city_plan promenade_units W1-U01..); map.json's circle "
+                       "(r 40 at y 850) only marks it"}
+# events that begin a walk elsewhere and end at the marked place (a stage's jump lands at the walk's start)
+WALKS = {'reach', 'animal_walk_reach'}
+
+
+def where_index(t):
+    """Every id the data gives a ground position (metres, x/y as map.json): map places, people_places places and flats,
+    the plan's plots, spots and promenade units, the developer's teleports. Kinds of people_places places too."""
+    pos, kinds = {}, {}
+
+    def put(i, xy):
+        if i and xy and low(i) not in pos:
+            pos[low(i)] = (float(xy[0]), float(xy[1]))
+    for p in t.map_json.get('places', []):
+        put(p['id'], (p['x'], p['y']))
+    pp = t.opt_json('PeopleData', 'people_places.json') or {}
+    for p in pp.get('places', []):
+        xy = p.get('door') or (p.get('slots') or [{}])[0].get('pos')
+        put(p['id'], xy)
+        if xy:
+            kinds.setdefault(low(p.get('kind', '')), []).append((low(p['id']), (float(xy[0]), float(xy[1]))))
+    for f in pp.get('flats', []) if isinstance(pp.get('flats'), list) else []:
+        put(f.get('id'), f.get('door'))
+    plan = t.opt_json('City', 'city_plan.json') or {}
+    for k in ('plots', 'spots', 'promenade_units'):
+        for o in plan.get(k, []):
+            if isinstance(o, dict):
+                put(o.get('id'), o.get('map') or o.get('front') or o.get('door'))
+    tps = {}
+    for f in sorted(questsim.glob.glob(os.path.join(t.content, 'Dev', 'teleports', '*.json'))):
+        for tp in questsim.read_json(f).get('teleports', []):
+            if 'x' in tp and 'y' in tp:
+                tps.setdefault(low(tp['id']), (float(tp['x']), float(tp['y'])))
+    return pos, kinds, tps
+
+
+def resolve(pos, i):
+    """A position for an id; a sub-place (P-SANATORIUM-DINING, P-T1H2/3-02) falls back to the plot it is part of."""
+    i = low(i or '')
+    while i:
+        if i in pos:
+            return pos[i]
+        cut = max(i.rfind('-'), i.rfind('/'))
+        if cut <= 0:
+            return None
+        i = i[:cut]
+    return None
+
+
+def person_spots(t, pos, kinds):
+    """Where each person is to be found: (label, (x, y), hours) for each duty and the home."""
+    acts = {a['id']: a for a in (t.opt_json('PeopleData', 'activities.json') or {}).get('activities', [])}
+    out = {}
+    for f in ('people.json', 'townsfolk.json'):
+        for p in (t.opt_json('PeopleData', f) or {}).get('people', []):
+            spots = []
+            for du in p.get('duties', []):
+                hours = '%s-%s' % tuple(du.get('hours', ['?', '?'])[:2])
+                if du.get('place'):
+                    xy = resolve(pos, du['place'])
+                    if xy:
+                        spots.append((du['place'], xy, hours))
+                        continue
+                for kind in acts.get(du.get('activity'), {}).get('places', []):
+                    for pid, xy in kinds.get(low(kind), []):
+                        spots.append((pid, xy, hours))
+            if p.get('home'):
+                xy = resolve(pos, p['home'])
+                if xy:
+                    spots.append((p['home'], xy, 'home'))
+            out[low(p['key'])] = spots
+            if p.get('body'):
+                out.setdefault(low(p['body'].split('/')[-1]), spots)
+    return out
+
+
+def inside(t, place, xy):
+    pl = t.places.get(low(place))
+    if not pl or not pl.get('r') or pl.get('kind') in ('town', 'land') or low(place) in STRIPS:
+        return None   # a region (club, valley, sea; the town, the land): its marker is "somewhere there", not judged
+    return ((pl['x'] - xy[0]) ** 2 + (pl['y'] - xy[1]) ** 2) ** 0.5 <= pl['r'] + SLACK_M
+
+
+def check_hints(t, allow, used, verbose):
+    """Each objective's map marker ("place") is a map place; a reach's marker is its own target; the stage's developer
+    jump lands inside the marked place; the person a talk/bring marks is found inside it (a duty or the home)."""
+    pos, kinds, tps = where_index(t)
+    people = person_spots(t, pos, kinds)
+    probs, stats, warns = [], {}, []
+    seen_unknown = set()
+    devs = {(low(q.get('id', '')), low(st.get('id', ''))): st.get('dev') or {}
+            for q in t.quests_json.get('quests', []) for st in q.get('stages', [])}
+
+    def fail(key, text):
+        if key in allow:
+            used.add(key)
+        else:
+            probs.append(text)
+    for d in t.defs:
+        for s in d.stages:
+            marked = []
+            for o in s.objectives:
+                if not o.place:
+                    stats['no marker'] = stats.get('no marker', 0) + 1
+                    continue
+                if low(o.place) not in t.places:
+                    fail('hint %s.%s' % (d.id, o.id), '%s.%s: marker "%s" is no map place' % (d.id, o.id, o.place))
+                    continue
+                if low(o.event) not in WALKS:
+                    marked.append(o.place)   # a reach stage's jump lands where the walk begins, away from its end
+                if low(o.event) == 'reach' and low(o.target) != low(o.place):
+                    fail('hint %s.%s' % (d.id, o.id), '%s.%s: reach %s marked at %s' % (d.id, o.id, o.target, o.place))
+                if low(o.event) in ('talk', 'bring'):
+                    who = low(o.target.split('@')[-1])
+                    spots = [sp for sp in people.get(who, []) if sp[2] != 'home']
+                    if who in people and not spots:
+                        stats['person free all day (home only)'] = stats.get('person free all day (home only)', 0) + 1
+                        continue
+                    if not spots:
+                        seen_unknown.add(who)
+                        stats['person not placed by the data'] = stats.get('person not placed by the data', 0) + 1
+                        continue
+                    ins = [inside(t, o.place, xy) for _l, xy, _h in spots]
+                    if None in ins:
+                        stats['region marker'] = stats.get('region marker', 0) + 1
+                    elif any(ins):
+                        stats['person inside the marker'] = stats.get('person inside the marker', 0) + 1
+                    else:
+                        near = sorted(spots, key=lambda sp: (t.places[low(o.place)]['x'] - sp[1][0]) ** 2 + (t.places[low(o.place)]['y'] - sp[1][1]) ** 2)[:3]
+                        # a person's duty is not all their day (they walk, shop, sit out): told, not failed
+                        warns.append('%s.%s: %s %s marked at %s; their duties are at %s'
+                                     % (d.id, o.id, o.event, o.target, o.place, ', '.join('%s (%s)' % (l, h) for l, _xy, h in near)))
+            tp = devs.get((low(d.id), low(s.id)), {}).get('tp')
+            # (a stage with a walk lands at the walk's start; one with markers at several places, at one of its rounds)
+            walks = any(low(o.event) in WALKS for o in s.objectives) or len({low(m) for m in marked}) > 1
+            if tp and marked and not walks:
+                xy = tps.get(low(tp)) or resolve(pos, tp)
+                if not xy:
+                    stats['dev jump without a fixed spot'] = stats.get('dev jump without a fixed spot', 0) + 1
+                    continue
+                ins = [inside(t, m, xy) for m in marked]
+                if any(ins) or all(x is None for x in ins):
+                    stats['dev jump inside the marker'] = stats.get('dev jump inside the marker', 0) + 1
+                else:
+                    fail('jump %s.%s' % (d.id, s.id), '%s.%s: the developer jump %s lands %.0f m from the marked %s'
+                         % (d.id, s.id, tp, min(((t.places[low(m)]['x'] - xy[0]) ** 2 + (t.places[low(m)]['y'] - xy[1]) ** 2) ** 0.5
+                                                 - t.places[low(m)]['r'] for m in marked if inside(t, m, xy) is not None),
+                            '/'.join(marked)))
+    info = ['markers: ' + ', '.join('%s %d' % kv for kv in sorted(stats.items()))] + ['person: ' + w for w in warns]
+    if verbose and seen_unknown:
+        info.append('people the data does not place (aboard the ship, the club): ' + ', '.join(sorted(seen_unknown)))
+    return probs, info, None
+
+
+# ------------------------------------------------------------------------------------------------------------ windows
+
+RECURRING = {'weekly', 'date', 'nth_weekday', 'easter_orthodox', 'new_moon', 'full_moon', 'weekday_on_after', 'trigger'}
+
+
+def check_windows(t, allow, used, verbose):
+    """A step bound to a festival's day (festival, festival_visit/_watch/_lantern/_wish <festival>[.<phase>], a start_on
+    festival) names a festival whose calendar rule comes back (each year, week or with its trigger): missed, it waits."""
+    fe = t.opt_json('PeopleData', 'festivals.json') or {}
+    rules = {low(f['id']): (f.get('when') or {}).get('rule', '') for f in fe.get('festivals', [])}
+    probs, n = [], 0
+    for d in t.defs:
+        wants = [('start', d.start_event, d.start_target)] + [(s.id, o.event, o.target) for s in d.stages for o in s.objectives]
+        for where, ev, tgt in wants:
+            # (festival_lantern's target is the lantern's kind, sky_lantern / water_lantern: its day is the quest's start_on)
+            if not low(ev).startswith('festival') or low(ev) == 'festival_lantern' or not tgt or tgt.endswith('*'):
+                continue
+            n += 1
+            fid = low(tgt.split('.')[0])
+            rule = rules.get(fid)
+            if rule is None:
+                probs.append('%s.%s: %s %s names no festival' % (d.id, where, ev, tgt))
+            elif rule not in RECURRING:
+                key = 'window %s.%s' % (d.id, where)
+                if key in allow:
+                    used.add(key)
+                else:
+                    probs.append('%s.%s: %s %s: festival %s comes by rule "%s", not known to recur' % (d.id, where, ev, tgt, fid, rule))
+    return probs, ['festival steps: %d, rules: %s' % (n, ', '.join(sorted(set(rules.values()))))], None
+
 # ------------------------------------------------------------------------------------------------------------ main
 
 def main(argv):
@@ -372,12 +561,22 @@ def main(argv):
     checks = [('endings: every quest ends with a response of its own', check_endings),
               ('before: a step done before the quest is taken never leaves it stuck', check_before),
               ('order: a step done out of order is counted or can be done again', check_order),
-              ('saveload: a save and load after any step restores the stage and the quest ends the same', check_saveload)]
+              ('saveload: a save and load after any step restores the stage and the quest ends the same', check_saveload),
+              ('hints: every marker is where its step happens (map place, the jump, the person)', check_hints),
+              ('windows: a festival step waits for the festival to come again', check_windows)]
     for name, fn in checks:
         probs, info, _extra = fn(t, allow_all, used, verbose)
         r.check(name, probs)
         for line in info:
             print('       %s' % line)
+    # the walks would see the fault this round fixed: without BeginStage's stamp pre-count, a stamp got early is a dead end
+    planted = []
+    if t.rules.begin_stamp:
+        t.rules.begin_stamp = False
+        if not check_before(t, {}, set(), False)[0]:
+            planted.append('with BeginStage reading no stamps, "before" finds no stuck quest (the walk does not feed once-only events)')
+        t.rules.begin_stamp = True
+    r.check('self-test: the walk finds a planted fault (BeginStage without the stamp pre-count)', planted)
     stale = sorted(set(allow_all) - used)
     r.check('allow-list: no stale lines (tools/check_quest_walk_allow.json)', ['stale: %s' % k for k in stale])
     if r.fails:
