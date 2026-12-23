@@ -90,7 +90,14 @@ the lit lane in the evening (`wfair_lights`), the chain swing running (`wfair_ch
 (`wfair_boats`); a resident posing in the painted photo board is `wfair_board`, and the board's act (`"open": "photo_pose"`,
 `PoseAtBoard`) has a passer-by take the hero there with his own camera (the head shown for that capture). A sharp print
 sends `photo <tag>` and earns `photo_life/<tag>`; the quest `wfair_photos` «Огни ярмарки» (the fair's cashier) wants three
-of them. The map place `wfair` «Ярмарочная аллея» names prints taken on the lane.
+of them. The map place `wfair` «Ярмарочная аллея» names prints taken on the lane. The step behind the board fades in from
+black (0.35 s); he holds still (move and look) until the passer-by's shutter, the frame is kept only with him still in the
+hole (within 45 cm), and the camera comes back with its strap's buckle (round 12, `Private/Photo/PhotoFeelModel.h`).
+
+At the studio's counter (round 12) the envelope of prints is heard (`diary_pages`), the films paid for (`rest_coins`), and
+0.9 s later the album opens on the newest page when he is still at the counter and nothing else came up. A contest's prize
+is counted out (`rest_coins`), a first place applauded (`sail_prize_claps`). `tools/longsim/run.sh` plays the film from
+loading to the album and the contest against these beats.
 
 ## Files
 

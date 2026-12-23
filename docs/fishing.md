@@ -51,6 +51,9 @@ right the chosen fish's page: its picture and description, its usual length, the
 Gastronom pays a kilo, and in pencil the hero's own record of it from the angler's log (how many, the record grams and cm, the
 day of the first). At the foot: fish caught, kinds of the 26, fish fried at the diner. N or Esc shuts it; the game goes on.
 
+The cover is heard opening and shutting (`diary_open`, `diary_close`), another fish's page with a leaf (`diary_page`) and it
+comes in softly; a switch of the language writes the open book again at the same page (round 12).
+
 ## The journal, the forecast
 
 The book's first page is «Мой журнал»: today's forecast (`ULyudFishing::Forecast`, the strongest reason now: the dusk, a falling
@@ -91,7 +94,15 @@ close by: «Y — сдать рыбу повару (N шт., X ₽)». It takes 
 good size (0.85 of the usual length, each fish by its own weight: `ULyudFishingState::BagFish`), dearest first, 8 a day, at 1.6 x the Gastronom's price (`LyudFishing::RestaurantPrice`;
 `ULyudFishingState::KitchenOffer / SellToKitchen`, the day's count saved). The restaurant's own building and cooks are another
 branch's: when it lands, its kitchen can call `SellToKitchen` itself, or the door's place in `fishing.json` moves to its pass.
-Console: `lyud.Fish.Kitchen [sell]`.
+Console: `lyud.Fish.Kitchen [sell]`. Y hands the catch over (round 12, `Private/Fishing/FishFeelModel.h`): the right hand out
+at the chest, palm up, for 0.85 s when it is free (with the rod up only the sounds), the paper as the fish leaves it
+(`food_wrap`, 0.18 s) and the coins into the palm (`rest_coins`, 0.6 s).
+
+Every strike whips at the rod's tip (`rod_swish`), a fish on or not; a fish working the hook out of a slack line swirls away
+(`fish_splash`); X changes the bait with the tin's lid (`pack_open`). The eleven catchables without a built mesh (salmon,
+whitefish, smelt, twaite shad, roach, vimba, eel, rock gunnel, fourhorn sculpin, black goby, nine-spined stickleback) show
+their nearest look-alike's mesh and skin at their own length (`LyudFishFeel::LookAlike`) until theirs is imported.
+`tools/longsim/run.sh` plays whole sessions against all of it.
 
 ## Cooking the catch
 
