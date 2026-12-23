@@ -2084,7 +2084,9 @@ def export(arm, lods, acts, lib, eye_mat):
                     "geometry": bool(B.get("_lid_shells"))}
            if B.get("_lid_rims") or B.get("_lid_shells") else None,
            # (the engine keeps a switched-off breed's lids open even on a body imported with weighted lid bones)
-           "lids_off": not (B.get("_lid_rims") or B.get("_lid_shells"))}
+           # (a breed's lid shells too, until anatomy.py says "lid_shells_on": built and imported, held open in game at
+           # lyud.Animals.Lids 1, shown at 2, until they are seen on the real bodies)
+           "lids_off": not (B.get("_lid_rims") or B.get("_lid_shells")) or (bool(B.get("_lid_shells")) and not B.get("lid_shells_on"))}
     json.dump(rig, open(os.path.join(OUT, BREED + "_rig.json"), "w"), indent=1)
     log("rig", rig["lod_tris"], rig["speeds_cms"])
 
