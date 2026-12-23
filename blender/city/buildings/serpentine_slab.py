@@ -1445,8 +1445,8 @@ def _bauer_leap(B, F, Lb, D, Zf, Z0, ZC, tb):
     h2.book_open(B, *at(4.25, 2.5), tt, S + 10.0, cover="CT_PlasterGreen")
     kit.chair(B, *at(4.05, 1.52), Zf, N, kind="wood")
     kit.chair(B, *at(4.05, 3.0), Zf, S, kind="wood")
-    h2.abazhur(B, tx, ty, ZC, drop=1.05, mat="CT_PlasterRed", fringe="CT_PlasterYellow", light=True, lumens=460,
-               colour="#FFC285", radius=6.0)
+    h2.abazhur(B, tx, ty, ZC, drop=1.05, mat="CT_PlasterRed", fringe="CT_PlasterYellow", light=True, lumens=360,
+               colour="#FFB877", radius=4.8)   # r9: was 460 #FFC285 r6.0 (the cream ceiling glared, the room one even light)
     # the standard lamp by the sofa: a second, low pool for the evening (the shade is the kit's floor lamp)
     B.lamp(_p3(F, 7.05, 6.85, Zf + 1.42), lumens=230, colour="#FFCF9A", kind="public", radius=3.6, fixture=False)
     # the сервант on the party wall between the tank and the sofa: the good china, the books of the sea below

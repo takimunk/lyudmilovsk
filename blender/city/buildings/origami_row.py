@@ -151,6 +151,7 @@ def build(B):
     B.footprint = [(X0, 0.3), (-X0, 0.3), (-X0, 12.95), (X0, 12.95)]
     B.height = max(ZR)
     add_surrounds(B, bounds=(X0, -X0, 0.7, 6.0), seed=7, max_lamps=3, hedges=False, bikes=True)
+    _r9_poles(B, [(-4.3, 7.0, 1.5), (-4.3, 7.0, 4.6)])        # the Santos family's ground floor and first floor
     _family(B, FAMILY)
     _plates(B)
     B.note("7 flats over 3 storeys, one folded concrete plate roof, rear stairs; house %d furnished (a family with three children)" % (FAMILY + 1))
@@ -264,7 +265,9 @@ def _house(B, i):
     m.face("CT_Interior", [(x, YB - TH, z) for x, z in reversed(pent)])
     # ---------------------------------------------------------------- flat and lamps
     B.flat(fid, storey=0, beds=3, door=(gx, 4.0, 0.0), entrance="door_%d" % (i + 1))
-    B.lamp((gx, 4.6, 2.55), lumens=450, colour="#FFD9A8", kind="lobby", radius=5.5)
+    # r9: radius 5.5 -> 3.6: a hall's dusk-to-dawn lamp (no shadows in the game) no longer lights the neighbours'
+    # rooms through the party walls all night
+    B.lamp((gx, 4.6, 2.55), lumens=450, colour="#FFD9A8", kind="lobby", radius=3.6)
     B.lamp((X(1.15), 9.2, 5.3), lumens=380, colour="#FFE2B8", kind="stair", radius=5.5)
 
 
@@ -447,8 +450,9 @@ def _family(B, i):
         f(kit.wall_map, -4.3, RW, 0.0, z=z, w=1.4, h=1.0, zc=2.2, name="map_world")   # clear of the rear window
         f(kit.poster, EW, 10.4, 270.0, z=z, name="poster_birds_1", w=0.6, zc=1.7)
         f(kit.floor_lamp, -3.2, 4.0, 0.0, z=z, shade="CT_PlasterYellow")
-        kit.pendant(B, -4.4, 5.6, roof_z(-4.4) - 0.3, drop=1.6, light=True, lumens=900, colour="#FFE2B8")
-        kit.pendant(B, -4.4, 10.0, roof_z(-4.4) - 0.3, drop=1.6, light=True, lumens=700, colour="#FFE2B8")
+        # r9: 900 / 700 -> 620 / 480 lm (1600 lm in the loft burned its white folds out)
+        kit.pendant(B, -4.4, 5.6, roof_z(-4.4) - 0.3, drop=1.6, light=True, lumens=620, colour="#FFE2B8")
+        kit.pendant(B, -4.4, 10.0, roof_z(-4.4) - 0.3, drop=1.6, light=True, lumens=480, colour="#FFE2B8")
         H.seat("loft_chess_chair", c1)
         B.thing("loft_chess_table", "play", cht["pos"][:2] + (z + 0.78,), cht["yaw"], what="chess")
         B.thing("loft_telescope", "machine", tel["pos"][:2] + (z + 1.3,), tel["yaw"], what="telescope")
@@ -494,8 +498,8 @@ def _r6_santos(B, i, IL, IR, XS):
     qm = ("CT_PlasterRed", "CT_PlasterRed", "CT_SteelRed")
     h6.quarry_tiles(m, F, (IL, FY, IR, 7.3), 0.003, size=0.3, mats=qm, seed=31)
     h6.quarry_tiles(m, F, (XS, 7.3, IR, RY), 0.003, size=0.3, mats=qm, seed=32)
-    h6.relamp(B, (-4.3, 9.4, 2.25), maxd=0.1, lumens=460, colour="#FFD196", radius=5.5)
-    h6.relamp(B, (-4.4, 5.0, 2.35), maxd=0.1, lumens=360, colour="#FFD8A8", radius=5.0)
+    h6.relamp(B, (-4.3, 9.4, 2.25), maxd=0.1, lumens=420, colour="#FFCB8A", radius=4.8)   # r9: was 460 #FFD196 r5.5
+    h6.relamp(B, (-4.4, 5.0, 2.35), maxd=0.1, lumens=300, colour="#FFD8A8", radius=4.5)   # r9: was 360 r5.0
 
 
 def _garden(B, i):
@@ -577,3 +581,13 @@ def _dress(B, i):
 
 from _wallhang import hung  # noqa: E402  (QA r9: nothing hangs over the glass)
 build = hung(build)
+
+
+def _r9_poles(B, homes, reach=7.5, radius=6.0):
+    """Round 9: the street poles' lamps (_surrounds: 1100 lm, radius 10, dusk to dawn) within `reach` m of the open
+    home's rooms shine through its front all night (the game's lamps cast no shadow): their radius comes down to
+    `radius` (the pavement under them keeps its pool). Lamp values only; no lamp added or moved."""
+    for l in B.lamps:
+        if l["kind"] == "lobby" and l["lumens"] == 1100 and l.get("radius") == 10 and \
+                any(math.dist(l["pos"], h) < reach for h in homes):
+            l["radius"] = radius

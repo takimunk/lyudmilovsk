@@ -242,10 +242,10 @@
     2.5,
     2.22
    ],
-   "lumens": 1250,
-   "colour": "#FFC994",
+   "lumens": 600,
+   "colour": "#FFBF88",
    "kind": "public",
-   "radius": 7.0
+   "radius": 4.6
   },
   {
    "pos": [
@@ -253,10 +253,10 @@
     3.1,
     5.6
    ],
-   "lumens": 1000,
+   "lumens": 420,
    "colour": "#FFD9A8",
    "kind": "public",
-   "radius": 7.0
+   "radius": 4.2
   }
  ],
  "things": [

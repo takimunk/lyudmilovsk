@@ -1101,9 +1101,9 @@ def _tul_leap(B, A, Zb):
             h2._rod_w(m, "CT_Wood", (q[0], q[1], A + 0.003), (q[0], q[1], A + 0.95), 0.03)
     # ---- the living room: the big абажур down the double height over the rug (the room's light), the standard lamp by
     # the TV (a low second pool), a tasselled hanging high on the west wall, the sun's tea glass on the sill
-    h2.abazhur(B, -9.0, 6.9, ZC2, drop=3.25, r=0.5, mat="CT_PlasterYellow", fringe="CT_PlasterRed", light=True, lumens=520,
-               colour="#FFC27F", radius=7.0)
-    B.lamp((FX0 + 0.3, 6.3, Zb + 1.42), lumens=200, colour="#FFCF9A", kind="public", radius=3.4, fixture=False)
+    h2.abazhur(B, -9.0, 6.9, ZC2, drop=3.25, r=0.5, mat="CT_PlasterYellow", fringe="CT_PlasterRed", light=True, lumens=330,
+               colour="#FFBC78", radius=5.0)   # r9: was 520 #FFC27F r7.0 (the evening's walls and ceiling one glare)
+    B.lamp((FX0 + 0.3, 6.3, Zb + 1.42), lumens=170, colour="#FFC890", kind="public", radius=3.2, fixture=False)   # r9: was 200 #FFCF9A r3.4
     h2.wall_hanging(B, FX0, 6.2, Zb, 90.0, cell="rug_1", w=1.3, h=1.7, zc=3.6)
     h2.picture_light(B, FX1, 5.6, Zb, 270.0, zc=3.85, w=0.5)
     # ---- the sewing corner: a folding screen toward the living room, the work lamp low over the machine, the form with
@@ -1111,7 +1111,7 @@ def _tul_leap(B, A, Zb):
     kit.screen_divider(B, -9.85, 10.4, Zb, 0.0, mat="fabric_5")
     kit.pendant(B, -9.9, 11.3, ZC1, drop=0.85, kind="cone")
     h2.ceiling_rose(B, -9.9, 11.3, ZC1, r=0.14)
-    B.lamp((-9.9, 11.3, ZC1 - 0.8), lumens=300, colour="#FFE0B5", kind="public", radius=4.2, fixture=False)
+    B.lamp((-9.9, 11.3, ZC1 - 0.8), lumens=240, colour="#FFE0B5", kind="public", radius=3.6, fixture=False)   # r9: was 300 r4.2
     h2.sewing_things(B, -9.62, 11.3, Zb + 0.75, 0.0, cloth="CT_PlasterPink")
     h2.dress_form(B, -8.95, 12.55, Zb, 200.0, cloth="CT_PlasterGreen")
     h2.fabric_bolts(B, -10.3, 12.45, Zb, 0.0, seed=3)
@@ -1126,7 +1126,7 @@ def _tul_leap(B, A, Zb):
     h2.tablecloth(B, -9.3, 16.8, A + 0.75, 0.0, w=0.6, d=0.7, drop=0.14, cell="fabric_4", mat="CT_PlasterPink")
     kit.pendant(B, -9.3, 16.8, ZC2, drop=0.95, kind="cone")
     h2.ceiling_rose(B, -9.3, 16.8, ZC2, r=0.15)
-    B.lamp((-9.3, 16.8, ZC2 - 0.9), lumens=380, colour="#FFD9A8", kind="public", radius=5.0, fixture=False)
+    B.lamp((-9.3, 16.8, ZC2 - 0.9), lumens=320, colour="#FFD9A8", kind="public", radius=4.5, fixture=False)   # r9: was 380 r5.0
     h2.wall_cupboard(B, FX1, 16.6, A, 270.0, w=1.6, z0=1.55, h=0.6)
     h2.soft_curtains(B, -9.0, YE, A + 0.6, 0.0, w=1.6, h=1.85, mat="CT_PlasterRed")
     h2.pot_plant(B, -8.7, YE + 0.15, A + 0.9, 0.0, pot="CT_PlasterRed", kind="geranium", seed=81)

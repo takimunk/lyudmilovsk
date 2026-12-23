@@ -212,7 +212,9 @@ def _panel(B, p0, p1, z0, z1, centres, mat="CT_Plaster", flat_of=None, kind="fla
                 a2, b2 = Hg[i], Hg[(i + 1) % 6]
                 B.detail.face("CT_FrameWhite", [W.w(b[0], b[1], dd), W.w(a[0], a[1], dd), W.w(a2[0], a2[1], dd),
                                                 W.w(b2[0], b2[1], dd)])
-            B.detail.face("CT_Opal", [W.w(p[0], p[1], dd + 0.002) for p in reversed(Hg)])
+            # r9 (light by the hour): a frosted paper pane, no longer the glowing opal: CT_Opal is emissive day and night
+            # (Unreal Emissive 3), so thirty hexagons shone like daylight into the room at 3 h
+            B.detail.face("CT_Paper", [W.w(p[0], p[1], dd + 0.002) for p in reversed(Hg)])
         card = [W.w(uc - HA, zc - HC), W.w(uc + HA, zc - HC), W.w(uc + HA, zc + HC), W.w(uc - HA, zc + HC)]
         fid = flat_of(zc) if flat_of else None
         B.window(card, flat=fid, kind=kind, inset=0.20, frame=0)

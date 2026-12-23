@@ -97,3 +97,15 @@ The script keeps who has the jobs ("night_job" in townsfolk.json) and puts its p
 - Shots at 23:00 (chairs up, the one lamp, the windows faint) and 7:30 (the cleaner at the café), the watchman at night.
 - A bench run against main (the dress meshes are a few thousand triangles a building, drawn only while shown; one torch
   light).
+
+## The homes' lamps by the hour
+
+A home has no staff: a plot building's lamps of kind `"public"` burn in the default hours 8..21 (`HOURS` in
+`import_city.py`), the open wall flats' 6..24; `"lobby"` / `"stair"` (kind 1) burn from dusk to dawn whatever the
+hour, `"closed"` only at night outside the hours. None casts a shadow, so a lamp's radius also reaches through walls
+and floors. Round 9 (the open flats) uses this as the owner's habit: the rooms keep the house's hours, and only a
+night person's one lamp is kind `"lobby"` (Lev Markovich's easel light, Gunnar's and Ilmar's radio desks, Soren
+Mansour's desk lamp, the navigator Holm's bedside, Rohan Vinogradov's kitchen before the boats, the fisherman's bulb
+and the keeper's landing in the wall flats); stair, hall and street-pole lamps next to an open home have a shorter
+radius so they do not light it all night. Previews in the three moods (morning 8:30 low sun, evening 20:00, night 3:00):
+`python3 blender/city/shoot_moods.py -- wall_flat:keeper --mood night --hours 6,24 --cam 2.7,0.8,1.65,245,-10`.
