@@ -4064,6 +4064,26 @@ namespace LyudCity
 			}
 			Uncount(Act, Day);
 		}
+		/** A run whose minutes are still passing (a small job's shift behind its fade, a kettle on, a session's newsreel): its use
+		 *  and its first-time stamps are held here until the caller says the minutes have passed (RunsDone). A save meanwhile
+		 *  writes them ("j:", "x:") and the load takes them back: the use no longer counts (today and in all), the stamps are not
+		 *  had. The caller gives the pay, the items and the quest event only once the minutes have passed, so the load has none
+		 *  of them either. Act < 0: the stamps only (the cinema's paid session: its use comes back by SavedShowPaidAct). */
+		void HoldRun(int Act, long long Day, const std::vector<std::string>& NewStamps)
+		{
+			if (Act >= 0 && Act < (int)Acts.size())
+			{
+				HeldRuns.push_back(std::make_pair(Acts[(size_t)Act].Id, Day));
+			}
+			HeldStamps.insert(HeldStamps.end(), NewStamps.begin(), NewStamps.end());
+		}
+		/** The held runs' minutes have passed: what they counted and stamped is had. */
+		void RunsDone()
+		{
+			HeldRuns.clear();
+			HeldStamps.clear();
+		}
+		bool HasHeldRuns() const { return !HeldRuns.empty() || !HeldStamps.empty(); }
 		/** A new game: nothing used, nothing read. */
 		void ResetState()
 		{
@@ -4085,6 +4105,7 @@ namespace LyudCity
 			VitalsFirst = FVitals();
 			VitalsLast = FVitals();
 			CountDay = 0;
+			RunsDone();
 		}
 
 		/** The state as a flat map for the save: "day", "t:<act>", "u:<act>", "l:<thing>", "d:<thing>", "v:<plot>",
@@ -4157,6 +4178,15 @@ namespace LyudCity
 			{
 				Out["p:" + P.first] = std::to_string(P.second);
 			}
+			// a run whose minutes had not passed (HoldRun): "<day> <act>", and its stamps; the load takes them back
+			for (size_t I = 0; I < HeldRuns.size(); ++I)
+			{
+				Out["j:" + std::to_string(I)] = std::to_string(HeldRuns[I].second) + " " + HeldRuns[I].first;
+			}
+			for (const std::string& Held : HeldStamps)
+			{
+				Out["x:" + Held] = "1";
+			}
 			for (const auto& P : { std::make_pair("first", &VitalsFirst), std::make_pair("last", &VitalsLast) })
 			{
 				if (P.second->Valid())
@@ -4196,6 +4226,16 @@ namespace LyudCity
 					case 's': StayUntil[Name] = V; break;
 					case 'g': Rewarded[Name] = V; break;
 					case 'p': ProcDone[Name] = (int)V; break;
+					case 'j':
+					{
+						const size_t Space = P.second.find(' ');
+						if (Space != std::string::npos)
+						{
+							HeldRuns.push_back(std::make_pair(P.second.substr(Space + 1), V));
+						}
+						break;
+					}
+					case 'x': HeldStamps.push_back(Name); break;
 					case 'm':
 					{
 						FVitals M;
@@ -4229,6 +4269,26 @@ namespace LyudCity
 				}
 				Done.insert(Target);
 			}
+			// saved with a run's minutes still passing: the load has neither the minutes nor what they were for (a save from
+			// before "j:"/"x:" has none: nothing is taken back)
+			for (const std::pair<std::string, long long>& Held : HeldRuns)
+			{
+				Uncount(FindAct(Held.first), Held.second);
+			}
+			for (const std::string& Held : HeldStamps)
+			{
+				std::string Set, Piece;
+				const auto It = SplitStamp(Held, Set, Piece) ? Stamps.find(Set) : Stamps.end();
+				if (It != Stamps.end())
+				{
+					It->second.erase(Piece);
+					if (It->second.empty())
+					{
+						Stamps.erase(It);
+					}
+				}
+			}
+			RunsDone();
 		}
 
 	private:
@@ -4530,6 +4590,9 @@ namespace LyudCity
 		std::map<std::string, long long> ReadDay;
 		std::map<std::string, long long> Visited;
 		FStamps Stamps;
+		/** HoldRun's: the runs (act id, game day) and the stamps whose minutes have not passed yet. */
+		std::vector<std::pair<std::string, long long>> HeldRuns;
+		std::vector<std::string> HeldStamps;
 		/** "once" lines shown: "<page id>|<line key>". */
 		std::set<std::string> OnceShown;
 		/** The reading view: the page each text was left on, and the texts read to the end (text id -> the plot). */

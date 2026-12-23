@@ -472,11 +472,15 @@ private:
 	 *  needs_staff, drawn within 2.6 m) puts a hand out toward him, his hand goes to meet it, the coins are heard. */
 	void AnnouncePay(int32 Rubles, int32 Thing = -1);
 	/** A small job's pay and new stamps, told once the shift's minutes have passed (after a fade's jump, when the act fades:
-	 *  they were told at the first E, the shift still to come, over the black). The money is earned at once (saved with the
-	 *  purse); only the telling waits. Dropped on a load. */
+	 *  they were told at the first E, the shift still to come, over the black); the same for what a free act with minutes
+	 *  gives (its items, stamps and quest event) and for a cinema session's stamps and event, held behind its newsreel. The
+	 *  money and the items are given only then: a save in the middle has none of them (the model holds the use and the
+	 *  stamps, HoldRun, and a load takes those back). Dropped on a load. */
 	int32 PendingPay = 0;
 	int32 PendingPayThing = -1;
 	TArray<FString> PendingStamps;
+	TArray<TPair<FName, int32>> PendingGive;
+	TArray<TPair<FName, FString>> PendingEvents;
 	void TellPendingPay();
 	/** A note on the HUD for every stamp got for the first time ("Films at «Рассвет»: 3 of 12"). */
 	void AnnounceStamps(const TArray<FString>& Stamps);
