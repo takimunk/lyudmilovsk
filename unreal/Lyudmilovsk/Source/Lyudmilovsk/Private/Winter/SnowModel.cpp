@@ -853,8 +853,15 @@ namespace LyudWinter
 	               float AutoClearHours, float AutoClearNearM, std::vector<int>& Changed)
 	{
 		Changed.clear();
+		StepPathsRange(P, In, PrevLevelCm, NowHours, Hours, CamX, CamY, AutoClearHours, AutoClearNearM, 0, int(P.Patches.size()), Changed);
+	}
+
+	void StepPathsRange(FSnowPaths& P, const FSnowInputs& In, float PrevLevelCm, double NowHours, float Hours, double CamX,
+	                    double CamY, float AutoClearHours, float AutoClearNearM, int Begin, int End, std::vector<int>& Changed)
+	{
 		const float Ratio = PrevLevelCm > 0.5f ? std::min(1.f, In.LevelCm / PrevLevelCm) : 1.f;
-		for (int Pk = 0; Pk < int(P.Patches.size()); Pk++)
+		End = std::min(End, int(P.Patches.size()));
+		for (int Pk = std::max(Begin, 0); Pk < End; Pk++)
 		{
 			FPatch& Pt = P.Patches[Pk];
 			const float Old = Pt.FreshCm + Pt.FreshBefore, OldRemoved = Pt.RemovedCm;

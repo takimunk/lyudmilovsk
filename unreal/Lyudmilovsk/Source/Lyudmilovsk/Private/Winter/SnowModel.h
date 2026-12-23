@@ -195,6 +195,10 @@ namespace LyudWinter
 	 * Returns the patches that changed (their snow differs by > 0.5 cm). */
 	void StepPaths(FSnowPaths& P, const FSnowInputs& In, float PrevLevelCm, double NowHours, float Hours, double CamX, double CamY,
 	               float AutoClearHours, float AutoClearNearM, std::vector<int>& Changed);
+	/** The same for patches [Begin, End) only, the changed ones appended to Changed (not cleared): the game steps the
+	 *  paths a slice a frame with the same inputs, so one game minute's step is spread over frames. */
+	void StepPathsRange(FSnowPaths& P, const FSnowInputs& In, float PrevLevelCm, double NowHours, float Hours, double CamX,
+	                    double CamY, float AutoClearHours, float AutoClearNearM, int Begin, int End, std::vector<int>& Changed);
 	/** After a jump of the clock: the paths as people keep them (clear unless it is snowing now, the berms full). */
 	void SettlePaths(FSnowPaths& P, const FSnowInputs& In, double NowHours);
 
