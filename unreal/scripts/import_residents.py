@@ -564,9 +564,7 @@ def lod_settings():
         g.set_editor_property("reduction_settings", r)
         if NEXT and pct < 100:
             try:
-                ref = unreal.SectionReference()
-                ref.set_editor_property("section_index", HAIR_SECTION)
-                g.set_editor_property("sections_to_prioritize", [ref])
+                g.set_editor_property("sections_to_prioritize", [HAIR_SECTION])   # UE 5.8: int32 indices
                 g.set_editor_property("weight_of_prioritization", HAIR_PRIORITY)
             except Exception as e:                                          # noqa: BLE001
                 log("LOD_Resident8: no section priority (%s)" % e)
