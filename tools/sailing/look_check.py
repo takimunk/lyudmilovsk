@@ -68,13 +68,13 @@ int main()
         std::printf("%s:", a ? "ashore" : "afloat");
         for (float zr = -10.f; zr <= 16.f; zr += 2.f)
         {
-            const float4 w = HullWet(float4{1.f, 1.f, 0.f, 1.f}, Obj + float3{0.f, 0.f, zr}, Obj, float3{30.f, 60.f, zr}, Tide, 0.4f);
+            const float4 w = HullWet(float4{1.f, 1.f, 0.f, 1.f}, Obj + float3{30.f, 60.f, zr}, float3{30.f, 60.f, zr}, float3{30.f, -60.f, zr}, Tide, 0.4f);
             std::printf(" %+.0f:%.2f/%.2f", zr, w.x, w.w);
             if (a && (w.x != 1.f || w.w != 1.f)) ++bad;
             if (!(w.x == w.x) || !(w.w == w.w)) ++bad;
         }
         std::printf("\n");
-        const float4 inside = HullWet(float4{0.f, 1.f, 0.f, 1.f}, Obj + float3{0.f, 0.f, -5.f}, Obj, float3{0.f}, Tide, 0.f);
+        const float4 inside = HullWet(float4{0.f, 1.f, 0.f, 1.f}, Obj + float3{0.f, 0.f, -5.f}, float3{0.f, 0.f, -5.f}, float3{0.f, 0.f, -5.f}, Tide, 0.f);
         if (inside.x != 1.f) ++bad;                 // the untinted inside stays dry
     }
     std::printf("%s\n", bad ? "FAIL" : "OK");
@@ -89,7 +89,7 @@ def main():
                                                    ("float", "T"), ("float3", "Side")]),
              ("SailNormal", S["SAIL_NORMAL"], "float3", [("float2", "UV1"), ("float", "Camber"), ("float", "Luff"), ("float", "T"),
                                                          ("float3", "Side"), ("float3", "Fwd"), ("float3", "VN"), ("float4", "VC")]),
-             ("HullWet", S["HULL_WET"], "float4", [("float4", "VC"), ("float3", "Wp"), ("float3", "Obj"), ("float3", "Lp"),
+             ("HullWet", S["HULL_WET"], "float4", [("float4", "VC"), ("float3", "Wp"), ("float3", "Lw"), ("float3", "Lp"),
                                                    ("float4", "Tide"), ("float", "T")])]
     exe = HC.build(HC.source([], nodes, MAIN), os.path.join(REPO, "Saved", "HlslCheck", "sailing_look"))
     sys.exit(subprocess.run([exe]).returncode)

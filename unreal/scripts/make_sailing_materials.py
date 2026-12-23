@@ -129,8 +129,11 @@ return lerp(Base, tint, VC.r) * lerp(0.55, 1.0, VC.g);
 # green-dark (seen through the sea). The origin's level is the waterline of the heeled boat too (world z, not local).
 # Ashore nothing changes. Out: rgb = colour factor, a = roughness factor (both 1 = dry).
 HULL_WET = r"""
-float afloat = (1.0 - smoothstep(40.0, 70.0, abs(Obj.z - Tide.x))) * saturate(VC.r * 2.0 - 1.0);
-float zr = Wp.z - Obj.z;                                        // cm over the waterline
+// Lw = the local position turned into the world (the pixel's offset from the part's pivot): zr = height over the pivot
+// (ObjectPositionWS is the bounds' centre, not the pivot)
+float zr = Lw.z;                                                // cm over the waterline
+float pivot = Wp.z - Lw.z;
+float afloat = (1.0 - smoothstep(40.0, 70.0, abs(pivot - Tide.x))) * saturate(VC.r * 2.0 - 1.0);
 float lap = 3.0 + 2.0 * sin(Lp.x * 0.07 + T * 2.1) + 1.2 * sin(Lp.x * 0.19 - T * 3.3) + 0.6 * sin(Lp.x * 0.41 + T * 5.0);
 float wet = 1.0 - smoothstep(lap, lap + 2.5, zr);
 float dry = smoothstep(lap + 2.5, lap + 9.0, zr);               // above: drying, the gloss falls off
@@ -218,8 +221,11 @@ def hull(coll=None):
     col = g.custom(HULL_COLOUR, [("Base", g.vparam("Color", (0.85, 0.85, 0.82, 1.0))), ("Tint", tint), ("VC", vc)], out=F3, desc="HullTint")
     rough = g.param("Roughness", 0.3)
     if coll is not None:
-        wet = g.custom(HULL_WET, [("VC", vc), ("Wp", g.node(X.MaterialExpressionWorldPosition)),
-                                  ("Obj", g.node(X.MaterialExpressionObjectPositionWS)), ("Lp", g.node(X.MaterialExpressionLocalPosition)),
+        lp = g.node(X.MaterialExpressionLocalPosition)
+        lw = g.node(X.MaterialExpressionTransform, transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL,
+                    transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+        g.link(lp, lw)
+        wet = g.custom(HULL_WET, [("VC", vc), ("Wp", g.node(X.MaterialExpressionWorldPosition)), ("Lw", lw), ("Lp", lp),
                                   ("Tide", g.mpc(coll, "Tide")), ("T", g.node(X.MaterialExpressionTime))],
                        out=unreal.CustomMaterialOutputType.CMOT_FLOAT4, desc="HullWetLine")
         col = g.custom("return C * W.rgb;", [("C", col), ("W", wet)], out=F3, desc="HullWetColour")
