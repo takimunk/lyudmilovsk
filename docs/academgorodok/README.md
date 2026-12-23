@@ -31,8 +31,8 @@ standard is 1.08 × 2.10 m, `tools/character_standard.py`).
 The street along the square (`plan.square_mesh`, ensemble x 80..89) has cast-stone kerbs on both sides (2.5 m stones,
 dropped where the yard drives and the crossing meet the square's side), a zebra on the square's axis and a dashed
 centre line. Across it, between the kerb and the lower station's podium, the station's **forecourt** (`plan.forecourt`,
-`FORECOURT`): a 17 m wide bed of 1.5 m precast slabs with dark joints, a cast-stone frame and a cast-stone band on the
-axis leading from the station over the zebra to the fountain, six octagonal concrete bollards along the kerb and two
+`FORECOURT`): a 21.5 m wide bed (wider on the side the street door opens to) of 1.5 m precast slabs with dark joints, a cast-stone frame and a cast-stone band on the
+axis leading from the station over the zebra to the fountain, eight octagonal concrete bollards along the kerb and two
 benches (layout `benches`) facing the square. All in the Square part's own material slots (no new section).
 
 ## Files

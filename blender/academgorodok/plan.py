@@ -974,7 +974,9 @@ def square_mesh():
 # (AC_Stone, AC_Concrete, AC_Asphalt, AC_IronWhite): no new material section, no light.
 STREET_X = (80.0, 89.0)          # the street's two edges (ensemble x)
 KERB_W, KERB_H = 0.18, 0.15      # cast-stone kerb: width, top over the ground
-FORECOURT = {"x": (89.0 + 0.18, 103.0), "half": 8.5, "top": 0.15, "slab": 1.5, "joint": 0.02, "band": 1.5}
+# the station's street door faces along the line (its axis, the bisector of the ropes in and out): here about 38 deg off
+# the ensemble's -x towards +y, so it opens onto the forecourt's +y half, which is the larger (y: from the axis)
+FORECOURT = {"x": (89.0 + 0.18, 103.0), "y": (-8.5, 13.0), "top": 0.15, "slab": 1.5, "joint": 0.02, "band": 1.5}
 
 
 def _kerb_run(m, x0, x1, y0, y1, gaps, step=2.5):
@@ -1021,7 +1023,7 @@ def forecourt():
     fx, fy = SQUARE["fountain"]
     F = FORECOURT
     x0, x1 = F["x"]
-    y0, y1 = fy - F["half"], fy + F["half"]
+    y0, y1 = fy + F["y"][0], fy + F["y"][1]
     top, j = F["top"], F["joint"]
     # the bed: its sides cast stone (a kerb all round where it meets the lawn), its top the dark joints
     box(m, "AC_Stone", x0, x1, y0, y1, 0.0, top - 0.005, faces="XyY")
@@ -1060,7 +1062,7 @@ def forecourt():
             xx = xe
             row += 1
     # cast concrete bollards along the kerb, either side of the crossing (octagonal, a chamfered cap)
-    for by in (fy - 7.0, fy - 5.0, fy - 3.0, fy + 3.0, fy + 5.0, fy + 7.0):
+    for by in (fy - 7.0, fy - 5.0, fy - 3.0, fy + 3.0, fy + 5.0, fy + 7.0, fy + 9.0, fy + 11.0):
         _bollard(m, x0 + 0.45, by, top)
     return m
 
