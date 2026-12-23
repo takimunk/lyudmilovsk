@@ -933,12 +933,15 @@ void UHeroReachComponent::TickHold(float DeltaTime)
 	PushPose();
 }
 
-bool UHeroReachComponent::Touch(const FVector& Palm, const FVector& FingerDir, const FVector& PalmNormal, float Curl, float Seconds, const UObject* InOwner)
+bool UHeroReachComponent::Touch(const FVector& Palm, const FVector& FingerDir, const FVector& PalmNormal, float Curl, float Seconds, const UObject* InOwner,
+	bool bOverCarry)
 {
 	const UObject* Who = InOwner ? InOwner : this;
-	// the hand must be free: a thing in it (an override or a hold: a bun, the feed bag), a reach going on, or the bars, the
-	// rungs or the strokes holding the arm keep it where it is
-	if (!Hero || bPoseForced || Steps.Num() > 0 || bHold || Hero->IsHandTaken() || (bOverride && OverrideOwner != Who))
+	// the hand must be free: a thing in it (an override, or a hold held out or gripped), a reach going on, or the bars, the
+	// rungs or the strokes holding the arm keep it where it is. A thing only carried (the feed bag at the hip) goes away for
+	// a touch the player asked for: its owner leaves it out of the hand while an override is on, and takes it back after
+	const bool bHoldInWay = bHold && (!bOverCarry || HoldPriority > EHeroHoldPriority::Carry);
+	if (!Hero || bPoseForced || Steps.Num() > 0 || bHoldInWay || Hero->IsHandTaken() || (bOverride && OverrideOwner != Who))
 	{
 		return false;
 	}
@@ -956,7 +959,7 @@ bool UHeroReachComponent::Touch(const FVector& Palm, const FVector& FingerDir, c
 	return true;
 }
 
-bool UHeroReachComponent::TouchToward(const FVector& Target, float Curl, float Seconds, const UObject* InOwner, float MaxReach)
+bool UHeroReachComponent::TouchToward(const FVector& Target, float Curl, float Seconds, const UObject* InOwner, float MaxReach, bool bOverCarry)
 {
 	if (!Hero)
 	{
@@ -981,7 +984,7 @@ bool UHeroReachComponent::TouchToward(const FVector& Target, float Curl, float S
 	const FVector Palm = Shoulder + Dir * FMath::Min(Dist - 7.f, MaxReach);
 	// fingers up (leaning a little the way he looks), the palm toward the thing
 	const FVector Finger = (FVector::UpVector + YawOnly.Vector() * 0.25f).GetSafeNormal();
-	return Touch(Palm, Finger, Dir, Curl, Seconds, InOwner);
+	return Touch(Palm, Finger, Dir, Curl, Seconds, InOwner, bOverCarry);
 }
 
 void UHeroReachComponent::TickTouch()
