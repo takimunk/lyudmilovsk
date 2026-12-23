@@ -26,6 +26,7 @@ import interior_kit as kit
 import dress_kit as dk
 import _homekit as hk
 import _homes3kit as h3
+import _r7cubekit as ck
 from _surrounds import add_surrounds
 
 INFO = {
@@ -634,8 +635,8 @@ class _House:
     def spot(self, sid, kind, u, v, F, yaw=0.0):
         self.B.spot(_i(sid), kind, self.w(u, v, F), self.a + yaw)
 
-    def lamp(self, u, v, z, lumens=420, radius=6.0, colour="#FFD9A8"):
-        self.B.lamp(self.w(u, v, z), lumens=lumens, colour=colour, kind="public", radius=radius)
+    def lamp(self, u, v, z, lumens=420, radius=6.0, colour="#FFD9A8", fixture=True):
+        self.B.lamp(self.w(u, v, z), lumens=lumens, colour=colour, kind="public", radius=radius, fixture=fixture)
 
 
 def _inner_shell(B, fr, zb):
@@ -803,6 +804,7 @@ def _open_house(B, fr, th, zb, who):
     _living(B, fr, th, zb, who)
     _tip(B, fr, th, zb, who)
     _homes3_open(B, fr, th, zb, who)
+    _r7_open(B, fr, th, zb, who)
 
 
 def _street_room(B, fr, th, who):
@@ -833,7 +835,7 @@ def _street_room(B, fr, th, who):
     h.thing("cu_hall_mirror", "board", u1 - 0.03, 0.35, 1.5, 270.0, topic="mirror")
     h.kp(h3.pot_plant, 0.9, 1.1, 0.0, 0.0, pot="CT_PlasterBlue" if A else "CT_PlasterYellow", kind="flower", seed=3)   # 2026-12-22: the fern was through the walls
     h.thing("cu_hall_plant", "board", 0.88, 1.12, 0.6, 0.0, topic="hall_plant")
-    B.lamp(h.w(0.0, 0.45, 2.35), lumens=240, colour="#FFD9A8", kind="public", radius=3.6)
+    _rlo(h, who, "hall", 0.0, 0.45, 2.35, 240, 3.6, "#FFD9A8")
     h.spot("cu_hall", "stand", 0.0, 0.5, 0.0, 180.0)
     # the season (docs/city_dress.md): the coats on the hat stand by the months, felt boots under the bench in winter,
     # wellingtons under the bench and a trodden-wet floor on rain days (no room for an umbrella in a 2.3 x 1.4 m hall)
@@ -920,7 +922,7 @@ def _living(B, fr, th, zb, who):
         h.kp(kit.easel, -1.1, 0.95, F, 90.0, canvas="painting_sea_calm", seed=5)
         h.thing("cu_liv_easel", "craft", -1.1, 0.95, F + 1.0, 90.0, what="easel")
     # --- the middle: a rug and the low table with a game of dominoes
-    h.kp(kit.rug, 0.0, -1.05, F, 0.0, w=1.7, d=1.8, name="rug", seed=7 if A else 8)
+    h.kp(kit.rug, 0.0, -1.05, F, 0.0, w=1.7, d=1.8, name="rug_2" if A else "rug", seed=7 if A else 8)   # r7: a loud cheap zigzag
     h.kp(kit.coffee_table, 0.0, -1.05, F, 90.0, w=1.0, d=0.55)
     p = h.piece(F, "dominoes")
     _dominoes(p, 0.0, -1.05, 0.42)
@@ -933,8 +935,8 @@ def _living(B, fr, th, zb, who):
     p.box("CT_Steel", CORE_U + 0.025, CORE_U + 0.035, 1.8, 1.84, 1.27, 1.33)
     p.done()
     h.thing("cu_liv_switch", "machine", CORE_U + 0.03, 1.82, F + 1.3, 90.0, what="switch", switch="room")
-    h.lamp(0.0, -1.0, F + 1.95, 420, 6.5)
-    h.lamp(0.2, 0.9, F + 1.95, 360, 5.5, "#FFE0B0")
+    _rlo(h, who, "liv_a", 0.0, -1.0, F + 1.95, 420, 6.5, "#FFD9A8")
+    _rlo(h, who, "liv_b", 0.2, 0.9, F + 1.95, 360, 5.5, "#FFE0B0")
     h.spot("cu_window", "view", 0.0, -1.8, F, 0.0)
     h.spot("cu_kitchen", "work", 0.55, 0.3, F, 90.0)
     h.spot("cu_table", "seat", 0.0, -0.45, F, 180.0)
@@ -998,7 +1000,7 @@ def _tip(B, fr, th, zb, who):
     else:
         h.kp(kit.vase, 1.6, -0.8, F + 0.55, 0.0, seed=2)
     h.thing("cu_tip_shelf", "shelf", 1.6, -1.4, F + 0.7, 270.0, topic="sun" if A else "kids")
-    h.lamp(0.0, 0.0, F + 2.3, 380, 6.0, "#FFE4B8")
+    _rlo(h, who, "tip", 0.0, 0.0, F + 2.3, 380, 6.0, "#FFE4B8")
     h.spot("cu_tip_beanbag_spot", "seat", 0.0, -1.7, F, 0.0)
     h.spot("cu_tip_plants", "work", -0.85, 0.3, F, 270.0)
 
@@ -1150,6 +1152,7 @@ def _deep_house(B, fr, th, zb):
     _deep_bedroom(B, fr, th, zb)
     _deep_nook(B, fr, th, zb)
     _homes3_deep(B, fr, th, zb)
+    _r7_deep(B, fr, th, zb)
     _IN_DEEP = False
 
 
@@ -1207,7 +1210,7 @@ def _deep_street(B, fr, th):
     for uu in (0.84, 1.1):
         p.cyl("CT_Rubber", uu, 0.98, 0.0, 0.06, 0.05, 8)
     p.done()
-    B.lamp(h.w(-0.3, 0.35, 2.35), lumens=240, colour="#FFD9A8", kind="public", radius=3.6)
+    _rl(h, "hall", -0.3, 0.35, 2.35, 240, 3.6, "#FFD9A8")
     h.spot("cu_hall", "stand", 0.0, 0.35, 0.0, 180.0)
 
 
@@ -1227,7 +1230,7 @@ def _deep_living(B, fr, th, zb):
     h = _House(B, fr, th, zb)
     F = DF1
     wl = _half(F)
-    fab = ("CT_PlasterYellow", "CT_PlasterPink", "CT_PlasterGreen")
+    fab = ("CT_PlasterBlue", "CT_PlasterYellow", "CT_Leather") if STORY == "dubovik" else ("CT_ShipNavy", "CT_Paper", "CT_PlasterRed")
     # --- the window bench across the front end, Thibault's binoculars on it (the starlings come over the deck at dusk)
     p = h.piece(F, "window_bench", "floor")
     p.box("CT_Wood", -1.3, 1.3, -VE, -1.93, 0.0, 0.42)
@@ -1267,7 +1270,7 @@ def _deep_living(B, fr, th, zb):
     h.thing("cu_liv_sofa_a", "seat", -1.3, -1.4, F + 0.54, 90.0, height=0.54)
     h.thing("cu_liv_sofa_b", "seat", -1.3, -0.75, F + 0.54, 90.0, height=0.54)
     # --- the middle: a rug (the room is the family's floor: no table); the game of dominoes lies on the window bench
-    h.kp(kit.rug, -0.1, -1.05, F, 0.0, w=1.4, d=1.5, name="rug", seed=8)
+    h.kp(kit.rug, -0.1, -1.05, F, 0.0, w=1.4, d=1.5, name="rug_3" if STORY == "dubovik" else "rug_1", seed=8)   # r7: a rag rug / grandma's
     if STORY == "berzins":                # the choir's scores spread on the bench, a pencil across them
         p = h.piece(F, "scores")
         for k, (uu, vv, mat) in enumerate(((-0.3, -2.18, "CT_Paper"), (-0.05, -2.14, "CT_Paper"), (0.1, -2.2, "CT_PlasterBlue"))):
@@ -1302,7 +1305,8 @@ def _deep_living(B, fr, th, zb):
     kyaw = h.a + 270.0
     kit.kitchen_unit(B, kx, ky, zb + F, kyaw, modules=mods, wall_cupboards=False)
     p = h.piece(F, "worktop_wedge", "floor")
-    _wedge(p, 1, -0.25, 1.55, wl, 1.33, 0.896, "CT_PlasterGrey", "CT_PlasterGrey", core=False)
+    wt = ("CT_WoodLight", "CT_Wood") if STORY == "dubovik" else ("CT_ShipNavy", "CT_TileWhite")    # r7: a scrubbed board / grandma's tiles
+    _wedge(p, 1, -0.25, 1.55, wl, 1.33, 0.896, wt[0], wt[1], core=False)
     p.done()
     hk.kettle(B, _i("cu_d_kettle"), kx, ky, kyaw, zb + F, modules=mods)
     hk.cupboard_thing(B, _i("cu_d_cupboard"), kx, ky, kyaw, zb + F, modules=mods, k=3)
@@ -1358,8 +1362,8 @@ def _deep_living(B, fr, th, zb):
             p.rod(kit.WOODL if k % 2 else "CT_Plaster", (-1.3, vv, 0.012), (-2.6, vv + 0.08, 1.26), 0.012, 4)
             p.cyl("CT_Leather", -1.42, vv + 0.01, 0.1, 0.32, 0.02, 6)
         p.done(footprint=(-1.42, -1.24, 0.65, 1.35))          # their feet on the floor; the rest lies on the slope
-    h.lamp(0.0, -1.0, F + 1.8, 420, 6.0)
-    h.lamp(0.1, 1.0, F + 1.8, 360, 5.5, "#FFE0B0")
+    _rl(h, "liv_a", 0.0, -1.0, F + 1.8, 420, 6.0, "#FFD9A8")
+    _rl(h, "liv_b", 0.1, 1.0, F + 1.8, 360, 5.5, "#FFE0B0")
     h.spot("cu_window", "view", 0.0, -1.6, F, 0.0)
     h.spot("cu_kitchen", "work", 0.15, 0.65, F, 90.0)
     h.spot("cu_table", "seat", 0.0, -1.5, F, 180.0)
@@ -1457,7 +1461,7 @@ def _deep_bedroom(B, fr, th, zb):
         vv, zz = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
         p.rod(kit.WOODL, (0.55, vv, zz), (0.9, vv, zz), 0.03, 4)
     p.done()
-    h.lamp(0.2, -1.2, F + 2.4, 380, 6.0, "#FFE4B8")
+    _rl(h, "bed", 0.2, -1.2, F + 2.4, 380, 6.0, "#FFE4B8")
     h.spot("cu_tip_plants", "work", -0.85, -1.3, F, 270.0)
 
 
@@ -1466,9 +1470,9 @@ def _deep_nook(B, fr, th, zb):
     F = DF3
     wl = _half(F)
     p = h.piece(F, "nook_mattress", "floor")
-    p.cushion("CT_PlasterBlue", -1.05, 1.05, 1.25, 2.33, 0.0, 0.14, 0.015)
+    p.cushion("CT_PlasterBlue", -1.05, 0.78, 1.25, 2.33, 0.0, 0.14, 0.015)     # r7: clear of the monstera's pot
     p.cushion("CT_PlasterYellow", -0.95, 0.4, 1.3, 1.95, 0.14, 0.22, 0.015)
-    for uu in (-0.6, 0.15, 0.7):
+    for uu in (-0.6, 0.0, 0.5):
         p.cushion("CT_TileWhite", uu - 0.22, uu + 0.22, 1.95, 2.28, 0.14, 0.26, 0.03)
     p.done()
     # the low shelf under the left slope with the night books, the star guide and a lamp
@@ -1514,7 +1518,7 @@ def _deep_nook(B, fr, th, zb):
     # the plant corner on the right: pots under the slope
     for k, (uu, vv, kind, pot, hh) in enumerate(((0.72, 0.62, "fern", "CT_PlasterGreen", 0.26),
                                                  (0.62, 1.05, "cactus", "CT_PlasterRed", 0.22),
-                                                 (0.7, 1.45, "monstera", "CT_PlasterYellow", 0.26))):
+                                                 (0.97, 1.5, "monstera", "CT_PlasterYellow", 0.24))):   # r7: beside the mattress
         h.kp(kit.plant, uu, vv, F, 0.0, kind=kind, pot=pot, h=hh, seed=50 + k)
     h.thing("cu_d_nook_plants", "board", 0.8, 0.62, F + 0.3, 0.0, topic="nook_plants")
     h.thing("cu_d_nook_sky", "board", 0.0, 1.6, F + 1.05, 0.0, topic="view")
@@ -1525,7 +1529,7 @@ def _deep_nook(B, fr, th, zb):
         for uu in (ua, ub):
             p.rod(kit.WOODL, (uu, LOFT_V + 0.03, 0.0), (uu, LOFT_V + 0.03, 0.3), 0.03, 4)
     p.done()
-    h.lamp(0.0, 1.7, F + 0.95, 160, 3.5, "#FFD0A0")
+    _rl(h, "nook", 0.0, 1.7, F + 0.95, 160, 3.5, "#FFD0A0")
 
 
 # ================================================================================================ homes2 look pass (2026-12-22)
@@ -1558,3 +1562,367 @@ def _homes3_deep(B, fr, th, zb):
     # the child's bed: the teddy against the pillow, a ball on the floor
     h.kp(h3.teddy, 1.45, -0.8, DF2 + 0.45, 180.0, mat="CT_PlasterYellow" if berz else "CT_Wood")
     h.kp(h3.ball, 0.55, -1.55, DF2, 0.0, r=0.09)
+
+
+# ================================================================================================ round 7: the owners' look (2026-12-23)
+# The two deep homes stopped looking like one flat with different props: each household is told by its wall coverings,
+# floors, textiles, light and wear (looks only: no thing, spot or lamp added or moved off its room, no new material).
+# The rooms have no vertical walls, so every finish is built on the lining's own planes (_deep_faces: the same faces as
+# _deep_shell draws, as convex polygons with their normals toward the room) cut into height bands per level and laid
+# 3 mm in front of them (ck.plane_fill), with rails along the band edges (ck.plane_rail) and board linings across the
+# slopes (ck.plane_boards).
+#   The Duboviks (P-T2H1): Thibault fishes the lake before dawn, Ananya watches the sky at night, Mette (7) keeps a
+#     greenhouse and a snail. A boathouse of a home: tongue-and-groove timber up the slopes under a faded lake green,
+#     plank floors walked pale from the hatch to the window bench, a white-painted boarded ceiling, a brass bulkhead
+#     lamp, a hard enamel light over the kitchen, Thibault's pike and lures on the back end; the street room in oilskin
+#     yellow over boards, a rubber boot mat and Mette's chalk stars; the bedrooms papered in Mette's choice (blue planets
+#     on white) over a timber wainscot, a lake-wave quilt and her yellow one; the nook under the ridge painted deep blue
+#     with Ananya's foil constellations, lit red (an astronomer keeps her eyes dark).
+#   The Berzins sisters (P-T1H1, c5): Isla (26) leads the choir in the Hall and brings up Marketa (11) in their late
+#     grandmother's way. The choir's blue and white: a navy dado under cream-and-navy striped paper, grandma's herringbone
+#     parquet and old medallion rug, lace on the window bench, a cream silk abazhur with a navy fringe; the hall in navy
+#     and cream on a black-and-white chequered floor; the bedrooms papered in grandma's red sprig over a timber wainscot,
+#     foil stars in a treble clef over Marketa's bed, a patchwork quilt; Marketa's nook in pink under a paper lantern.
+R7 = {
+    "dubovik": {
+        "hall": dict(lower=None, boards=("CT_Wood", "CT_WoodLight", "CT_Wood"), dado=1.1, upper="CT_PlasterYellow",
+                     rail="CT_WoodLight", floor="rubber"),
+        "liv": dict(boards=("CT_Wood", "CT_WoodLight", "CT_Wood"), dado=1.25, upper="CT_PlasterGreen", rail="CT_WoodLight",
+                    ceiling="boards", floor="planks"),
+        "bed": dict(boards=("CT_WoodLight", "CT_WoodLight", "CT_Wood"), dado=0.7, upper="tile_0", tile=1.0, rail="CT_Wood"),
+        "nook": dict(upper="CT_Tile"),
+        "lamps": {"hall": dict(lumens=220, colour="#FFE2BC", fix="bulb"),
+                  "liv_a": dict(lumens=320, colour="#FFC88C", radius=5.2, fix="bulkhead"),
+                  "liv_b": dict(lumens=440, colour="#FFF2DE", radius=4.5, fix="enamel"),
+                  "bed": dict(lumens=280, colour="#FFD6A4", radius=5.5, fix="lantern"),
+                  "nook": dict(lumens=140, colour="#FF8A6A", radius=3.2, fix="bulb_red")},
+    },
+    "berzins": {
+        "hall": dict(lower="CT_ShipNavy", dado=0.95, upper="CT_ShipCream", rail="CT_Wood", floor="tile_2"),
+        "liv": dict(lower="CT_ShipNavy", dado=0.95, upper="fabric_1", tile=0.62, rail="CT_Wood", ceiling="CT_Paper",
+                    floor="herring"),
+        "bed": dict(boards=("CT_Wood", "CT_WoodLight", "CT_WoodLight"), dado=0.55, upper="fabric_3", tile=0.55, rail="CT_Wood"),
+        "nook": dict(upper="CT_PlasterPink"),
+        "lamps": {"hall": dict(lumens=220, colour="#FFD4A0", fix="abazhur_s"),
+                  "liv_a": dict(lumens=430, colour="#FFC07A", radius=5.5, fix="abazhur"),
+                  "liv_b": dict(lumens=240, colour="#FFDDB2", radius=4.5, fix="tulip"),
+                  "bed": dict(lumens=270, colour="#FFCFA6", radius=5.5, fix="lantern"),
+                  "nook": dict(lumens=150, colour="#FFC0A4", radius=3.5, fix="lantern_s")},
+    },
+}
+
+
+def _rl(h, key, u, v, z, lumens, radius, colour):
+    """A deep home's lamp: the same place as before, the household's own colour and strength, its own fixture."""
+    if not _IN_DEEP or STORY not in R7:
+        h.B.lamp(h.w(u, v, z), lumens=lumens, colour=colour, kind="public", radius=radius)
+        return
+    L = R7[STORY]["lamps"][key]
+    h.B.lamp(h.w(u, v, z), lumens=L.get("lumens", lumens), colour=L.get("colour", colour), kind="public",
+             radius=L.get("radius", radius), fixture=False)
+    x, y = h.xy(u, v)
+    fix = L["fix"]
+    if key == "hall":
+        ceil = LOBBY[4]
+    elif key.startswith("liv"):
+        ceil = h.zb + DF2 - DSLAB
+    else:                                   # under the tent: hung from the slope over (u, v)
+        ceil = h.zb + 2 * H - K - abs(u) - 0.01
+    zz = h.zb + z if key != "hall" else z
+    drop = max(ceil - zz - 0.08, 0.12)
+    if fix in ("bulb", "bulb_red"):
+        ck.bare_bulb(h.B, x, y, ceil, drop=drop + 0.04)
+    elif fix == "bulkhead":
+        ck.bulkhead(h.B, x, y, ceil, drop=drop + 0.06)
+    elif fix == "enamel":
+        ck.enamel_shade(h.B, x, y, ceil, drop=drop + 0.1, mat="CT_PlasterGreen", r=0.21)
+    elif fix == "lantern":
+        ck.paper_lantern(h.B, x, y, ceil, drop=drop, r=0.26, mat="CT_Paper")
+    elif fix == "lantern_s":
+        ck.paper_lantern(h.B, x, y, ceil, drop=drop, r=0.15, mat="CT_PlasterPink")
+    elif fix == "abazhur":
+        ck.abazhur(h.B, x, y, ceil, drop=0.24, mat="CT_ShipCream", fringe="CT_ShipNavy", r=0.3, hb=0.2, fr=0.05)  # a 2 m ceiling
+    elif fix == "abazhur_s":
+        ck.abazhur(h.B, x, y, ceil, drop=0.26, mat="CT_ShipCream", fringe="CT_ShipNavy", r=0.19, rose=False, hb=0.18, fr=0.04)
+    elif fix == "tulip":
+        ck.enamel_shade(h.B, x, y, ceil, drop=drop + 0.1, mat="CT_PlasterBlue", r=0.14)
+
+
+def _deep_faces(zb):
+    """The deep cube's lining as convex polygons with their unit normals toward the room (cube-local, z absolute):
+    {"low": [...], "up": [...], "front": [...], "back": [...]}, each a list of (poly, n, side) with side -1 / +1 for the
+    slopes (left / right) and 0 for the ends."""
+    return _lining_faces(zb, DF1, [(v0, v1, b0 - WALL, b1 - WALL) for (v0, v1, b0, b1) in DEEP_SKY])
+
+
+def _lining_faces(zb, f1, sky):
+    """The lining of a lived-in cube (_inner_shell / _deep_shell) from the floor f1 up: sky = the upper slopes' holes
+    [(v0, v1, s0, s1)] with s along the inner slope from its widest corner."""
+    out = {"low": [], "up": [], "front": [], "back": []}
+    zc = zb + H
+    L = HI * math.sqrt(2)
+    s_f1 = (f1 - K) / S2
+    for sgn in (-1, 1):
+        P = lambda s, v, sg=sgn: (sg * s * S2, v, zb + K + s * S2)
+        out["low"].append(([P(s_f1, -VE), P(L, -VE), P(L, VE), P(s_f1, VE)], (-sgn * S2, 0.0, S2), sgn))
+        Q = lambda s, v, sg=sgn: (sg * (HI - s * S2), v, zc + s * S2)
+        ss = [0.0] + sorted(set(x for (_, _, b0, b1) in sky for x in (b0, b1))) + [L]
+        vs = [-VE] + sorted(set(x for (v0, v1, _, _) in sky for x in (v0, v1))) + [VE]
+        for i in range(len(ss) - 1):
+            for j in range(len(vs) - 1):
+                cs, cv = (ss[i] + ss[i + 1]) / 2, (vs[j] + vs[j + 1]) / 2
+                if any(b0 < cs < b1 and v0 < cv < v1 for (v0, v1, b0, b1) in sky):
+                    continue
+                out["up"].append(([Q(ss[i], vs[j]), Q(ss[i + 1], vs[j]), Q(ss[i + 1], vs[j + 1]), Q(ss[i], vs[j + 1])],
+                                  (-sgn * S2, 0.0, -S2), sgn))
+    s = 1.2
+
+    def tris(h):
+        return {"R": [(s, -s), (h, 0), (s, s)], "TR": [(s, s), (h, 0), (0, h)], "T": [(s, s), (0, h), (-s, s)],
+                "TL": [(-s, s), (0, h), (-h, 0)], "L": [(-s, s), (-h, 0), (-s, -s)], "BL": [(-s, -s), (-h, 0), (0, -h)],
+                "B": [(-s, -s), (0, -h), (s, -s)], "BR": [(s, -s), (0, -h), (h, 0)]}
+    tin, tout = tris(HI), tris(H)
+    for front in (True, False):
+        vv = -VE if front else VE
+        n = (0.0, 1.0, 0.0) if front else (0.0, -1.0, 0.0)
+        key = "front" if front else "back"
+        for name, tri in tin.items():
+            pts = [(p[0], vv, zc + p[1]) for p in tri]
+            if front and name in ("T", "L", "R"):
+                hole = shrink([(p[0], vv, zc + p[1]) for p in tout[name]], 0.6)
+                for k in range(3):
+                    out[key].append(([pts[k], pts[(k + 1) % 3], hole[(k + 1) % 3], hole[k]], n, 0))
+            else:
+                out[key].append((pts, n, 0))
+    return out
+
+
+def _r7_deep(B, fr, th, zb):
+    """The household's own look over the deep cube (see the section comment)."""
+    if STORY not in R7:
+        return
+    LK = R7[STORY]
+    dub = STORY == "dubovik"
+    h = _House(B, fr, th, zb)
+    m = Mesh()
+    F = _deep_faces(zb)
+    org = (0.0, 0.0, zb)
+    # ---- the living level: the lower slopes and both ends from the floor to the bedroom slab
+    zl0, zl1 = zb + DF1, zb + DF2 - DSLAB - 0.004
+    ck.dress_band(m, F["low"] + F["front"] + F["back"], zl0, zl1, LK["liv"], org)
+    # its ceiling (the bedroom slab's underside, less the stairwell)
+    Ub = _half(DF2 - DSLAB)
+    hu0, hu1, hv0, hv1 = HOLE
+    zcl = zb + DF2 - DSLAB - 0.003
+    for (a0, a1, b0, b1) in ((-Ub, Ub, -VE, hv0), (-Ub, Ub, hv1, VE), (-Ub, hu0, hv0, hv1), (hu1, Ub, hv0, hv1)):
+        if a1 - a0 < 1e-3 or b1 - b0 < 1e-3:
+            continue
+        cl = LK["liv"]["ceiling"]
+        if cl == "boards":
+            q = Mesh()
+            ck.boards(q, (a0, b0, a1, b1), 0.0, ("CT_Plaster",), w=0.16, seed=3, along="x", under=None)
+            for mat, idx, uv in q.faces:                  # turned to face down, under the slab
+                pts = [q.verts[i] for i in idx]
+                ck._ft(m, mat, [(p[0], p[1], zcl) for p in pts], (0.0, 0.0, -1.0), [(p[0], p[1]) for p in pts])
+            ck._ft(m, "CT_ConcreteDark", [(a0, b0, zcl + 0.0015), (a1, b0, zcl + 0.0015), (a1, b1, zcl + 0.0015), (a0, b1, zcl + 0.0015)],
+                   (0.0, 0.0, -1.0))
+        else:
+            ck._ft(m, cl, [(a0, b0, zcl), (a1, b0, zcl), (a1, b1, zcl), (a0, b1, zcl)], (0.0, 0.0, -1.0))
+    # its floor
+    h1 = _half(DF1)
+    zf = zb + DF1 + 0.0025
+    if LK["liv"]["floor"] == "herring":
+        ck.herringbone(m, (-h1, -VE, h1, VE), zf, bl=0.42, bw=0.09, mats=("CT_Wood", "CT_Wood", "CT_WoodLight"), border="CT_Wood",
+                       bb=0.1, seed=5)
+        ck.path(m, "CT_WoodLight", [(0.15, 1.6), (0.0, 0.3), (-0.15, -0.9)], zf + 0.0012, w=0.5, seed=2)   # Isla's way to the stand
+    else:
+        ck.boards(m, (-h1, -VE, h1, VE), zf, ("CT_Wood", "CT_Wood", "CT_Wood", "CT_WoodLight"), w=0.15, seed=7, along="y")
+        ck.path(m, "CT_WoodLight", [(0.25, 1.7), (0.15, 0.4), (0.0, -0.8), (0.0, -1.85)], zf + 0.0012, w=0.55, seed=4)
+    # ---- the bedroom level: the upper slopes and the ends from the floor to the ridge (the nook's corner apart)
+    zr = zb + 2 * H
+    zb0 = zb + DF2
+    zlf = zb + DF3 - LSLAB - 0.004
+    up = F["up"]
+    ck.dress_band(m, up + F["front"], zb0, zb + DF3, LK["bed"], org)
+    ck.dress_band(m, F["back"], zb0, zlf, LK["bed"], org)
+    ck.dress_band(m, up + F["front"], zb + DF3, zr, dict(upper=LK["bed"]["upper"], tile=LK["bed"].get("tile", 0.5), skirt=False), org,
+                vcut=(LOFT_V, -1.0))
+    # ---- the nook under the ridge: the slopes behind the loft's edge and the back end over the loft
+    nk = dict(upper=LK["nook"]["upper"], skirt=False)
+    ck.dress_band(m, up, zb + DF3, zr, nk, org, vcut=(LOFT_V, 1.0))
+    ck.dress_band(m, F["back"], zb + DF3, zr, nk, org)
+    # the bedroom floor: painted boards (the Duboviks), timber boards (the Berzins), less the stairwell
+    Ut = _half(DF2)
+    zf2 = zb + DF2 + 0.0025
+    for k, (a0, a1, b0, b1) in enumerate(((-Ut, Ut, -VE, hv0), (-Ut, Ut, hv1, VE), (-Ut, hu0 - 0.04, hv0, hv1), (hu1 + 0.04, Ut, hv0, hv1))):
+        if a1 - a0 > 1e-3 and b1 - b0 > 1e-3:
+            ck.boards(m, (a0, b0, a1, b1), zf2, ("CT_WoodLight", "CT_WoodLight", "CT_Wood") if dub else ("CT_Wood", "CT_Wood", "CT_WoodLight"),
+                      w=0.14, seed=11 + k, along="y")
+    B.detail.extend(fr.apply(m))
+    if dub:
+        _r7_dubovik(B, fr, h, zb)
+    else:
+        _r7_berzins(B, fr, h, zb)
+
+
+def _slope_pt(side, z, v, zb):
+    """A point on an upper slope (side -1 left, +1 right) at height z (absolute) and v, with its normal into the room."""
+    zc = zb + H
+    s = (z - zc) / S2
+    return (side * (HI - s * S2), v, z), (-side * S2, 0.0, -S2)
+
+
+def _r7_lobby(B, fr, look, stair):
+    """The street room's walls in the household's colours (the pillar's foot, LOBBY), the doorway and the stair's mouth
+    left open."""
+    u0, u1, v0, v1, zc = LOBBY
+    m = Mesh()
+    dw = 0.55
+    walls = [([(u0, v0, 0.0), (u0, v1, 0.0), (u0, v1, zc), (u0, v0, zc)], (1.0, 0.0, 0.0)),
+             ([(u0, v1, 0.0), (u1, v1, 0.0), (u1, v1, zc), (u0, v1, zc)], (0.0, -1.0, 0.0)),
+             ([(u0, v0, 0.0), (-dw, v0, 0.0), (-dw, v0, zc), (u0, v0, zc)], (0.0, 1.0, 0.0)),
+             ([(dw, v0, 0.0), (u1, v0, 0.0), (u1, v0, zc), (dw, v0, zc)], (0.0, 1.0, 0.0)),
+             ([(-dw, v0, DOOR_H), (dw, v0, DOOR_H), (dw, v0, zc), (-dw, v0, zc)], (0.0, 1.0, 0.0))]
+    if stair:
+        vm, zm = PY_MOUTH
+        walls += [([(u1, v0, 0.0), (u1, vm, 0.0), (u1, vm, zc), (u1, v0, zc)], (-1.0, 0.0, 0.0)),
+                  ([(u1, vm, 0.0), (u1, v1, 0.0), (u1, v1, zm), (u1, vm, zm)], (-1.0, 0.0, 0.0))]
+    else:
+        walls.append(([(u1, v0, 0.0), (u1, v1, 0.0), (u1, v1, zc), (u1, v0, zc)], (-1.0, 0.0, 0.0)))
+    ck.dress_band(m, [(p, n, 0) for p, n in walls], 0.0, zc - 0.002, look, (0.0, 0.0, 0.0))
+    fl = look.get("floor")
+    if fl and fl.startswith("tile"):
+        ck.lino(m, (u0, v0, u1, v1), 0.0125, fl, tile=0.6)
+    B.detail.extend(fr.apply(m))
+
+
+def _r7_dubovik(B, fr, h, zb):
+    """The Duboviks' wear and textiles: the street room's boot mat and chalk stars, the oilskin, Thibault's pike and
+    lures, the lake-wave quilt, Mette's yellow quilt, the chalk sky over the beds, Ananya's star chart in the nook."""
+    LK = R7["dubovik"]
+    _r7_lobby(B, fr, LK["hall"], True)
+    hz = _House(B, fr, math.radians(h.a), 0.0)
+    m = Mesh()
+    # the street room: a rubber boot mat by the bench, the floor walked grey, chalk stars toward the stair
+    ck.blob(m, "CT_Rubber", 0.72, 0.42, 0.013, 0.36, 0.26, seed=3, rough=0.08)
+    ck.chalk_marks(m, [(-0.35, 0.95, 0.06), (0.05, 1.12, 0.05), (0.32, 0.8, 0.045), (-0.6, 0.6, 0.04), (0.6, 1.15, 0.035)], 0.013, seed=2)
+    # the living level: Thibault's pike on the back end beside the hatch, lures over the kitchen's end
+    B.detail.extend(fr.apply(m))
+    hz.kp(ck.oilskin, -0.84, 1.05, 1.68, 90.0, mat="CT_SteelRed", hang=0.92)         # Thibault's, on the stand's hook
+    h.kp(ck.fish_board, -0.65, VE - 0.004, DF1, 0.0, zc=1.55)
+    h.kp(ck.lures, 1.0, VE - 0.004, DF1, 0.0, zc=1.75, w=0.42, seed=5)
+    # the bedrooms: the parents' quilt in lake waves, Mette's oilskin-yellow one; chalk stars and a moon on the slopes
+    p0 = h.xy(1.375, 1.075)
+    ck.spread(B, p0[0], p0[1], zb + DF2 + 0.465, h.a, 1.5, 1.45, "fabric_5", side="CT_PlasterBlue", drop=0.12)
+    p1 = h.xy(1.45, -1.62)
+    ck.spread(B, p1[0], p1[1], zb + DF2 + 0.465, h.a, 0.86, 1.25, "fabric_2", side="CT_PlasterYellow", drop=0.12)
+    m = Mesh()
+    # the nook: Ananya's constellations in aluminium foil on the deep blue, Orion over the mattress
+    for (v, dz, r) in ((1.0, 0.47, 0.05), (1.2, 0.5, 0.04), (1.45, 0.45, 0.05), (1.15, 0.36, 0.03), (1.25, 0.34, 0.03),
+                       (1.35, 0.32, 0.03), (0.95, 0.18, 0.045), (1.55, 0.16, 0.05), (1.8, 0.48, 0.035), (2.05, 0.4, 0.03)):
+        for side in (-1, 1):
+            c, n = _slope_pt(side, zb + DF3 + dz, v + (0.0 if side < 0 else 0.15), zb)
+            ck.star(m, c, n, r, "CT_Aluminium", off=0.006)
+    B.detail.extend(fr.apply(m))
+
+
+def _r7_berzins(B, fr, h, zb):
+    """The Berzins sisters' textiles and wear: lace on the window bench and under the metronome, grandma's patchwork on
+    Marketa's bed and the foil treble clef over it, Isla's navy quilt, the choir scarf, Marketa's drawings in the nook."""
+    LK = R7["berzins"]
+    _r7_lobby(B, fr, LK["hall"], True)
+    hz = _House(B, fr, math.radians(h.a), 0.0)
+    hz.kp(ck.scarf, -0.9, 1.05 + 0.12, 1.62, 0.0, mats=("CT_ShipNavy", "CT_TileWhite"), l=1.1)
+    # the living level: lace along the window bench's front, a doily under the metronome
+    h.kp(ck.lace_runner, -0.65, -2.06, DF1 + 0.52 + 0.004, 0.0, w=1.1, d=0.16)
+    h.kp(ck.doily, -0.75, -2.13, DF1 + 0.524, 0.0, r=0.12)
+    # the bedrooms: Marketa's patchwork, Isla's navy quilt
+    p0 = h.xy(1.375, 1.075)
+    ck.spread(B, p0[0], p0[1], zb + DF2 + 0.465, h.a, 1.5, 1.45, "fabric_4", side="CT_ShipNavy", drop=0.12)
+    p1 = h.xy(1.45, -1.62)
+    ck.spread(B, p1[0], p1[1], zb + DF2 + 0.465, h.a, 0.86, 1.25, "rug_5", side="CT_PlasterRed", drop=0.12)
+    m = Mesh()
+    # foil stars in a treble clef on the right slope over Marketa's pillow (her head at the window end)
+    clef = [(0.0, 0.0), (0.06, 0.07), (0.05, 0.16), (-0.03, 0.2), (-0.09, 0.12), (-0.05, 0.02), (0.04, -0.06), (0.1, -0.16),
+            (0.08, -0.28), (0.0, -0.34), (-0.06, -0.3), (0.0, 0.3), (0.03, 0.42), (-0.02, 0.5), (-0.05, -0.42), (-0.1, -0.46)]
+    for k, (dv, dz) in enumerate(clef):
+        c, n = _slope_pt(1, zb + DF2 + 1.5 + dz * 1.4, 0.03 + dv, zb)     # beside the skylight, over the pillow
+        ck.star(m, c, n, 0.03 if k % 3 else 0.04, "CT_Aluminium", off=0.006, turn=k * 0.4)
+    B.detail.extend(fr.apply(m))
+    # the nook: two of Marketa's drawings on the back end over the loft
+    m = Mesh()
+    ck.card_on(m, "kids_2", (-0.45, VE - 0.004, zb + DF3 + 0.62), (0.0, -1.0, 0.0), 0.3, 0.3, off=0.004, turn=0.05)
+    ck.card_on(m, "kids_3", (0.4, VE - 0.004, zb + DF3 + 0.55), (0.0, -1.0, 0.0), 0.28, 0.28, off=0.004, turn=-0.08)
+    B.detail.extend(fr.apply(m))
+
+
+# ------------------------------------------------------------------------------------------------ round 7: the flatmates (P-T1H1 c2)
+# Håkon Cohen (from Bergen, sand on his boots) and Gennady Lefebvre (a gardener: pine needles, a pepper greenhouse under
+# the tip's skylights, an arcade cabinet), two young men sharing the lift cube beside the Berzins sisters. A young flat
+# that is not a family home: cold grey-blue paint over a grey dado with a thin white rail, a cheap terrazzo lino and
+# a loud zigzag rug, bare bulbs on flexes (one cold over the kitchen), the tip painted greenhouse green over pale boards
+# with terracotta pots of «Baltic Flame» peppers along the bench. Looks only, the same lamps.
+R7_OPEN = {
+    "a": {
+        "hall": dict(lower="CT_PlasterGrey", dado=1.0, upper="CT_PlasterBlue", rail="CT_SteelWhite"),
+        "liv": dict(lower="CT_PlasterGrey", dado=0.9, upper="CT_PlasterBlue", rail="CT_SteelWhite"),
+        "tip": dict(boards=("CT_WoodLight", "CT_WoodLight", "CT_Plaster"), dado=0.5, upper="CT_PlasterGreen", rail="CT_SteelWhite"),
+        "lamps": {"hall": dict(lumens=230, colour="#FFF1E0"),
+                  "liv_a": dict(lumens=420, colour="#FFE7C8", radius=6.5),
+                  "liv_b": dict(lumens=380, colour="#F2F4FF", radius=5.0),
+                  "tip": dict(lumens=360, colour="#FFE0B4", radius=6.0)},
+    },
+}
+
+
+def _rlo(h, who, key, u, v, z, lumens, radius, colour):
+    """The open cube's lamp: the flatmates' own colour and a bare bulb on its flex (the other household as before)."""
+    L = R7_OPEN.get(who, {}).get("lamps", {}).get(key)
+    if L is None:
+        h.B.lamp(h.w(u, v, z), lumens=lumens, colour=colour, kind="public", radius=radius)
+        return
+    h.B.lamp(h.w(u, v, z), lumens=L.get("lumens", lumens), colour=L.get("colour", colour), kind="public",
+             radius=L.get("radius", radius), fixture=False)
+    x, y = h.xy(u, v)
+    if key == "hall":
+        ceil, zz = LOBBY[4], z
+    elif key.startswith("liv"):
+        ceil, zz = h.zb + F2 - SLAB, h.zb + z
+    else:
+        ceil, zz = h.zb + 2 * H - K - abs(u) - 0.01, h.zb + z
+    ck.bare_bulb(h.B, x, y, ceil, drop=max(ceil - zz, 0.15))
+
+
+def _r7_open(B, fr, th, zb, who):
+    """The flatmates' look over the lift cube (see the section comment)."""
+    LK = R7_OPEN.get(who)
+    if LK is None:
+        return
+    h = _House(B, fr, th, zb)
+    m = Mesh()
+    F = _lining_faces(zb, F1, [(-1.0, 1.0, 1.38, 3.38)])
+    org = (0.0, 0.0, zb)
+    # the living level: up to the tip's slab (the core's wooden faces stay timber)
+    ck.dress_band(m, F["low"] + F["up"] + F["front"] + F["back"], zb + F1, zb + F2 - SLAB - 0.004, LK["liv"], org)
+    # its floor: a cheap terrazzo lino
+    h1 = _half(F1)
+    ck.lino(m, (-h1, -VE, h1, VE), zb + F1 + 0.0025, "tile_7", tile=0.8)
+    # the tip
+    ck.dress_band(m, F["up"] + F["front"] + F["back"], zb + F2, zb + 2 * H, LK["tip"], org)
+    B.detail.extend(fr.apply(m))
+    # the street room
+    _r7_lobby(B, fr, LK["hall"], False)
+    # Gennady's peppers: terracotta pots along the tip's greenhouse bench's back, one red pepper on the strongest
+    p = h.piece(F2, "pepper_pots")
+    for k, vv in enumerate((-1.25, -0.7, -0.12)):
+        uu = -1.87
+        p.cyl("CT_PlasterRed", uu, vv, 0.5, 0.62, 0.065, 8, r1=0.08)
+        p.cyl("CT_ConcreteDark", uu, vv, 0.615, 0.62, 0.075, 8)
+        p.rod("CT_Leaf", (uu, vv, 0.62), (uu, vv, 0.78), 0.012, 3)
+        for a in range(3):
+            ang = 2 * math.pi * a / 3 + k
+            p.box("CT_Leaf", uu + 0.05 * math.cos(ang) - 0.03, uu + 0.05 * math.cos(ang) + 0.03,
+                  vv + 0.05 * math.sin(ang) - 0.015, vv + 0.05 * math.sin(ang) + 0.015, 0.7 + 0.03 * a, 0.708 + 0.03 * a)
+        if k == 0:
+            p.cyl("CT_SteelRed", uu + 0.04, vv, 0.68, 0.74, 0.012, 5, r1=0.004)
+    p.done()

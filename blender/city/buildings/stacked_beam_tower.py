@@ -23,6 +23,7 @@ import interior_kit as kit
 import dress_kit as dk
 import _homekit as hk
 import _homes2kit as h2
+import _r7cubekit as ck
 
 INFO = {
     "name_ru": "Дом-мост (балочная башня)", "name_en": "Stacked Beam Tower",
@@ -219,8 +220,11 @@ def _furnish_lobby(B, lx0, lx1, ly0, ly1, lh):
         dk.floor_wet(B, 0.0, 4.2, 0.012, 0.0, w=1.1, d=1.4, seed=8)      # on the runner (6 mm)
         dk.umbrella_open(B, -3.9, 5.5, 0.0, 40, seed=9)
     # ---- lights: the building's six lobby lamps (pendants with a real lamp)
-    for x, y, lm in ((-4.2, 5.0, 800), (4.2, 5.0, 800), (0.0, 4.6, 800), (-4.4, 11.5, 800), (4.8, 10.0, 800), (0.0, 13.2, 800)):
-        kit.pendant(B, x, y, lh, drop=0.3, light=True, lumens=lm, colour=W, radius=7.0, kind="cone")
+    # r7: the light of a house hall, not of a shop: the door's pendants a little lower, the porter's desk the warmest pool,
+    # the chess corner and the swap shelf dimmer and yellower
+    for x, y, lm, col in ((-4.2, 5.0, 680, W), (4.2, 5.0, 680, W), (0.0, 4.6, 720, W), (-4.4, 11.5, 600, "#FFD3A0"),
+                          (4.8, 10.0, 760, "#FFD8AA"), (0.0, 13.2, 560, "#FFD6A6")):
+        kit.pendant(B, x, y, lh, drop=0.3, light=True, lumens=lm, colour=col, radius=7.0, kind="cone")
     # ---- spots (ids kept) on the new seats and desk
     B.spot("lobby_bench_n", "bench", bn["seats"][0][:2] + (0.0,), bn["seats"][0][3])
     B.spot("lobby_bench_nw", "bench", bnw["seats"][0][:2] + (0.0,), bnw["seats"][0][3])
@@ -295,8 +299,8 @@ def _furnish_gallery(B, z=32.4):
     c1 = f(kit.chair, 0.0, 25.25, 180.0, z=z, kind="wood", mat="CT_PlasterBlue")
     c2 = f(kit.chair, 0.0, 26.75, 0.0, z=z, kind="wood", mat="CT_PlasterRed")
     # the middle: a long table of guide books with a lamp, near the view spot but clear of it
-    for y in (6.0, 11.0, 16.0, 21.0, 26.0, 29.0):
-        kit.pendant(B, 0.0, y, z + 3.2, drop=0.4, light=True, lumens=700, colour="#FFE8C8", radius=8.0, kind="opal")
+    for y in (6.0, 11.0, 16.0, 21.0, 26.0, 29.0):          # r7: warmer and lower: people come up here for the dusk
+        kit.pendant(B, 0.0, y, z + 3.2, drop=0.4, light=True, lumens=580, colour="#FFDDB4", radius=8.0, kind="opal")
     H.seat("gallery_bench_e1", benches[0])
     H.seat("gallery_bench_w1", benches[1])
     H.seat("gallery_bench_e2", benches[2])
@@ -509,7 +513,7 @@ def _rohan_flat(B, Z):
     with the road he never built, a wind log, an armchair at the window, a shelf of engineering books, letters, a kettle."""
     f = lambda fn, x, y, yaw=0.0, **kw: fn(B, x, y, Z, yaw, **kw)
     # the window side: armchair looking out, a floor lamp, a low table, a globe
-    kit.rug(B, 2.5, 25.8, Z + 0.004, 0.0, w=2.2, d=2.6, name="rug_3")      # over the parquet overlay (Z + 6 mm)
+    kit.rug(B, 2.5, 25.8, Z + 0.004, 0.0, w=2.2, d=2.6, name="rug_4")      # over the parquet overlay (Z + 6 mm); r7: the Caucasian one
     ar = f(kit.armchair, 3.55, 25.2, 90.0, mat="CT_PlasterGreen")
     f(kit.floor_lamp, 3.75, 24.3, 0.0)
     ctb = f(kit.coffee_table, 3.5, 26.2, 90.0)
@@ -548,7 +552,8 @@ def _rohan_flat(B, Z):
     h2.jar_row(B, 3.6, 28.29, ws["top"], 0.0, n=5, seed=9)
     f(kit.wall_clock, 2.2, 28.4, 0.0, zc=2.0, face="clock_2")
     # light: a lamp in the room
-    B.lamp((2.4, 26.0, Z + 2.1), lumens=480, colour="#FFD9A8", kind="lobby", radius=6.0)
+    B.lamp((2.4, 26.0, Z + 2.1), lumens=380, colour="#FFC386", kind="lobby", radius=5.2, fixture=False)   # r7: dimmer, older
+    _r7_hargreaves(B, Z)
     # things
     B.thing("hg_armchair", "seat", (3.55, 25.2, Z + 0.45), 90.0, height=0.45)
     B.thing("hg_diary", "shelf", (1.25, 25.4, Z + 0.95), 90.0, topic="diary")
@@ -671,6 +676,7 @@ def build(B):
     box(B.m, "CT_Wood", -2.5, 2.5, 6.15, 6.5, 0.0, 3.2, faces="xXyYZ")
     _furnish_lobby(B, lx0, lx1, ly0, ly1, lh)       # (reception desk, benches and spots now come from the kit)
     _furnish_gallery(B, z4b + 0.4)
+    _r7_public(B, lh, z4b + 0.4)
     _flat_wing(B, z2b + 3.2)
     # canopy over the street door
     box(B.m, "CT_Wood", -3.0, 3.0, 0.0, 3.0, 3.35, 3.6, faces="xXyYZz")
@@ -694,3 +700,67 @@ def _toward(p, q, d, poly, ei, rev=False):
 
 from _wallhang import hung  # noqa: E402  (QA r9: nothing hangs over the glass)
 build = hung(build)
+
+
+# ====================================================================================== round 7: Hargreaves's own look (2026-12-23)
+def _r7_hargreaves(B, Z):
+    """Flat 4-03 told by its owner: Rohan Hargreaves, 78, thirty-one years a road engineer on the slopes, letters from
+    Tbilisi, a bad knee. A study more than a flat: dark stained panelling to the dado under a faded green, a cream ceiling
+    with a rose and a brass 1960s chandelier (the room's lamp, dimmer and warmer than before), herringbone parquet walked
+    pale from the door to the armchair at the window and to the drafting stool, the Caucasian carpet on the floor and
+    another over the bed, his stick at the armchair, a glass of tea in its brass holder. Looks only: no thing, spot or lamp
+    added; the ribbon and kitchen windows and the door stay open."""
+    m = B.detail
+    zt = Z + 2.4
+    look = dict(lower="CT_Door", dado=1.05, upper="CT_PlasterGreen", rail="CT_Wood")
+    walls = (ck.wall_pieces((0.65, 23.6), (4.18, 23.6), Z, zt) +                                      # south
+             ck.wall_pieces((4.18, 23.6), (4.18, 28.4), Z, zt, [(0.45, 3.45, 0.8, 2.2), (3.85, 4.55, 0.7, 2.2)]) +  # east
+             ck.wall_pieces((4.18, 28.4), (0.65, 28.4), Z, zt) +                                      # north
+             ck.wall_pieces((0.65, 28.4), (0.65, 23.6), Z, zt, [(3.45, 4.4, 0.0, 2.07)]))             # west: the door
+    ck.dress_band(m, walls, Z, zt - 0.003, look, (0.0, 0.0, Z))
+    # the window sills: a wide wooden board under the ribbon window (his elbows), a narrow one under the kitchen's
+    for (y0, y1, h0, d) in ((24.05, 27.05, 0.8, 0.12), (27.45, 28.15, 0.7, 0.06)):
+        box(m, "CT_Wood", 4.18 - d, 4.18 + 0.02, y0 - 0.06, y1 + 0.06, Z + h0 - 0.03, Z + h0 + 0.004, faces="xyYZz")
+    # ceiling, rose and chandelier over the room's lamp
+    ck._ft(m, "CT_ShipCream", [(0.66, 23.61, zt - 0.004), (4.17, 23.61, zt - 0.004), (4.17, 28.39, zt - 0.004), (0.66, 28.39, zt - 0.004)],
+           (0.0, 0.0, -1.0))
+    ck.ceiling_rose(B, 2.4, 26.0, zt - 0.004, r=0.26, mat="CT_ShipCream")
+    ck.tulip_chandelier(B, 2.4, 26.0, zt - 0.004, drop=0.3, arms=3)
+    # the parquet: herringbone over the old overlay, walked pale on his ways
+    ck.herringbone(m, (0.66, 23.61, 4.17, 28.39), Z + 0.0085, bl=0.42, bw=0.09, mats=("CT_Wood", "CT_Wood", "CT_Door"),
+                   border="CT_Door", bb=0.1, seed=12)
+    ck.path(m, "CT_WoodLight", [(0.75, 24.45), (1.6, 24.6), (2.8, 24.85), (3.3, 25.15)], Z + 0.0098, w=0.42, seed=3)
+    ck.path(m, "CT_WoodLight", [(1.6, 24.6), (2.15, 25.25), (2.2, 25.65)], Z + 0.0097, w=0.34, seed=4)
+    ck.blob(m, "CT_WoodLight", 3.3, 27.4, Z + 0.0097, 0.3, 0.22, seed=6)               # in front of the stove
+    # the carpet over the bed (the north wall behind its head), the stick at the armchair, tea on the low table
+    ck.wall_rug(B, 1.22, 28.4, Z, 0.0, zc=1.72, w=1.0, h=1.2, cell="rug_0")        # over the dado rail
+    ck.cane(B, 3.2, 24.62, Z + 0.0095, 30.0, lean=0.14)
+    ck.tea_glass(B, 3.62, 26.05, Z + 0.42, 0.0)
+
+
+def _r7_public(B, lh, gz):
+    """Round 7 over the two public rooms: the lobby as the hall of a 1970s house that a porter keeps (the green oil-paint
+    dado of every Soviet stairwell, to 1.5 m, on the outer walls and the core, a dark line on top; the terrazzo walked
+    pale where people stop: at the letter boxes, the porter's desk, the chess table, the benches), the gallery at 32 m
+    floored in warm boards round the core like a ship's promenade deck. Flat finishes only: no piece on the floor, the
+    townsfolk's ways (tools/town/rooms_ways.json) untouched."""
+    m = B.detail
+    look = dict(lower="CT_PlasterGreen", dado=1.5, rail="CT_ConcreteDark", skirt=True)
+    D = DOOR_W
+    walls = (ck.wall_pieces((-6.7, 3.3), (6.7, 3.3), 0.0, lh, [(0.3, 5.3, 0.35, 3.7), (6.7 - D, 6.7 + D, 0.0, 2.45), (8.1, 13.1, 0.35, 3.7)]) +
+             ck.wall_pieces((6.7, 3.3), (6.7, 14.7), 0.0, lh, [(1.2, 4.7, 0.5, 3.6), (6.7, 10.2, 0.5, 3.6)]) +
+             ck.wall_pieces((6.7, 14.7), (-6.7, 14.7), 0.0, lh, [(1.7, 5.7, 0.6, 3.4), (7.7, 11.7, 0.6, 3.4)]) +
+             ck.wall_pieces((-6.7, 14.7), (-6.7, 3.3), 0.0, lh, [(1.2, 4.7, 0.5, 3.6), (6.7, 10.2, 0.5, 3.6)]) +
+             ck.wall_pieces((-2.5, 6.5), (-2.5, 11.5), 0.0, lh) +            # the core's west, north and east faces
+             ck.wall_pieces((-2.5, 11.5), (2.5, 11.5), 0.0, lh) +
+             ck.wall_pieces((2.5, 11.5), (2.5, 6.5), 0.0, lh))
+    ck.dress_band(m, walls, 0.0, 1.5 + 0.06, look, (0.0, 0.0, 0.0))
+    # the terrazzo walked pale where people stop
+    for (x, y, rx, ry, sd) in ((5.75, 9.0, 0.55, 0.8, 1), (4.8, 11.75, 1.1, 0.42, 2), (-4.4, 12.2, 0.9, 1.05, 3),
+                               (-5.85, 9.0, 0.4, 0.7, 4), (-5.0, 4.95, 0.9, 0.35, 5), (5.0, 4.95, 0.9, 0.35, 6),
+                               (2.0, 10.6, 0.45, 0.4, 7)):
+        ck.blob(m, "CT_Concrete", x, y, 0.0025, rx, ry, n=10, seed=sd, rough=0.2)
+    # the gallery's boards round the core (core x -2.5..2.5, y 6.5..11.5), a darker border along the glass
+    for rect in ((-4.18, 3.32, 4.18, 6.5), (-4.18, 11.5, 4.18, 29.68), (-4.18, 6.5, -2.5, 11.5), (2.5, 6.5, 4.18, 11.5)):
+        ck.boards(m, rect, gz + 0.003, ("CT_WoodLight", "CT_WoodLight", "CT_Wood"), w=0.16, seg=(2.0, 3.2), seed=int(rect[1]),
+                  along="y")
