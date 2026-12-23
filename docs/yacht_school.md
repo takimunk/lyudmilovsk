@@ -731,6 +731,19 @@ and pivots: `blender/sailing/README.md`.
   `sign.sail.school_name`, `sign.sail.door_line1`, `sign.sail.door_line2` (proposed texts in
   `blender/sailing/sign_strings.json` until part G puts them in the strings tables).
 - Previews: `/mnt/project-files/yacht-school/`.
+- **On the water (2026-12-23, look round 9)**: `M_Sail_Cloth` now also writes the cloth's **normal** from the same sums
+  as its WPO (the belly's depth along the chord, the luffing wave, and a small tremble of the leech of a drawing sail):
+  before, WPO moved the vertices but the normals stayed those of the flat sheet, so the belly and the ripples of a
+  luffing sail were drawn flat. `M_Sail_Hull` gets the **water's touch** afloat (its origin within 60 cm of
+  `MPC_LyudWeather.Tide.x`; the outside skin only, COLOR_0.R): a wet, glossier band under a lapping line 1..7 cm over
+  the heeled boat's waterline (world z of the origin), a thin scum line, green-dark under the water; ashore nothing.
+  The wake (`FWake`, the same 28 lace puffs) lays the **Kelvin wedge** near and moving (> 0.9 m/s): two quarter-wave
+  arms peel off the widest part aft drifting outward at a third of the boat's speed, the bow's white feather (one side
+  a gap, by turns), the stern trail as before (a new puff takes a free one or the one nearest its end, so the long
+  trail is not cut). All ALU / a 28-loop per puff: no new texture, light, translucency or instance.
+  HLSL check: `python3 tools/sailing/look_check.py` (compiles the nodes as C++, the normal against the WPO surface by
+  finite differences, the wet factors afloat / ashore). Preview port: `build_all.py --only boats --previews DIR --shots afloat`
+  (`blender/sailing/engine_look.py`).
 
 ## Clips (part D)
 

@@ -34,6 +34,7 @@ collision, LOD link, lint result), `boathouse_layout.json` (where every prop, bo
 | `boathouse.py` | the boathouse shell + glass + sliding door leaf, interior and outdoor props, flags, windsock, the layout |
 | `textures.py` | the pictures (sails, digits, atlas, flags): PIL, no words |
 | `preview.py`, `shots.py` | review renders |
+| `engine_look.py` | preview ports of the engine's sail normal / WPO and the hull's wet line (shot `afloat`: before / after) |
 | `build_all.py` | the one command |
 
 ## Frames and axes
