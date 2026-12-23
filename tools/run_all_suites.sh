@@ -317,6 +317,8 @@ suite town_circles.check      - python3 tools/town/town_circles.py --check
 suite check_data              - python3 tools/check_data.py
 suite check_localization      - python3 tools/check_localization.py
 suite check_console_names     - python3 tools/check_console_names.py
+# the engine runs' item lists (docs/interact_run.md): every teleport, thing, sound, stamp, quest, key and command exists
+suite check_interact_run      - python3 tools/check_interact_run.py
 suite check_engine_data       - python3 tools/check_engine_data.py
 suite check_bench_seats       - python3 tools/city/check_bench_seats.py
 # every public stair walkable by the hero's step and slope, none buried in the ground; the dev teleports to them
