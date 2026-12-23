@@ -515,8 +515,31 @@ namespace LyudPeople
 			|| (P.CircleAct >= 0 && ((P.CircleDays >> Weekday) & 1) && Near(P.CircleHour));
 	}
 
+	int FWorld::ShowNear(const V3& At, float Within) const
+	{
+		int Best = -1;
+		float BestD = Within;
+		for (const int Id : ShowsNow)
+		{
+			const FPerson& Q = People[(size_t)Id];
+			const V3 D = Q.Pos - At;
+			if (std::fabs(D.Z) > 1.5f || Q.State != EState::Doing)
+			{
+				continue;
+			}
+			const float Dist = D.Len2D();
+			if (Dist < BestD)
+			{
+				BestD = Dist;
+				Best = Id;
+			}
+		}
+		return Best;
+	}
+
 	void FWorld::Onlookers()
 	{
+		ShowsNow.clear();
 		if (bRain || Hour < 7.f || Hour > 22.5f)
 		{
 			return;
@@ -544,6 +567,7 @@ namespace LyudPeople
 				Walk.push_back(P.Id);
 			}
 		}
+		ShowsNow.assign(Shows.begin(), Shows.end());
 		if (Shows.empty() || Walk.empty())
 		{
 			return;

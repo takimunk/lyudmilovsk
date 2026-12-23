@@ -924,6 +924,11 @@ namespace LyudPeople
 		 *  an angler, a painter, a kite, whoever feeds the birds); every few seconds, over those out walking only. */
 		void Onlookers();
 		float WatchTimer = 0.f;
+		/** Who is at something worth a look out of doors now (Onlookers' list, every 3 s; empty in the rain): a stroll's stop
+		 *  near one turns to it and stays longer (FWorld::Step's wander stop). */
+		std::vector<int> ShowsNow;
+		/** The nearest of ShowsNow within Within m on the same level, -1 none. */
+		int ShowNear(const V3& At, float Within) const;
 		/** The circles: a handful of people who meet every week at the same place for the same thing (the anglers on the
 		 *  pier at Saturday's dawn, the knitters at the pond). circles.json (tools/town/town_pursuits.py). */
 		/** Why a circle meets where it meets today (FCircle::NowWhy). */

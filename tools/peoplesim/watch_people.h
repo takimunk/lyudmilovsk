@@ -4,7 +4,8 @@
 // drawn bodies. Four views: Sun Square (S-SQUARE, its audience), the promenade, the streets (the shop fronts, the kiosks and
 // stalls, the kerbs), the stations and halts. Within 30 m of one of a view's places is in it. Every 10 s, of those in view:
 //   - what they do: the activities of those at something, the share of the commonest, and how many different ones
-//   - standing for nothing: at something, still, no manner, nothing looked at, nobody with them (the share, by activity)
+//   - standing for nothing: at something, still, no manner, nothing looked at, nobody with them (the share, by activity;
+//     a kite flown is not: the kites' own system draws it in the hands)
 //   - all at one thing: the most of those at something in one view at one activity in one sample (10 or more at something)
 //   - the same again: starts of one activity in one view by one person in the day (3 or more)
 //   - the manners seen (the share of each)
@@ -183,7 +184,9 @@ static int Watch(int Argc, char** Argv)
 			V.Acts[A]++;
 			const LyudPeople::FMannerState* MS = Manners.StateOf(I);
 			V.Manner[MS ? LyudPeople::MannerName(MS->Cur) : "-"]++;
-			const bool bStill = (P.Pose == EPose::Stand || P.Pose == EPose::Look || IsSeated(P.Pose)) && P.Partner < 0 && P.Huddle < 0 && P.Path.empty();
+			// (a kite flown is drawn in the hands by the kites' own system, ULyudKiteFlying: never standing for nothing)
+			const bool bStill = (P.Pose == EPose::Stand || P.Pose == EPose::Look || IsSeated(P.Pose)) && P.Partner < 0 && P.Huddle < 0 && P.Path.empty()
+				&& A.compare(0, 8, "fly_kite") != 0;
 			if (bStill && (!MS || (MS->Cur == LyudPeople::EManner::None && MS->LookAt == -2)))
 			{
 				V.Blank++;
@@ -236,6 +239,7 @@ static int Watch(int Argc, char** Argv)
 	};
 	static const char* Days[] = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
 	std::printf("watch %s %05.2f for %.0f h\n", Days[Weekday % 7], From, Hours);
+	std::printf("  looks at what goes on in front (people-watching): %d\n", Manners.Watched);
 	for (const FWatchView& V : Views)
 	{
 		std::vector<std::pair<int, std::string>> Rep;

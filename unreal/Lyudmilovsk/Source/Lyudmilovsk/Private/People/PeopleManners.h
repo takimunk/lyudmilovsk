@@ -267,6 +267,7 @@ namespace LyudPeople
 		std::vector<FPersona> Personas;
 		std::vector<FMannerState> States;
 		int Goodbyes = 0;           // a count for the tests: waves and nods over the shoulder on leaving (Passing)
+		int Watched = 0;            // a count for the tests: looks at what goes on in front of whoever stands at nothing (Passing)
 		int Greetings = 0, Answers = 0; // counts for the tests: greetings in passing (Passing), and the answers asked for
 		float IdleWeight = 3.f;         // how often people do nothing in particular, against the manners' weights
 		std::string LastError;
