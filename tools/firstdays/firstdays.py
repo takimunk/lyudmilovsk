@@ -59,6 +59,7 @@ MEET_R = 20.0                                      # a person this near a spot t
 BED_HOUR, WAKE_HOUR = 23, 8                        # the scripted player's night
 BIRD_FEEDER_VISIT_MIN = 25                         # minutes per feeder visit (crude: the birds' trust is not driven here)
 BIRD_TAME_MIN = 90                                 # minutes of feeding at the feeder before a tame (crude)
+BIRD_PALM_TAME_MIN = 2                             # a bird taking from the palm, no feeder (birds run: 46 s on day 1)
 BIRD_DAY = (8, 17)                                 # feeder visits only in daylight hours (crude)
 DAYS = ('mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun')
 
