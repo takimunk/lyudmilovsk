@@ -3870,6 +3870,9 @@ namespace LyudPeople
 		// people at work across the town) is looked after by whoever of the house is by, a grandmother, a mother of
 		// little ones of her own; they go out, stand by, and go home with them
 		const int House = Places[P.Home].HouseI;
+		const bool bMinding = P.Activity == MindAct && P.State != EState::Idle;
+		const V3 MyAt = bMinding && P.State == EState::Going && P.Reserved >= 0 ? Slots[(size_t)P.Reserved].Pos : P.Pos;
+		int Other = -1;
 		for (const int K : KidsAtPlay)
 		{
 			const FPerson& Q = People[(size_t)K];
@@ -3878,16 +3881,32 @@ namespace LyudPeople
 			{
 				continue;
 			}
-			// (one who already stands by them stays while the child plays and none of theirs has come: another neighbour
-			// coming up doesn't send both off; whoever isn't by yet goes only to a child nobody minds)
-			const bool bMine = P.Activity == MindAct && P.State != EState::Idle && (Q.Pos - P.Pos).Len2D() < 40.f;
-			if (bMine ? Minded(Q, 0.f, P.Id) : Minded(Q, 40.f, P.Id))
+			// (one who already stands by them, or is on the way to them, stays while the child plays and none of theirs has
+			// come: another neighbour coming up doesn't send both off; whoever isn't by yet goes only to a child nobody minds
+			// and nobody of the house is already on the way to)
+			const bool bMine = bMinding && (Q.Pos - MyAt).Len2D() < 40.f;
+			if (bMine)
+			{
+				if (!Minded(Q, 0.f, P.Id))
+				{
+					return K;       // the child they stand by comes first: not one across the yard they'd stare at from here
+				}
+				continue;
+			}
+			if (Other >= 0 || Minded(Q, 40.f, P.Id))
 			{
 				continue;
 			}
-			return K;
+			bool bComing = false;
+			for (const int R : MindersNow)
+			{
+				const FPerson& M = People[(size_t)R];
+				bComing |= R != P.Id && M.State == EState::Going && M.Activity == MindAct && M.Reserved >= 0 && M.Home >= 0
+					&& Places[(size_t)M.Home].HouseI == House && (Slots[(size_t)M.Reserved].Pos - Q.Pos).Len2D() < 40.f;
+			}
+			Other = bComing ? -1 : K;
 		}
-		return -1;
+		return Other;
 	}
 
 	bool FWorld::Minded(const FPerson& Kid, float Within, int Except) const
