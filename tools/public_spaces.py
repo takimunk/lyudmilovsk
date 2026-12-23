@@ -448,15 +448,30 @@ def square(L):
     def in_basin(s, y):
         return math.hypot(s - fs, y - fy) < st["rim_r"] - 3.0
 
-    # granite setts round the fountain (a 30 m disc pattern on 4 m tiles), pale slabs beyond
-    L.pave("square", max(s0, 72.0), s1c, y0, y1, z - PAVE, "square", tile=6.0,
-           hole=lambda s, y: math.hypot(s - fs, y - fy) < st["rim_r"] + 2.0)
-    for k in range(24):
-        a = 2 * math.pi * (k + 0.5) / 24
-        for r, w in ((st["rim_r"] + 1.25, 2.5),):
-            cx, cy = fx + math.cos(a) * r, fy + math.sin(a) * r
-            L.box("square_ring", cx, cy, math.degrees(a), w + 0.05, 2 * math.pi * r / 24 + 0.12, z - PAVE - SLAB_DEPTH,
-                  z, "granite")
+    # pale slabs over the whole square (only the basin's middle left out: its floor and rim stand on them), and over them
+    # granite setts round the fountain in concentric courses out to SUN_DISC (round 11: the old ring of 24 straight
+    # stones left wedge-shaped gaps at its outer edge and, round it, the slab tiles cut out by their centres left holes
+    # down to the ground up to 15 m out; now nothing is cut but the basin and the setts lie a few mm proud, odd and even
+    # stones and courses 1 mm apart, up to 1 cm, so where they overlap at the inner edges nothing flickers)
+    L.pave("square", max(s0, 72.0), s1c, y0, y1, z - PAVE, "square", tile=6.0, hole=in_basin)
+    cell = [int(math.floor(fx / 100.0)), int(math.floor((fy + P.face_y) / 100.0))]
+    courses = 5
+    for c in range(courses):
+        ri = st["rim_r"] + (SUN_DISC - st["rim_r"]) * c / courses
+        ro = st["rim_r"] + (SUN_DISC - st["rim_r"]) * (c + 1) / courses
+        rc, w = (ri + ro) / 2, ro - ri
+        n = int(round(2 * math.pi * rc / 1.6))
+        for k in range(n):
+            a = 2 * math.pi * (k + 0.5 * (c % 2)) / n
+            cx, cy = fx + math.cos(a) * rc, fy + math.sin(a) * rc
+            proud = 0.001 + 0.002 * c + 0.001 * (k % 2)      # every course and every other stone its own height
+            if n % 2 and k == n - 1:
+                proud += 0.0005                                # an odd course closes on a stone of its own height
+            L.box("square_ring", cx, cy, math.degrees(a), w - 0.012, 2 * ro * math.tan(math.pi / n) + 0.02, z - 0.3, z + proud,
+                  "granite")
+            L.d["boxes"][-1]["cell"] = cell
+            L.d["boxes"][-1]["flush"] = True
+    sunburst(L, fx, fy, z, st, y0, y1, s0, s1c)
     L.d["fountains"].append({"id": "sun", "at": L.ue(fx, fy, z), "yaw": sf["yaw"], "stone": st,
                              "flow_scale": FLOW_SCALE, "build_stone": True})
     L.d["areas"].append({"id": "square", "name": "place.square.name", "at": L.ue(fx, fy, z), "r": 60.0})
@@ -547,6 +562,78 @@ def square(L):
             if len(aud) >= 300:
                 break
         L.spot("S-SQUARE-AUDIENCE", "square", gx + 20.0, gy, z, 180.0, seats=len(aud), slots=aud, sub="audience")
+
+
+# The Sun in the paving (round 11): from the setts' disc round the fountain twelve granite rays run out over the pale
+# slabs to a granite frame round the open square (by the sea, before the stage, inside the tree rows), between the 12
+# benches of the ring, and a granite ring at 32 m (outside the flowerbeds, inside the outer lamps) ties them: the square reads as the town's sun
+# from the ground and from the cable car, where it was a field of identical slabs. The stones lie 6 mm proud of the
+# slabs (the frame and ring 1 cm: no z-fight, nothing to trip on), so they take no collision ("flush") and all go into the fountain's own
+# granite cell ("cell"): ALyudPublicSpaces merges them into the mesh it already draws, no new component.
+SUN_DISC = 15.5                  # the setts' disc round the fountain: out to here (the 8 lamps at 15 m stand on its edge)
+SUN_RING = (31.6, 32.4)
+SUN_PROUD = 0.006
+FRAME_W = 0.9
+
+
+def sunburst(L, fx, fy, z, st, y0, y1, s0, s1c):
+    P = L.P
+    sg = P.spots.get("S-STAGE")
+    s_far = (W.inland(sg["map"][0], sg["map"][1]) - 9.0) if sg else s1c - 3.0
+    s_near = max(s0, 72.0) + 2.5
+    cell = [int(math.floor(fx / 100.0)), int(math.floor((fy + P.face_y) / 100.0))]
+
+    def inside(x, y, m=0.0):
+        ss = W.inland(x, y)
+        return s_near + m <= ss <= min(s_far, s1c - 2.5) - m and y0 + 7.5 + m <= y <= y1 - 7.5 - m
+
+    def stone(cx, cy, yaw, lx, ly, proud=SUN_PROUD):
+        L.box("square_sun", cx, cy, yaw, lx, ly, z - 0.3, z + proud, "granite")
+        L.d["boxes"][-1]["cell"] = cell
+        L.d["boxes"][-1]["flush"] = True
+
+    def ray(a, r0, r1, w0, w1, piece=4.0):
+        """A ray from r0 to r1 at angle a, in stones of about `piece` m narrowing from w0 to w1."""
+        n = max(1, int(math.ceil((r1 - r0) / piece)))
+        ca, sa = math.cos(a), math.sin(a)
+        for k in range(n):
+            ra, rb = r0 + (r1 - r0) * k / n, r0 + (r1 - r0) * (k + 1) / n
+            w = w0 + (w1 - w0) * (k + 0.5) / n
+            rc = (ra + rb) / 2
+            stone(fx + ca * rc, fy + sa * rc, math.degrees(a), rb - ra - 0.012, w)
+
+    r_in = SUN_DISC
+    for j in range(12):
+        a = 2 * math.pi * j / 12
+        r = r_in
+        while inside(fx + math.cos(a) * (r + 0.05), fy + math.sin(a) * (r + 0.05), FRAME_W + 0.05) and r < 80.0:
+            r += 0.05
+        if r <= r_in + 1.0:
+            continue
+        ray(a, r_in, min(r, SUN_RING[0]), 1.8, 1.2)
+        if r > SUN_RING[1] + 2.0:
+            ray(a, SUN_RING[1], r, 1.0, 0.6, piece=5.0)
+    # the frame the rays run into: a band round the open square, between it and the tree rows, the sea's edge and the
+    # stage's front (stones of about 3 m following the coast's slight bend)
+    sa, sb = s_near, min(s_far, s1c - 2.5)
+    ya, yb = y0 + 7.5, y1 - 7.5
+    w = FRAME_W
+    # (the frame and the ring lie 4 mm over the rays: where a ray's corner runs onto them they cover it, no z-fight)
+    for (p0, p1) in (((sa, ya + w / 2), (sb, ya + w / 2)), ((sa, yb - w / 2), (sb, yb - w / 2)),
+                     ((sa + w / 2, ya + w), (sa + w / 2, yb - w)), ((sb - w / 2, ya + w), (sb - w / 2, yb - w))):
+        n = max(1, int(round(math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / 3.0)))
+        for k in range(n):
+            t0, t1 = k / n, (k + 1) / n
+            xa, ya_ = at(p0[0] + (p1[0] - p0[0]) * t0, p0[1] + (p1[1] - p0[1]) * t0)
+            xb, yb_ = at(p0[0] + (p1[0] - p0[0]) * t1, p0[1] + (p1[1] - p0[1]) * t1)
+            stone((xa + xb) / 2, (ya_ + yb_) / 2, math.degrees(math.atan2(yb_ - ya_, xb - xa)), math.hypot(xb - xa, yb_ - ya_) - 0.012, w, SUN_PROUD + 0.004)
+    n = 64
+    rc, rw = sum(SUN_RING) / 2, SUN_RING[1] - SUN_RING[0]
+    for k in range(n):
+        a = 2 * math.pi * (k + 0.5) / n
+        x, y = fx + math.cos(a) * rc, fy + math.sin(a) * rc
+        if inside(x, y):
+            stone(x, y, math.degrees(a), rw, 2 * math.pi * rc / n - 0.012, SUN_PROUD + 0.004)
 
 
 # flowerbed mixes (outer ring, inner ring, middle): each bed takes one by its seed, so the town's beds differ

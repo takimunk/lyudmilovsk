@@ -916,9 +916,12 @@ def square_mesh():
     fx, fy = SQUARE["fountain"]
     # asphalt apron along the front and a ring round the bed, the axis path to the street
     _flat(m, "AC_Asphalt", [(8.0, -40.0), (16.0, -40.0), (16.0, 40.0), (8.0, 40.0)], 0.02)
-    _flat(m, "AC_Asphalt", [(fx, fy - 1.6), (SQUARE["x_end"] + 26.0, fy - 1.6), (SQUARE["x_end"] + 26.0, fy + 1.6), (fx, fy + 1.6)], 0.02)
+    _flat(m, "AC_Asphalt", [(fx, fy - 1.6), (SQUARE["x_end"], fy - 1.6), (SQUARE["x_end"], fy + 1.6), (fx, fy + 1.6)], 0.02)
     # the street along the square (to the lower station and on into the town)
     _flat(m, "AC_Asphalt", [(SQUARE["x_end"], -115.0), (SQUARE["x_end"] + 9.0, -115.0), (SQUARE["x_end"] + 9.0, 115.0), (SQUARE["x_end"], 115.0)], 0.03)
+    # its kerbs, the zebra on the square's axis and the station's forecourt across it (the first thing you step onto)
+    m.extend(street_edges())
+    m.extend(forecourt())
     # the garden: clipped privet along the paths (gaps where paths cross), loose spiraea along the
     # street, flowers round the fountain and along the facade (commons_Marshal_Novikov_str._1_1_.jpg,
     # _2_.jpg). All of it is AProceduralPlant (layout "plants"), the plants thread's species (Dima: every
@@ -962,6 +965,116 @@ def square_mesh():
     return m
 
 
+# --- the street in front of the square and the lower station's forecourt (round 11: the arrival) -------------
+# Seen first from the station's door: before, a band of asphalt lying flat on the lawn with no edge, the axis path
+# running on under the station. Now cast-stone kerbs along both sides of the street (dropped where the drives and the
+# crossing meet it), a zebra on the square's axis, and across it a raised forecourt of precast concrete slabs with dark
+# joints, a cast-stone frame and a cast-stone band leading the eye from the station over the zebra to the fountain, a row of
+# cast concrete bollards along the kerb and two benches facing the square. All in the Square part's own slots
+# (AC_Stone, AC_Concrete, AC_Asphalt, AC_IronWhite): no new material section, no light.
+STREET_X = (80.0, 89.0)          # the street's two edges (ensemble x)
+KERB_W, KERB_H = 0.18, 0.15      # cast-stone kerb: width, top over the ground
+FORECOURT = {"x": (89.0 + 0.18, 103.0), "half": 8.5, "top": 0.15, "slab": 1.5, "joint": 0.02, "band": 1.5}
+
+
+def _kerb_run(m, x0, x1, y0, y1, gaps, step=2.5):
+    """Cast-stone kerb stones (2.5 m, 6 mm joints) along y from y0 to y1 between x0..x1; gaps [(ya, yb)] are dropped
+    kerbs (a low stone flush with the asphalt plus 3 cm, for the drives, the crossing)."""
+    y = y0
+    while y < y1 - 0.01:
+        yb = min(y1, y + step)
+        mid = (y + yb) / 2
+        low = any(a <= mid <= b for a, b in gaps)
+        box(m, "AC_Stone", x0, x1, y + 0.003, yb - 0.003, 0.0, 0.06 if low else KERB_H, faces="xXyYZ")
+        y = yb
+
+
+def street_edges():
+    m = Mesh()
+    fx, fy = SQUARE["fountain"]
+    xa, xb = STREET_X
+    gaps = [(fy - 2.2, fy + 2.2)] + [(gy - 2.4, gy + 2.4) for gy in (38.4, -38.9)]
+    # the square's side: stones laid so a joint falls on each gap's edges, the gaps' own stones dropped
+    cuts = sorted([-115.0, 115.0] + [v for g in gaps for v in g])
+    for a, b in zip(cuts[:-1], cuts[1:]):
+        dropped = any(abs((a + b) / 2 - (g0 + g1) / 2) < 0.01 for g0, g1 in gaps)
+        _kerb_run(m, xa - KERB_W, xa, a, b, gaps if dropped else [], step=(b - a) if dropped else 2.5)
+    # the station's side: one run (the forecourt behind it stands at the kerb's height, a plain 12 cm step up)
+    _kerb_run(m, xb, xb + KERB_W, -115.0, 115.0, [])
+    # the zebra on the axis: bars along the street, 0.5 m wide every metre across it, worn paint left to the shader
+    for k in range(8):
+        x0 = xa + 0.75 + k * 1.0
+        _flat(m, "AC_IronWhite", [(x0, fy - 2.0), (x0 + 0.5, fy - 2.0), (x0 + 0.5, fy + 2.0), (x0, fy + 2.0)], 0.036)
+    # the street's centre line, dashed, away from the crossing
+    cx = (xa + xb) / 2
+    y = -113.0
+    while y < 113.0:
+        if not (fy - 4.0 < y < fy + 4.0 or any(abs(y - gy) < 4.0 for gy in (38.4, -38.9))):
+            _flat(m, "AC_IronWhite", [(cx - 0.06, y), (cx + 0.06, y), (cx + 0.06, y + 3.0), (cx - 0.06, y + 3.0)], 0.036)
+        y += 6.0
+    return m
+
+
+def forecourt():
+    """The lower station's forecourt (ensemble frame): from the street's kerb to under the station's podium."""
+    m = Mesh()
+    fx, fy = SQUARE["fountain"]
+    F = FORECOURT
+    x0, x1 = F["x"]
+    y0, y1 = fy - F["half"], fy + F["half"]
+    top, j = F["top"], F["joint"]
+    # the bed: its sides cast stone (a kerb all round where it meets the lawn), its top the dark joints
+    box(m, "AC_Stone", x0, x1, y0, y1, 0.0, top - 0.005, faces="XyY")
+    _flat(m, "AC_Asphalt", [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], top - 0.005)
+    band = F["band"]
+    s = F["slab"]
+    # cast stone (the kerbs' and the fountain's): a frame round the edge and the band on the axis to the zebra and the fountain
+    # the frame's long stones
+    for ya, yb in ((y0, y0 + 0.6), (y1 - 0.6, y1)):
+        xx = x0
+        while xx < x1 - 0.01:
+            xe = min(x1, xx + 1.0)
+            _flat(m, "AC_Stone", [(xx + j / 2, ya + j / 2), (xe - j / 2, ya + j / 2), (xe - j / 2, yb - j / 2), (xx + j / 2, yb - j / 2)], top)
+            xx = xe
+    # the axis band: 0.75 m stones across, 1.5 m along
+    xx = x0
+    while xx < x1 - 0.01:
+        xe = min(x1, xx + 0.75)
+        for ya, yb in ((fy - band / 2, fy), (fy, fy + band / 2)):
+            _flat(m, "AC_Stone", [(xx + j / 2, ya + j / 2), (xe - j / 2, ya + j / 2), (xe - j / 2, yb - j / 2), (xx + j / 2, yb - j / 2)], top)
+        xx = xe
+    # the precast slabs between, staggered by half a slab every other row
+    rnd = random.Random(1106)
+    for ya, yb in ((y0 + 0.6, fy - band / 2), (fy + band / 2, y1 - 0.6)):
+        row = 0
+        xx = x0
+        while xx < x1 - 0.01:
+            xe = min(x1, xx + s)
+            yy = ya - (s / 2 if row % 2 else 0.0)
+            while yy < yb - 0.01:
+                a, b = max(ya, yy), min(yb, yy + s)
+                if b - a > 0.05:
+                    dz = rnd.choice((0.0, 0.0, 0.0, -0.002, 0.002))       # the odd slab settled or proud by 2 mm
+                    _flat(m, "AC_Concrete", [(xx + j / 2, a + j / 2), (xe - j / 2, a + j / 2), (xe - j / 2, b - j / 2), (xx + j / 2, b - j / 2)], top + dz)
+                yy += s
+            xx = xe
+            row += 1
+    # cast concrete bollards along the kerb, either side of the crossing (octagonal, a chamfered cap)
+    for by in (fy - 7.0, fy - 5.0, fy - 3.0, fy + 3.0, fy + 5.0, fy + 7.0):
+        _bollard(m, x0 + 0.45, by, top)
+    return m
+
+
+def _bollard(m, x, y, z, r=0.2, h=0.55, n=8):
+    ring = lambda rr, zz: [(x + rr * math.cos(2 * math.pi * (k + 0.5) / n), y + rr * math.sin(2 * math.pi * (k + 0.5) / n), zz) for k in range(n)]
+    lo, mid, cap = ring(r, z), ring(r, z + h - 0.08), ring(r * 0.62, z + h)
+    for a, b in ((lo, mid), (mid, cap)):
+        for k in range(n):
+            k2 = (k + 1) % n
+            m.face("AC_Concrete", [a[k], a[k2], b[k2], b[k]])
+    m.face("AC_Concrete", cap)
+
+
 def square_trees():
     """(x, y, species, seed, age) of the square's trees (ensemble frame). The physicists planted
     limes, spruces and birches; Norway maple stands in for the lime (no lime in the plant library)."""
@@ -980,7 +1093,7 @@ def square_trees():
 BENCHES = []          # benches(): {"at": seat centre (ensemble frame, seat height), "yaw": facing (deg, from +x), "seats"}
 
 
-def _bench(m, x, y, face_deg):
+def _bench(m, x, y, face_deg, z=0.0):
     """A park bench of the 1950s (ensemble frame): cast-iron ends, green-painted slats, a slatted back;
     1.8 m long, seat 0.45 m high, facing face_deg."""
     loc = Mesh()
@@ -998,8 +1111,8 @@ def _bench(m, x, y, face_deg):
         box(loc, "AC_FrameGreen", -L / 2, L / 2, 0.2, 0.23, z0, z0 + 0.08)
     a = math.radians(face_deg) - math.pi / 2          # local -y is the front
     ca, sa = math.cos(a), math.sin(a)
-    m.extend(loc.transformed(lambda p: (x + ca * p[0] - sa * p[1], y + sa * p[0] + ca * p[1], p[2])))
-    BENCHES.append({"at": [x, y, 0.45], "yaw": face_deg, "seats": 3})
+    m.extend(loc.transformed(lambda p: (x + ca * p[0] - sa * p[1], y + sa * p[0] + ca * p[1], z + p[2])))
+    BENCHES.append({"at": [x, y, z + 0.45], "yaw": face_deg, "seats": 3})
 
 
 def benches(houses):
@@ -1021,6 +1134,9 @@ def benches(houses):
             p = h.frame((d["at"][0] + ox * 1.6 + ax * 2.6, d["at"][1] + oy * 1.6 + ay * 2.6, 0.0))
             q = h.frame((d["at"][0] + ox * 2.6 + ax * 2.6, d["at"][1] + oy * 2.6 + ay * 2.6, 0.0))
             _bench(m, p[0], p[1], math.degrees(math.atan2(q[1] - p[1], q[0] - p[0])))
+    # two on the station's forecourt, backs to the station, looking over the street at the square and the house
+    for side in (-1, 1):
+        _bench(m, FORECOURT["x"][0] + 3.4, fy + side * 5.6, 180.0, z=FORECOURT["top"])
     return m
 
 
