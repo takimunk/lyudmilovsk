@@ -17,5 +17,6 @@ CXX="${CXX:-clang++}"
 FAIL=0
 "$OUT/cityplan" "$OUT" || FAIL=1
 python3 "$ROOT/tools/cityplan/check_plan.py" "$@" || FAIL=1
+python3 "$ROOT/tools/street_kit.py" --check || FAIL=1     # the lanes' eye-level kit (Content/City/street_kit.json) is the plan's
 if [ "$FAIL" = 0 ]; then echo "cityplan: all ok"; else echo "cityplan: FAILED"; fi
 exit $FAIL

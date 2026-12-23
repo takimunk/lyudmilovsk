@@ -46,6 +46,7 @@ namespace
 	constexpr int32 CityWindowsCustomFloats = 6;     // kind, hash, level, width m, height m, centre height cm
 	constexpr float CityWindowsPoolRadiusM = 4.6f;   // the pool's half length along the lane (0.8 of it across)
 	constexpr float CityWindowsPoolIntensity = 0.55f;
+	constexpr double CityWindowsPoolCullCm = 40000.0;  // the pools' cull distance (Refresh hides them all beyond it)
 
 	uint32 HashName(const FString& S)
 	{
@@ -244,7 +245,7 @@ bool ALyudCityWindows::Build()
 		C->bAffectDynamicIndirectLighting = false;
 		C->bVisibleInRayTracing = false;
 		C->SetMobility(EComponentMobility::Movable);
-		C->SetCullDistances(0, 40000);         // a pool 400 m off is a few pixels: not drawn
+		C->SetCullDistances(0, (int32)CityWindowsPoolCullCm);   // a pool 400 m off is a few pixels: not drawn
 		C->SetupAttachment(RootComponent);
 		C->RegisterComponent();
 		bPoolsShown = CVarCityWindowsPools.GetValueOnGameThread() != 0;
@@ -336,16 +337,6 @@ void ALyudCityWindows::Refresh(bool bForceRebuild)
 		SunAlt = It->SunAltitude();
 	}
 	const bool bAll = CVarCityWindowsAll.GetValueOnGameThread() != 0;
-	// the pools follow the effects level (a parameter read every CheckSeconds, a visibility set only on a change)
-	if (Pools)
-	{
-		const bool bPoolsWanted = CVarCityWindowsPools.GetValueOnGameThread() != 0;
-		if (bPoolsWanted != bPoolsShown)
-		{
-			bPoolsShown = bPoolsWanted;
-			Pools->SetVisibility(bPoolsShown);
-		}
-	}
 	// the twilight's glow (the sun 4 degrees up to 12 down, most round -3..-7): set on the few tints' materials only
 	// when it has moved by 2%
 	{
@@ -410,6 +401,30 @@ void ALyudCityWindows::Refresh(bool bForceRebuild)
 	else if (bDirty)
 	{
 		ApplyChanges();
+	}
+	// the pools follow the effects level, and the whole component goes when none of them can be seen: no lane lamp lit
+	// (by day), or the eye farther from all of them than their cull distance (the club, the North, out at sea). Hidden
+	// instances and culled ones still keep a translucent primitive in the view; this keeps it out of the translucency
+	// pass altogether. Read every CheckSeconds, a visibility set only on a change.
+	if (Pools)
+	{
+		bool bAnyPoolLit = false;
+		for (const FWindow& W : Windows)
+		{
+			if (W.PoolInstance >= 0 && W.bLit)
+			{
+				bAnyPoolLit = true;
+				break;
+			}
+		}
+		const double PoolReachCm = CityWindowsPoolCullCm + 1000.0;
+		const bool bPoolsInReach = Eye.IsZero() || Pools->Bounds.GetBox().ComputeSquaredDistanceToPoint(Eye) < PoolReachCm * PoolReachCm;
+		const bool bPoolsWanted = CVarCityWindowsPools.GetValueOnGameThread() != 0 && bAnyPoolLit && bPoolsInReach;
+		if (bPoolsWanted != bPoolsShown)
+		{
+			bPoolsShown = bPoolsWanted;
+			Pools->SetVisibility(bPoolsShown);
+		}
 	}
 }
 

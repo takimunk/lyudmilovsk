@@ -523,19 +523,38 @@ namespace LyudSailKit
 		bParked = true;
 	}
 
-	void FWake::Add(const FVector& At, float Yaw, float Size, float Life, float Rise)
+	void FWake::Add(const FVector& At, float Yaw, float Size, float Life, float Rise, const FVector& Drift)
 	{
 		if (!Ism || Puffs.Num() == 0)
 		{
 			return;
 		}
-		FPuff& P = Puffs[Next];
-		Next = (Next + 1) % Puffs.Num();
+		// a free puff from Next on, else the one nearest its end (the long stern trail outlives the short arms)
+		int32 Pick = -1;
+		float LeastLeft = TNumericLimits<float>::Max();
+		for (int32 Step = 0; Step < Puffs.Num(); ++Step)
+		{
+			const int32 Slot = (Next + Step) % Puffs.Num();
+			const float Remain = Puffs[Slot].Life - Puffs[Slot].Age;
+			if (Puffs[Slot].Life <= 0.f)
+			{
+				Pick = Slot;
+				break;
+			}
+			if (Remain < LeastLeft)
+			{
+				LeastLeft = Remain;
+				Pick = Slot;
+			}
+		}
+		FPuff& P = Puffs[Pick];
+		Next = (Pick + 1) % Puffs.Num();
 		P.At = At;
 		P.Yaw = Yaw;
 		P.Size = Size;
 		P.Life = FMath::Max(Life, 0.05f);
 		P.Rise = Rise;
+		P.Drift = Drift;
 		P.Age = 0.f;
 		bParked = false;
 	}
@@ -564,6 +583,7 @@ namespace LyudSailKit
 				continue;
 			}
 			++Alive;
+			P.At += P.Drift * DeltaTime;
 			// it spreads as it ages and thins away (no per-instance opacity: it shrinks to nothing at the end)
 			const float Spread = P.Size * 0.01f * (0.45f + 0.75f * T) * (1.f - T * T * T);
 			const float Up = P.Rise * 4.f * T * (1.f - T);
@@ -1092,7 +1112,8 @@ void ALyudDinghy::FImpl::MoveWake(ALyudDinghy& D, float DeltaTime)
 		const FVector Right(-Fwd.Y, Fwd.X, 0.f);
 		const float YawDeg = FMath::RadiansToDegrees(DrawYaw);
 		const float Speed = FMath::Abs(float(O.Speed));
-		const float Gap = D.Lod == ELyudDinghyLod::Near ? 0.55f : 1.3f;
+		// near and moving: three puffs a gap (the wake's arms below), so the gap is longer and the pool's 28 still go round
+		const float Gap = D.Lod == ELyudDinghyLod::Near ? (Speed > 0.9f ? 1.0f : 0.55f) : 1.3f;
 		WakeRun += Speed * DeltaTime;
 		if (WakeRun > Gap)
 		{
@@ -1100,7 +1121,27 @@ void ALyudDinghy::FImpl::MoveWake(ALyudDinghy& D, float DeltaTime)
 			if (O.Wake > 0.06)
 			{
 				const FVector Stern = Home - Fwd * (0.5f * Def.Loa) + FVector(0.f, 0.f, 3.f);
-				Wake.Add(Stern, YawDeg, Def.Beam * (0.5f + 0.9f * float(O.Wake)), 2.2f + 2.f * float(O.Wake), 0.f);
+				const float WakeLife = 2.2f + 2.f * float(O.Wake);
+				Wake.Add(Stern, YawDeg, Def.Beam * (0.5f + 0.9f * float(O.Wake)), WakeLife, 0.f);
+				if (D.Lod == ELyudDinghyLod::Near && Speed > 0.9f)
+				{
+					// the Kelvin wedge: the quarter waves peel off the widest part aft as two arms ~20 degrees off the
+					// track, each puff drifting outward at a third of the boat's speed; and the bow's white feather
+					// (shorter lived, the same pool: the count stays 28)
+					const float ArmOut = 33.f * Speed;     // cm/s
+					const float WakeK = float(O.Wake);
+					for (int32 Arm = -1; Arm <= 1; Arm += 2)
+					{
+						const FVector ArmSide = Right * float(Arm);
+						Wake.Add(Home - Fwd * (0.18f * Def.Loa) + ArmSide * (0.5f * Def.Beam) + FVector(0.f, 0.f, 3.f), YawDeg + float(Arm) * 35.f,
+							Def.Beam * (0.30f + 0.45f * WakeK), WakeLife * 0.5f, 0.f, ArmSide * ArmOut - Fwd * (8.f * Speed));
+						if (WakeK > 0.3f && (++BowRun & 1) == 0)
+						{
+							Wake.Add(Home + Fwd * (0.36f * Def.Loa) + ArmSide * (0.36f * Def.Beam) + FVector(0.f, 0.f, 3.f), YawDeg + float(Arm) * 30.f,
+								Def.Beam * (0.18f + 0.25f * WakeK), 0.7f, 0.f, ArmSide * (0.6f * ArmOut));
+						}
+					}
+				}
 				if (O.Planing > 0.5)
 				{
 					// the rooster tail off the transom on the plane

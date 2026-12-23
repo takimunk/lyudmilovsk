@@ -178,7 +178,8 @@ namespace LyudTransportKit
 			{ TEXT("terrazzo"), { FLinearColor(0.60f, 0.56f, 0.50f), 0.45f, 0.f } },
 			{ TEXT("steel"), { FLinearColor(0.32f, 0.33f, 0.35f), 0.4f, 0.8f } },
 			{ TEXT("chrome"), { FLinearColor(0.80f, 0.80f, 0.82f), 0.15f, 1.f } },
-			{ TEXT("rope"), { FLinearColor(0.10f, 0.10f, 0.11f), 0.5f, 0.7f } },
+			// greased galvanised strand: dark enough to read against the sky, metal enough to catch a sheen of sun
+			{ TEXT("rope"), { FLinearColor(0.26f, 0.26f, 0.27f), 0.34f, 0.9f } },
 			{ TEXT("dark"), { FLinearColor(0.05f, 0.045f, 0.04f), 0.7f, 0.f } },
 			{ TEXT("seat"), { FLinearColor(0.62f, 0.26f, 0.06f), 0.5f, 0.f } },
 			{ TEXT("mosaic"), { FLinearColor(0.15f, 0.36f, 0.42f), 0.5f, 0.f } },

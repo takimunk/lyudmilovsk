@@ -265,7 +265,24 @@ red beacon) and `SM_TR_PylonCorner_H08..H46` every 2 m (a braced lattice A-frame
 sheaves on each end the rope bends round in plan, built for a left turn, a golden star). Metre UVs, slots
 `TR_Tx_<Plate|Amber|Steel|Dark|Concrete>`, `TR_Glow_Red`, `TR_Glow`; `Content/Transport/pylons.json` says the heights.
 `ALyudCableway::BuildPylons` takes the next taller mesh and sinks the extra into the ground, yaw along the line, the
-corner mirrored for a right turn. `STATIONS=none PYLONS=1 unreal/scripts/test_stations.sh` shoots the corner, a
+corner mirrored for a right turn.
+Round 9 (2026-12-23, the look from the cabin and the ground): the line pylon's crossarm is a tapering box girder with
+an end plate and amber edge strips; along it on the ladder's side a grated walkway on brackets with a toe board and an
+amber-railed handrail (it stops 1.3 m short of each rope: the cabins' roofs pass there); the sheave battery is a real
+one: a balance beam on a pin carrying two bogies of two sheaves between cheek plates, and an amber rope catcher with
+upturned ends on the inner side; the shaft has bolted flange rings every ~8 m, an access door in an amber frame at
+its foot (+X), the ladder a safety cage from 2.6 m up (hoops every 1.8 m, three straps), the beacon a lightning rod. The corner pylon got a grated walkway with handrails on
+its crossarm, gusset plates where the lattice's X bars cross, a cover plate with an amber lip over each shoe of
+sheaves. Same seven slots (no new draw); buried bar ends lost their caps, rungs are 4-sided: line 4.3k..9.4k triangles
+(was 3.4k..6.8k), corner 3.5k..6.0k (was 3.1k..6.4k); the 27 pylons of the network 158k (was 125k), paid for by the
+rope's piece below.
+**The rope**: `SM_TR_Rope` (pylons.py `-- rope`, packed into transport_kit) is the haul rope's piece: a unit tube in
+the engine cylinder's frame, 12 smooth sides, no caps, 24 triangles (the ~1360 pieces of both loops drew the engine
+cylinder with its caps before; `BuildRopes` falls back to it until the kit has the piece). Its paint is greased
+galvanised steel (0.26 grey, metallic 0.9, roughness 0.34) instead of near-black, so it catches a line of sun.
+**The turn wheel** (`BuildRopeGear`, end stations): a spoked wheel (its rim and dark liner, a hub drum with an amber
+band, twelve spokes; it was a solid disc that hid its six spokes) under a saucer canopy on a post from its axle (ivory
+plate, amber fascia, 6.2 m across, 1.3-2 m over the rope: clear of the grips, short of the depot's front). `STATIONS=none PYLONS=1 unreal/scripts/test_stations.sh` shoots the corner, a
 convergence pylon, the shortest and the tallest from afar and at the head.
 
 ## Furnishing, birds, sound (2026-10-26, after Dima's feedback)
