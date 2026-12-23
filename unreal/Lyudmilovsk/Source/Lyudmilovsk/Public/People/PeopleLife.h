@@ -424,6 +424,8 @@ private:
 	FDateTime WinterDressDay;
 	float WinterCheckTimer = 0.f;
 	int32 AppliedWinterForce = -1;
+	/** Bodies still in the last season's look are being handed back as they leave the view (Tick). */
+	bool bSeasonSweep = false;
 	void LoadWinterLooks();
 	/** December to February, and the frost at the edges of winter (lyud.People.WinterDress forces either way). */
 	bool WinterDressWanted() const;

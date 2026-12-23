@@ -306,8 +306,10 @@ Import (Mac, after the October one): `RES_SEASON=winter unreal/scripts/import_re
 In the game (`UPeopleLifeSubsystem::ResolveModels`, cvar `lyud.People.WinterDress`): -1 (default) townsfolk wear
 their winter model from December to February, from mid-November to 20 March below +1 C outdoors (back above +4), and
 in October/November/March/April below -4 C (back above -1); 0 always October, 1 always winter. Only where the `W_`
-model is imported, else their October one. A change of season is put on at most once a game day (bodies handed back
-and taken again), at once when the cvar is switched. The story's people (not `bTown`) keep their own model for now.
+model is imported, else their October one (the winter import may come later: until then nothing changes). A change of
+season is put on at most once a game day, at once when the cvar is switched, and never in sight: each body still in
+the other look is handed back only once it is hidden or hasn't been drawn for 1.5 s (up to 8 a second), then taken
+again in the new look. The story's people (not `bTown`) keep their own model for now.
 Memory and draws: one model per person drawn, as in October (3 sections); disk ~1.2 GB more for the 940.
 
 ## Close-up pass 2026-12-23 (build 8, off by default)

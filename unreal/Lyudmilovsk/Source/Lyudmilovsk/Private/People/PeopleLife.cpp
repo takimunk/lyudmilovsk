@@ -1383,26 +1383,45 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 		}
 	}
 	// the season's clothes (lyud.People.WinterDress): looked at every 20 s; a change put on at most once a game day (at the
-	// first look after midnight, or after a sleep or a jump), at once when the console forces it
+	// first look after midnight, or after a sleep or a jump), at once when the console forces it. Nobody changes clothes
+	// in sight: the models are picked again (ShownModels) and each body still in its other look is handed back only once
+	// it is hidden or out of the view for a while (WasRecentlyRendered), up to 8 a second, then taken again in the new one
 	WinterCheckTimer -= DeltaTime;
 	if (WinterCheckTimer <= 0.f && WinterModels.Num() > 0)
 	{
-		WinterCheckTimer = 20.f;
+		WinterCheckTimer = bSeasonSweep ? 1.f : 20.f;
 		const bool bWant = WinterDressWanted();
 		const int32 Forced = CVarPeopleWinterDress.GetValueOnGameThread();
 		if (bWant != bWinterDress && (Forced != AppliedWinterForce || UGameCalendar::NowIn(GetWorld()).GetDate() != WinterDressDay))
 		{
-			for (const LP::FPerson& P : Sim->People)
-			{
-				if (P.bTown)
-				{
-					ReleaseBody(P.Id);
-				}
-			}
 			ResolveModels();
+			bSeasonSweep = true;
+			WinterCheckTimer = 1.f;
 			UE_LOG(LogTemp, Display, TEXT("PeopleLife: townsfolk in their %s looks"), bWinterDress ? TEXT("winter") : TEXT("October"));
 		}
 		AppliedWinterForce = Forced;
+		if (bSeasonSweep)
+		{
+			int32 Swapped = 0, Waiting = 0;
+			for (const LP::FPerson& P : Sim->People)
+			{
+				ANpcBody* Worn = P.bTown && P.Id < Bodies.Num() ? Bodies[P.Id].Get() : nullptr;
+				if (!Worn || !ShownModels.IsValidIndex(P.Id) || Worn->MeshName == ShownModels[P.Id] || !P.TalkAs.empty())
+				{
+					continue;
+				}
+				if (Swapped < 8 && (Worn->IsHidden() || !Worn->Mesh || !Worn->Mesh->WasRecentlyRendered(1.5f)))
+				{
+					ReleaseBody(P.Id);
+					Swapped++;
+				}
+				else
+				{
+					Waiting++;
+				}
+			}
+			bSeasonSweep = Waiting > 0 || Swapped >= 8;
+		}
 	}
 	TownPickTimer -= DeltaTime;
 	if (TownPickTimer <= 0.f)
