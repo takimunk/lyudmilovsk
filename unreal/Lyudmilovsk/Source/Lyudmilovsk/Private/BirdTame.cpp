@@ -95,6 +95,38 @@ namespace
 		return P;
 	}
 
+	/** The throw (G): the hand down at the right hip, palm up and cupped, as the seeds are taken from the bag... */
+	FHeroHoldPose TossGatherPose()
+	{
+		FHeroHoldPose P;
+		P.Pos = FVector(30.f, 20.f, -58.f);
+		P.FingerDir = FVector(1.f, 0.f, -0.15f);
+		P.PalmNormal = FVector(0.15f, 0.f, 1.f);
+		P.Curl = 0.45f;
+		P.PitchFollow = 0.f;
+		P.BlendTime = 0.25f;
+		return P;
+	}
+
+	/** ... then swung forward and up underarm, the palm opening toward where they go. */
+	FHeroHoldPose TossSwingPose()
+	{
+		FHeroHoldPose P;
+		P.Pos = FVector(62.f, 10.f, -22.f);
+		P.FingerDir = FVector(0.95f, 0.f, -0.3f);
+		P.PalmNormal = FVector(0.3f, 0.f, 0.95f);
+		P.Curl = 0.1f;
+		P.PitchFollow = 0.2f;
+		P.BlendTime = 0.16f;
+		return P;
+	}
+
+	/** The throw's moments (s from G): the swing starts, the seeds leave the palm, how long they fly, the hand back. */
+	constexpr float TossSwingAt = 0.32f;
+	constexpr float TossReleaseAt = 0.44f;
+	constexpr float TossFlight = 0.55f;
+	constexpr float TossHandEnd = 0.62f;
+
 	/** "HerringGull" -> "herring_gull" (the string tables' bird.<id>.name). */
 	FString Snake(const FString& Camel)
 	{
@@ -310,6 +342,147 @@ void UBirdTameSubsystem::Reset()
 	{
 		Handful->Destroy();
 		Handful = nullptr;
+	}
+	EndToss();
+	LendLeft = 0.f;
+}
+
+void UBirdTameSubsystem::EndToss()
+{
+	// (cut short: a load, the world going, the tame switched off; the feed it would have put down goes with it, as a thrown
+	// pile does with a load)
+	if (TossSeeds && !bTossLanded)
+	{
+		TossSeeds->Destroy();
+	}
+	TossSeeds = nullptr;
+	TossLand = nullptr;
+	TossT = -1.f;
+}
+
+bool UBirdTameSubsystem::Toss(const FVector& At, TFunction<void(ASeedHandful*)> OnLand)
+{
+	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+	UHeroReachComponent* Reach = Hero ? UHeroReachComponent::Get(Hero) : nullptr;
+	if (!Hero || !Reach || Hero->IsHidden() || TossT >= 0.f || Phase != EPhase::Idle || IsCalling() || CVarTame.GetValueOnGameThread() == 0
+		|| Reach->IsBusy() || Reach->HasOverrideHold() || Hero->IsHandTaken() || Reach->HoldTakenByOther(this))
+	{
+		return false;
+	}
+	TossT = 0.f;
+	TossTarget = At;
+	TossLand = MoveTemp(OnLand);
+	bTossFlown = false;
+	bTossLanded = false;
+	// the palm held out with seeds on it: those are the ones thrown (the offer is over)
+	bWantOffer = false;
+	if (Handful)
+	{
+		TossSeeds = Handful;
+		Handful = nullptr;
+		OfferAt = FVector::ZeroVector;
+		BirdOfferAt = FVector::ZeroVector;
+	}
+	// a pinch out of the bag: its paper
+	if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Sound->PlayEffect(TEXT("food_wrap"), Reach->IsHolding() ? Reach->HoldPalm() : Hero->GetActorLocation(), 0.4f);
+	}
+	return true;
+}
+
+bool UBirdTameSubsystem::LendHand(float Seconds)
+{
+	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+	UHeroReachComponent* Reach = Hero ? UHeroReachComponent::Get(Hero) : nullptr;
+	if (!Reach || !Bag || bWantOffer || TossT >= 0.f || Phase != EPhase::Idle || !Reach->HoldIsFrom(this))
+	{
+		return false;
+	}
+	Reach->ClearHold(this);
+	bOwnHold = false;
+	LendLeft = FMath::Clamp(Seconds, 0.1f, 2.f);
+	return true;
+}
+
+void UBirdTameSubsystem::UpdateToss(AHeroCharacter* Hero, UHeroReachComponent* Reach, float DeltaTime)
+{
+	TossT += DeltaTime;
+	static const FHeroHoldPose Gather = TossGatherPose();
+	static const FHeroHoldPose Swing = TossSwingPose();
+	// the hand down for the seeds and swung forward; let go of at once if a reach, an override or the bars take it
+	const bool bHand = TossT < TossHandEnd && !Reach->IsBusy() && !Reach->HasOverrideHold() && !Hero->IsHandTaken();
+	if (bHand)
+	{
+		Reach->SetHold(TossT < TossSwingAt ? Gather : Swing, this, EHeroHoldPriority::Offer);
+		bOwnHold = true;
+	}
+	else if (bOwnHold)
+	{
+		Reach->ClearHold(this);
+		bOwnHold = false;
+	}
+	UWorld* World = GetWorld();
+	// the pinch on the cupped palm once it is turned up there (on the hand bone, as the offered handful)
+	if (!TossSeeds && !bTossFlown && World && Reach->HoldIsFrom(this) && Reach->HoldWeight() > 0.5f)
+	{
+		FTransform PalmXf;
+		if (BirdTameHandPalm(Hero->GetMesh(), Reach->HoldNormal(), Reach->HoldFinger(), PalmXf) && PalmXf.GetUnitAxis(EAxis::Z).Z > 0.4f)
+		{
+			FActorSpawnParameters Params;
+			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			TossSeeds = World->SpawnActor<ASeedHandful>(PalmXf.TransformPosition(FVector(0.f, 0.f, 1.7f)), PalmXf.Rotator(), Params);
+			if (TossSeeds)
+			{
+				TossSeeds->AttachToComponent(Hero->GetMesh(), FAttachmentTransformRules::KeepWorldTransform, TEXT("hand_r"));
+			}
+		}
+	}
+	if (!bTossFlown && TossT >= TossReleaseAt)
+	{
+		// off the open palm, in an arc to where they come down (no pinch on the hand, it was too quick: from the palm's place)
+		bTossFlown = true;
+		const FVector From = TossSeeds ? TossSeeds->GetActorLocation() : (Reach->IsHolding() ? Reach->HoldPalm() : Hero->EyeLocation() - FVector(0.0, 0.0, 40.0));
+		if (!TossSeeds && World)
+		{
+			FActorSpawnParameters Params;
+			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			TossSeeds = World->SpawnActor<ASeedHandful>(From, FRotator::ZeroRotator, Params);
+		}
+		if (TossSeeds)
+		{
+			const FVector Velocity = (TossTarget - From) / TossFlight + FVector(0.0, 0.0, 0.5 * 980.0 * TossFlight);
+			TossSeeds->Fly(Velocity, TossFlight, TossTarget);
+		}
+		if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+		{
+			Sound->PlayEffect(TEXT("food_wrap"), From, 0.25f);
+		}
+	}
+	if (bTossFlown && !bTossLanded && (!TossSeeds || TossSeeds->HasLanded() || TossT > TossReleaseAt + TossFlight + 1.f))
+	{
+		// down: the feed is the birds' from now (OnLand puts it into their world); the grains are its to keep
+		bTossLanded = true;
+		if (TossSeeds && !TossSeeds->HasLanded())
+		{
+			TossSeeds->LieScattered(TossTarget, 14.f);
+		}
+		TFunction<void(ASeedHandful*)> Land = MoveTemp(TossLand);
+		TossLand = nullptr;
+		ASeedHandful* Down = TossSeeds;
+		TossSeeds = nullptr;
+		if (Land)
+		{
+			Land(Down);
+		}
+		else if (Down)
+		{
+			Down->Destroy();
+		}
+	}
+	if (bTossLanded && TossT >= TossHandEnd)
+	{
+		TossT = -1.f;
 	}
 }
 
@@ -743,6 +916,30 @@ void UBirdTameSubsystem::UpdateHand(AHeroCharacter* Hero, float DeltaTime)
 	{
 		UpdateCall(Hero, DeltaTime);
 		return;
+	}
+	if (LendLeft > 0.f)
+	{
+		// lent to a touch (the feeder's pour): the bag goes with the hand, the carry comes back after
+		LendLeft -= DeltaTime;
+		if (LendLeft > 0.f && Bag && !Reach->IsBusy())
+		{
+			return;
+		}
+		LendLeft = 0.f;
+	}
+	if (TossT >= 0.f)
+	{
+		// a throw has the hand (the bag is not drawn at the hip meanwhile)
+		UpdateToss(Hero, Reach, DeltaTime);
+		if (Bag)
+		{
+			Bag->Destroy();
+			Bag = nullptr;
+		}
+		if (TossT >= 0.f)
+		{
+			return;
+		}
 	}
 	const bool bEquipped = !HeldFeed().IsNone();
 	if (!bEquipped)

@@ -64,6 +64,8 @@ private:
 	void TickConductor(class AHeroCharacter* Hero, float DeltaTime);
 	void StartConductor();
 	void EndConductor();
+	/** The ticket the hero holds out is not in the conductor's hand yet (the verdict waits for it). */
+	bool TicketStillComing(double Now) const;
 	void Say(const FText& Title, const FText& Line, float Seconds);
 	void Unsay();
 	FText StopName(int32 Stop) const;
@@ -82,6 +84,15 @@ private:
 	int32 PromptBox = -1;
 	/** The language the ticket box's prompt was written in: said again when it changes. */
 	FString PromptBoxLanguage;
+	/** A ticket being bought (TickBuy): the box, seconds since E, its beats done (the coins, the print), the ticket coming out
+	 *  of the mouth until the hand takes it. Only the look: the fare and the ticket changed hands at E. */
+	void TickBuy(class AHeroCharacter* Hero, float DeltaTime);
+	void EndBuy();
+	int32 BuyBox = -1;
+	float BuyClock = 0.f;
+	bool bBuyCoins = false;
+	bool bBuyTaken = false;
+	UPROPERTY(Transient) TObjectPtr<AActor> BuyTicket;
 
 	// the hero's ride: which train, its last state
 	int32 RideTrain = -1;
@@ -99,6 +110,9 @@ private:
 	float WalkD = 0.f, WalkFrom = 0.f, WalkTo = 0.f, WalkLo = 0.f, WalkHi = 0.f;
 	bool bFromHi = true;
 	double PhaseUntil = 0.0;
+	/** Asking: the hero's hand holds his ticket out to the conductor (ULyudHandOff::HeroGives); the punch waits until it is
+	 *  in the conductor's hand (a few seconds at most). */
+	bool bTicketHeldOut = false;
 	int32 Conductor = -1;
 	UPROPERTY(Transient) TObjectPtr<ANpcBody> Body;
 	/** The way the conductor's body faces now (deg; turned toward the way he wants at a walking turn's pace, not snapped:
