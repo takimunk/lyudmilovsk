@@ -1018,7 +1018,7 @@ TSharedRef<SWidget> SLyudDiarySpread::BirdsPage(int32 PageIndex)
 	if (PageIndex == State->BirdPages.Num() - 1)
 	{
 		Box->AddSlot().FillHeight(1.f)[SNew(SSpacer)];
-		Box->AddSlot().AutoHeight()[DiaryKey(TEXT("ui.birds.hint"), 22.f, LyudDiary::PencilFaint, false, true)];
+		Box->AddSlot().AutoHeight()[DiaryKey(TEXT("ui.birds.hint"), 22.f, LyudDiary::Pencil, false, true)];
 	}
 	return Box;
 }
@@ -1757,7 +1757,7 @@ TSharedRef<SWidget> SLyudDiarySpread::FriendsPage(int32 PageIndex)
 	if (PageIndex == State->FriendPages.Num() - 1)
 	{
 		Box->AddSlot().FillHeight(1.f)[SNew(SSpacer)];
-		Box->AddSlot().AutoHeight()[DiaryKey(TEXT("ui.friends.hint"), 22.f, LyudDiary::PencilFaint, false, true)];
+		Box->AddSlot().AutoHeight()[DiaryKey(TEXT("ui.friends.hint"), 22.f, LyudDiary::Pencil, false, true)];
 	}
 	return Box;
 }
@@ -1853,7 +1853,7 @@ TSharedRef<SWidget> SLyudDiarySpread::MapSpread()
 		+ SOverlay::Slot().Padding(FMargin(LyudDiary::Margin, 100, LyudDiary::Margin, 70))[Map.ToSharedRef()]
 		// the title heads the right page: the left one's top line has the date
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(FMargin(LyudDiary::PageW + LyudDiary::Margin + 20, 22, 0, 0))[Title(LyudText::Get(TEXT("ui.diary.map")))]
-		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(FMargin(LyudDiary::Margin + 30, 0, 0, 22))[DiaryKey(TEXT("ui.diary.hint.map"), 24.f, LyudDiary::PencilFaint)]
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(FMargin(LyudDiary::Margin + 30, 0, 0, 22))[DiaryKey(TEXT("ui.diary.hint.map"), 24.f, LyudDiary::Pencil)]
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(FMargin(0, 0, LyudDiary::Margin + 10, 90))[MapNote()];
 }
 

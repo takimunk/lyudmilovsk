@@ -10,6 +10,13 @@ and Japanese in M PLUS 1p (fonts/, full-width like the fallback); the diary's ha
   python3 tools/ui_text_fit.py            # every widget, the ones that do not fit first
   python3 tools/ui_text_fit.py --all      # also list the longest string of each widget that fits
   python3 tools/ui_text_fit.py --ja       # only the Japanese wrap check (JA_WRAP), with every string it flags
+  python3 tools/ui_text_fit.py --small    # small screens: the pixels each UI font size of the busiest screens gets at
+                                          # 1280x720, 1334x750 and 1920x1080 under the DPI curve in Config (and the engine's)
+
+Small screens (--small): Slate lays every screen out in units and scales them to pixels by the DPI curve
+(DefaultEngine.ini [/Script/Engine.UserInterfaceSettings], shortest side). A box that fits at 1080p fits at 720p as long as
+the screen is as many units tall as it needs (1080 / scale at 720p), so widths are checked once (above) and the small-screen
+check is about the pixels a letter gets (an em under 11 px is reported) and the units of height there are.
 
 Japanese wrap check (JA_WRAP): Slate breaks Japanese between any two characters (ICU), so a label in a narrow box can
 come out as "目覚 / め" or "Tabまたは / I". For the short Japanese texts of narrow boxes (keys card, HUD quest box, toasts,
@@ -60,6 +67,11 @@ WIDGETS = [
     ("fish book: hint", "ui", 14, False, 380 + 2 + 560 + 40, 1, r"^ui\.fishbook\.hint$"),
     ("fish book: totals", "ui", 15, False, 380 + 2 + 560 + 40, 1, r"^ui\.fishbook\.totals$"),
     ("transit screen: footer", "ui", 16, False, 1280, 2, r"^transport\.diagram\..*$"),
+    # the shop (LyudInventory.cpp SLyudShop: a 700 box), the talk panel (NpcDialogue.cpp: 800 less the bar and padding)
+    ("shop: keys line", "ui", 14, False, 700, 2, r"^ui\.shop\.(keys|close)$"),
+    ("shop: bought / no money", "ui", 18, False, 700, 2, r"^ui\.shop\.(bought|nomoney)$"),
+    ("shop: buy button", "ui", 18, False, 140, 1, r"^ui\.shop\.buy$"),
+    ("talk: E next / end", "ui", 13, False, 800 - 33 - 24 - 120, 1, r"^ui\.talk\.(next|end)$"),
 ]
 
 # Japanese wrap check: (screen, face, size, bold, width, key pattern, part[, smallest size]); part "left" = the keys
@@ -211,8 +223,67 @@ def ja_check(verbose):
     return flagged
 
 
+ENGINE_CURVE = [(480, 0.444), (720, 0.666), (1080, 1.0), (8640, 8.0)]   # BaseEngine.ini, the engine's default
+
+
+def config_curve():
+    """The DPI curve's keys from DefaultEngine.ini (the engine's when it sets none)."""
+    path = os.path.join(ROOT, "unreal/Lyudmilovsk/Config/DefaultEngine.ini")
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    m = re.search(r"^UIScaleCurve=.*$", text, re.M)
+    if not m:
+        return ENGINE_CURVE, "engine default"
+    keys = [(float(t), float(v)) for t, v in re.findall(r"Time=([\d.]+),Value=([\d.]+)", m.group(0))]
+    return sorted(keys), "DefaultEngine.ini"
+
+
+def scale_at(curve, side):
+    if side <= curve[0][0]:
+        return curve[0][1]
+    for (t0, v0), (t1, v1) in zip(curve, curve[1:]):
+        if side <= t1:
+            return v0 + (v1 - v0) * (side - t0) / (t1 - t0)
+    return curve[-1][1]
+
+
+# the UI fonts of the busiest screens (smallest first) and what wears them
+SMALL_FONTS = [
+    (11, "map (bird guide's map) walk times, name plate role (now 12), restaurant card notes (x1.1-1.24 by its scale box)"),
+    (12, "talk count and key cap, map labels, bird guide notes"),
+    (13, "talk 'next', map places, HUD lines"),
+    (14, "shop descriptions and keys line, HUD quest step, bird guide hint"),
+    (16, "talk speaker, map areas, guide headings"),
+    (18, "talk line, shop names and prices, menu buttons"),
+]
+
+
+def small_check():
+    curve, src = config_curve()
+    screens = [("1280x720", 720), ("1334x750 (phone)", 750), ("1920x1080", 1080), ("2560x1440", 1440)]
+    print("DPI curve (%s): %s" % (src, ", ".join("%g -> %.3g" % k for k in curve)))
+    for name, side in screens:
+        s_new, s_eng = scale_at(curve, side), scale_at(ENGINE_CURVE, side)
+        print("  %-18s scale %.3f (engine %.3f): %4.0f units tall (engine %4.0f)" % (name, s_new, s_eng, side / s_new, side / s_eng))
+    low = 0
+    print("em in pixels (Slate pt x 96/72 x scale); under 11 px reported")
+    for size, what in SMALL_FONTS:
+        cells = []
+        for name, side in screens[:3]:
+            px, px_eng = size * PX * scale_at(curve, side), size * PX * scale_at(ENGINE_CURVE, side)
+            cells.append("%s %4.1f (%4.1f)" % (name.split(" ")[0], px, px_eng))
+            if px < 11.0:
+                low += 1
+        print("  %2d pt  %s  %s" % (size, "  ".join(cells), what))
+    print("small-screen check: %d font/screen pairs under 11 px" % low)
+    return low
+
+
 def main():
     show_all = "--all" in sys.argv
+    if "--small" in sys.argv:
+        small_check()
+        return
     if "--ja" in sys.argv:
         ja_check(True)
         return
