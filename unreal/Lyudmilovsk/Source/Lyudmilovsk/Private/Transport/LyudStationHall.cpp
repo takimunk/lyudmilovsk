@@ -768,16 +768,14 @@ bool ALyudStationHall::AskModel(const FString& Model)
 
 void ALyudStationHall::ReleaseAskedModels()
 {
-	for (auto It = AskedModels.CreateIterator(); It; ++It)
+	// every one at once: ULyudPrefetch::Release marks one still loading to be dropped on arrival (DropOnArrival), and one
+	// a body waits for elsewhere is held again by that body's next ask. No IsModelReady probe here: for a model the
+	// prefetch already let go (lyud.People.BodyAssetSeconds) and the collector freed, it started a fresh load nobody wanted
+	for (const FString& Model : AskedModels)
 	{
-		// (one still loading stays noted: a release now would be undone by its arrival, which holds it. Asking for one in
-		// memory starts no load)
-		if (ANpcBody::IsModelReady(this, *It))
-		{
-			ANpcBody::ReleaseModel(this, *It);
-			It.RemoveCurrent();
-		}
+		ANpcBody::ReleaseModel(this, Model);
 	}
+	AskedModels.Reset();
 }
 
 void ALyudStationHall::MakeWaitingBodies()
