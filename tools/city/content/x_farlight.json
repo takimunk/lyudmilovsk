@@ -96,7 +96,8 @@
    "lines": [
     "city.farlight.clockwork.1",
     "city.farlight.clockwork.2"
-   ]
+   ],
+   "sound": "clock_wind"
   },
   "farlight_watch_desk": {
    "prompt": "city.act.look.prompt",
@@ -249,7 +250,7 @@
    "prompt": "city.farlight.wind.prompt",
    "any_hour": true,
    "minutes": 5,
-   "sound": "reel_click",
+   "sound": "clock_wind",
    "lines": [
     "city.farlight.wind.1",
     {

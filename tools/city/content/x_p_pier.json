@@ -374,7 +374,7 @@
    ],
    "any_hour": true,
    "minutes": 10,
-   "sound": "reel_click"
+   "sound": "clock_wind"
   },
   "keeper_watch": {
    "like": "look_misc",

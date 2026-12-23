@@ -121,6 +121,8 @@ private:
 	float JoinClock = 0.f;
 	FString ClubMonth;
 	bool bMayJoin = false;
+	/** The month he was told the club's book is still unread to him (once a session each month). */
+	FString UnreadToldMonth;
 	/** The hero's lines being said after he joined (index of the next; -1 none). */
 	int32 HeroLine = -1;
 	float HeroClock = 0.f;

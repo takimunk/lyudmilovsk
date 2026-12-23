@@ -1008,7 +1008,7 @@
    "like": "look_misc",
    "prompt": "city.t1h2.p.chrono",
    "minutes": 3,
-   "sound": "reel_click",
+   "sound": "clock_wind",
    "daily": 1,
    "lines": [
     {

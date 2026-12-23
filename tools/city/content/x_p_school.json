@@ -369,6 +369,7 @@
   "school_metronome": {
    "prompt": "city.sch.p.metro",
    "minutes": 3,
+   "sound": "clock_wind",
    "lines": [
     "city.sch.metro.1",
     "city.sch.metro.2",
@@ -965,6 +966,7 @@
   "school_pendulum": {
    "prompt": "city.sch.p.pendulum",
    "minutes": 2,
+   "sound": "clock_wind",
    "lines": [
     {
      "k": "city.sch.pend.1"

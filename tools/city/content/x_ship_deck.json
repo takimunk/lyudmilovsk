@@ -31,7 +31,7 @@
   "ship_voice_pipes": {"prompt": "city.act.use.prompt", "lines": ["city.ship.pipes.1", "city.ship.pipes.2"], "minutes": 1, "sound": "", "needs_stay": "cruise_bridge", "no_stay": "city.ship.bridge.no.*", "any_hour": true},
   "ship_flag_locker": {"prompt": "city.act.look.prompt", "lines": ["city.ship.flags.1", "city.ship.flags.2"], "minutes": 2, "sound": "", "needs_stay": "cruise_bridge", "no_stay": "city.ship.bridge.no.*", "any_hour": true},
   "ship_whistle": {"prompt": "city.act.use.prompt", "lines": [{"k": "city.ship.whistle.1", "flag": "cruise_underway"}, {"k": "city.ship.whistle.2", "flag": "!cruise_underway"}], "minutes": 1, "sound": "ship_horn_far", "needs_stay": "cruise_bridge", "no_stay": "city.ship.bridge.no.*", "any_hour": true},
-  "ship_chronometer": {"prompt": "city.ship.look.prompt", "lines": ["city.ship.chrono.1", "city.ship.chrono.2", {"k": "city.ship.chrono.3", "once": true}], "minutes": 1, "any_hour": true, "needs_stay": "cruise_bridge", "no_stay": "city.ship.bridge.no.*"}
+  "ship_chronometer": {"prompt": "city.ship.look.prompt", "lines": ["city.ship.chrono.1", "city.ship.chrono.2", {"k": "city.ship.chrono.3", "once": true}], "minutes": 1, "any_hour": true, "sound": "clock_wind", "needs_stay": "cruise_bridge", "no_stay": "city.ship.bridge.no.*"}
  },
  "rules": {
   "motor_ship/ship_bell": {"act": "ship_bell"},

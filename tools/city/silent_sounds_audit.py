@@ -29,7 +29,8 @@ The act sounds and tone shots in Content/City/interiors.json that are loops are 
 Usage: python3 tools/city/silent_sounds_audit.py [--all] [--strict]   (--all lists the ids that play too; --strict exits 1
        when a stand-in, in either alias table, is a loop for a one-shot or a one-shot for a loop: of the kind of neither its
        callers nor the id's own sound; or when Content/City/interiors.json has an act's or a tone shot's one-shot that is a
-       loop, or a tone's loop that is a one-shot)
+       loop, or a tone's loop that is a one-shot; the C++ side and the data's silent ids are checked by
+       tools/check_unconnected_sounds.py)
 """
 import collections
 import contextlib

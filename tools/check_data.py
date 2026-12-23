@@ -123,6 +123,12 @@ for i in sorted(items):
     need_key("item %s" % i, "item.%s.desc" % i)
     if icons and "unreal/Lyudmilovsk/Content/Inventory/Localized/ru/T_Icon_%s.uasset" % i not in icons:
         no_icon.append(i)
+# the ones tools/check_item_icons.py allow-lists, each with its reason (a picture to import on the Mac, a paid one owed)
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+from check_item_icons import NOT_IMPORTED, NO_PICTURE  # noqa: E402
+for i in [i for i in no_icon if i in NOT_IMPORTED or i in NO_PICTURE]:
+    note("icons", "%s: no T_Icon_%s yet, allowed: %s" % (i, i, NOT_IMPORTED.get(i) or NO_PICTURE.get(i)))
+    no_icon.remove(i)
 if no_icon:
     bad("icons", "%d items have no /Game/Inventory/Localized/ru/T_Icon_<id> (the pocket shows a grey square; "
         "tools/gen_localized.py icon_<id>, then unreal/scripts import): %s" % (len(no_icon), " ".join(no_icon)))

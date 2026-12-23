@@ -83,9 +83,22 @@ Setup: `clang++`, `python3` (PIL for `underwater.bed`), and the two LFS worlds t
    ru/en/ja complete, the ICU preset. `--strict` on the cooking machine: the per-checkout files (built json, books,
    films, the forest mask) must be there too. `tools/check_package_paths.py` is its slower companion that also lists
    the assets an import script must make (docs/packaging.md).
-7. **`tools/check_ui_glyphs.py`**: every character in the ru/en/ja string tables and the source's `TEXT("…")` literals has
+9. **`tools/check_ui_glyphs.py`**: every character in the ru/en/ja string tables and the source's `TEXT("…")` literals has
    a glyph in the interface's font (M PLUS 1p for the ranges `Private/UI/LyudFonts.cpp` sends to it, else the engine's
    Roboto by a conservative list; ₽ is the restaurant card's own). Standard library only, under a second.
+10. **`tools/check_unconnected_sounds.py`**: every sound id or `/Game/Audio` path the C++ names (any literal in a sound
+   call's argument, a file's own wrappers, the names it reads, model headers, path templates) and the town's data
+   (`Content/City/interiors.json`, sound points) plays: an imported pool, a C++ table stand-in, a lazy pool; and of the
+   right kind (no loop through `PlayEffect`, no one-shot through `AttachLoop`). `tools/check_dead_fades.py`: a Slate
+   `OnPaint` that ignores its `FWidgetStyle` under a fade (`SetRenderOpacity` on it, an `SLyudFade` around it), an audio
+   fade of 0 s, a material parameter no builder names. Both have an allow-list (`tools/check_*_allow.json`, a reason per
+   line; a stale line fails). `tools/city/silent_sounds_audit.py --strict` (the full report) also runs.
+11. **What was written but never connected** (docs/audits/unconnected_j_1222.md; each exits 1 on an error, with an
+   allow-list of reasons inside): `tools/check_event_wiring.py` (every event a quest, the diary, a rumour or a circle
+   listens for is sent by the code or the data with that kind and target; `--orphans` lists events nobody hears),
+   `tools/check_save_roundtrip.py` (a model's saved keys are read back and its read keys written, save records written
+   and read under one key, saved structs' members flagged SaveGame, game-instance fields cleared on a load),
+   `tools/check_unused_lines.py` (a word of a family the code says key by key that nothing ever says).
 
 ## Tonight's features together (tools/togethersim)
 

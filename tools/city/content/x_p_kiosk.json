@@ -572,7 +572,8 @@
     }
    ],
    "like": "look_misc",
-   "minutes": 2
+   "minutes": 2,
+   "sound": "clock_wind"
   },
   "xk6_shoes": {
    "prompt": "city.act.look.prompt",
@@ -607,6 +608,7 @@
     }
    ],
    "minutes": 2,
+   "sound": "clock_wind",
    "like": "use_misc"
   },
   "xk_timetable": {
@@ -1334,6 +1336,7 @@
    "pose": "sit",
    "any_hour": true,
    "minutes": 10,
+   "sound": "clock_wind",
    "lines": [
     {
      "k": "city.xk.6_stool.1",

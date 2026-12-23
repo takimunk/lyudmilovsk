@@ -15,7 +15,7 @@
   "kiosk_cablecar": {"prompt": "city.act.ask.prompt", "lines": "city.story.kiosk5.talk", "needs_staff": "seller"},
   "look_cablecar": {"like": "look_misc", "lines": "city.story.kiosk5.timetable", "minutes": 3},
   "look_kiosk5_prices": {"like": "look_misc", "lines": "city.story.kiosk5.prices"},
-  "kiosk_repair": {"prompt": "city.act.ask.prompt", "lines": "city.story.kiosk6.talk", "needs_staff": "seller"},
+  "kiosk_repair": {"prompt": "city.act.ask.prompt", "lines": "city.story.kiosk6.talk", "needs_staff": "seller", "sound": "clock_wind"},
   "kiosk6_tray": {"like": "look_misc", "lines": "city.story.kiosk6.tray"},
   "look_kiosk6_prices": {"like": "look_misc", "lines": "city.story.kiosk6.prices"},
 

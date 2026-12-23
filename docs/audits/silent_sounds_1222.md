@@ -142,6 +142,9 @@ ones are already committed, and importing them retires 11 of the stand-ins above
 
 ## Content to fix (not aliases: the act or tone names a loop itself)
 
+2026-12-23: all fixed (docs/audits/unconnected_i_1222.md); `silent_sounds_audit.py --strict` and
+`tools/check_unconnected_sounds.py` now fail on any of them.
+
 `silent_sounds_audit.py` now lists these under "interiors.json one-shots that are loops". Each one starts a loop that
 nothing stops:
 
