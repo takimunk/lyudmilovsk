@@ -428,6 +428,28 @@ Round 4, the mouth, the beards' skin and bob02's strips (same switch; previews i
   of the tile 35 % -> 46 %; growing only into texels with some alpha left short dashes of the line). Only the Hair atlas's bob02
   tile changes (layout and the Skin and Cloth atlases byte for byte the same).
 
+Round 5, the kerchief from above (same switch; previews in residents-winter-1222/crown/). Reported from the Mac:
+R_adeyemi_eleni's "auburn bob02" seen from above was a smooth cap, the texture swirled round the crown, with big dark
+blotches holding light spots. Not the hair: she wears the `headscarf` (40 October looks, 23 of them over bob02; 87
+winter looks as `headscarf:wool`), and the hair is all under it (no crown card above the cloth; in build 7 the crown
+cards sit 4-6 mm under it, 5-11 mm over the scalp on a bare bob02, median 8). The blotches are the cotton print's
+dark five-petal flowers with their light centres (the tile itself is a fine ditsy print, ~3 cm flowers), smeared
+by the scarf's UVs: planar on top, cylindrical on the sides, blended per vertex between 48 and 72 degrees of
+elevation. The two mappings point different ways, so the blend folds: anisotropy 30 on average and up to 600 at
+60-70 degrees, 7 (up to 120) at 70-80 (1.03 above 80); the flowers became rings of smeared chains round the crown,
+and the cylinder's wrap left a seam down the back of the head. No shadow in it (a shadows-off test changes nothing).
+- **The kerchief's print** (`_scarf_uv`, `b_headscarf`): laid on like a sheet of cloth, an azimuthal-equidistant map
+  round the middle of the cloth (tilted 36 degrees back from the crown, so it is at most 85 degrees from every edge),
+  arc lengths on the head's own radii. No seam, no fold: anisotropy 1.1-1.3 over the crown and the back, 1.6-1.8 low on
+  the sides (the cloth gathered round), 1.1-1.5 texels per mm (was 0.5-0.95 off the very top); 1.25 times finer as
+  long as the cloth fits 90 % of the tile (no face wraps). The look's accessory seed turns and mirrors the print, so
+  neighbours' kerchiefs don't share one layout. The woollen winter shawl (felt tile) gets the same map: its swirl and
+  back seam go too. Only the scarf's UVs change (and the scalp faces under it, which take the hat's UVs); every model
+  without a headscarf builds byte for byte as round 4 did (checked on 12).
+- Seen from above on bare heads (8 bob02, long01, ponytail01, short02, braid01): no crown problem of the kind; bob02
+  in build 8 is smoother than build 7 with a soft mottling, long01's shell steps and short02's pale crown patches are
+  the known shell faults (above).
+
 To build it: `RES_NEXT=1` (or `--next`) for both `atlases.py` and `build_residents.py`; the sidecars say `build: 8`,
 so a build without the switch rebuilds those models back to 7, and the other way round. Check October first:
 `python3 blender/residents/looks.py` leaves `town_looks.json` unchanged and a default build of any person is the same

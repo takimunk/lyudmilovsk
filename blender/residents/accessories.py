@@ -1440,6 +1440,37 @@ def b_chef_toque(F, p):
     return _hat_obj(mb, F, "chef_toque", p, "canvas", rough=0.9)
 
 
+def _scarf_uv(P, c, tile_m, seed=0, fill=0.9, scale=1.25):
+    """NEXT: the kerchief's print laid on like a sheet of cloth: an azimuthal-equidistant map round the middle of the
+    cloth (tilted back from the crown, the scarf runs from the hairline to the nape), u, v = arc from there along each
+    direction. No seam and no pole: the hybrid planar/cylindrical UVs of build 7 folded where they were blended (el
+    48-72 degrees, anisotropy up to several hundred), so from above the print swirled round the crown in smeared
+    chains of flowers, and the cylinder's wrap left a seam down the back. The print is 1.25 times finer (small flowers,
+    ~2.4 cm), as long as the whole cloth fits in `fill` of the tile (no face wraps). The look's seed turns (and
+    mirrors) the print about the middle, so two kerchiefs side by side don't show the same flowers."""
+    D_ = P.reshape(-1, 3) - c
+    rad = np.linalg.norm(D_, axis=1)
+    D_ = D_ / np.maximum(rad[:, None], 1e-9)
+    best = None
+    for tilt in np.radians(np.arange(0, 61, 2)):
+        ax = np.array([0.0, math.sin(tilt), math.cos(tilt)])          # +Y is the back of the head
+        m = float(np.arccos(np.clip(D_ @ ax, -1, 1)).max())
+        if best is None or m < best[0]:
+            best = (m, ax)
+    ax = best[1]
+    e1 = np.array([1.0, 0.0, 0.0])                                      # u across the head
+    e2 = np.cross(ax, e1)
+    phi = np.arccos(np.clip(D_ @ ax, -1, 1))
+    x, y = D_ @ e1, D_ @ e2
+    rs = np.random.default_rng(int(seed) + 41)
+    th = np.arctan2(y, x) * (1 if rs.random() < 0.5 else -1) + rs.random() * 2 * PI
+    r0 = float(rad[np.argsort(phi)[:6]].mean())                         # the head is no sphere: arc on its own radii
+    r = phi * 0.5 * (rad + r0)
+    s = min(scale / tile_m, fill / max(2 * float(r.max()), 1e-6))
+    uv = np.stack([0.5 + s * r * np.cos(th), 0.5 + s * r * np.sin(th)], -1)
+    return uv.reshape(P.shape[0], P.shape[1], 2)
+
+
 def b_headscarf(F, p):
     """A kerchief tied at the nape: its front edge back at the hairline (the fringe and the front hair show), above
     the ears at the sides, down to the nape at the back, the cloth loose and gathered towards the knot; a knot and
@@ -1470,7 +1501,9 @@ def b_headscarf(F, p):
     R, C = P.shape[:2]
     uv = np.zeros((R, C, 2))
     Rref = float(F.R_side + base)
-    for i in range(R):
+    if NEXT:
+        uv = _scarf_uv(P, F.c, tile_m, p.get("seed", 0))
+    for i in range(R if not NEXT else 0):
         for j in range(C):
             d = P[i, j] - F.c
             el = math.asin(np.clip(d[2] / max(np.linalg.norm(d), 1e-9), -1, 1))
