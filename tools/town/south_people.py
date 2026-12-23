@@ -222,11 +222,12 @@ def hide(c):
 
 
 def view(c):
-    """The belvedere's four benches and the brow benches by it and on the shoulder's last bend (under the birch)."""
+    """The belvedere's four benches and the brow benches by it, on the shoulder's brow and on its last bend (under the birch)."""
     b = c.things("belvedere")[0]
     slots = c.seats(b, "bench")
     for t in c.things("brow_bench"):
-        if math.hypot(t["x"] - b["x"], t["y"] - b["y"]) < 30.0 or math.hypot(t["x"] + 165.0, t["y"] - 265.0) < 25.0:
+        if math.hypot(t["x"] - b["x"], t["y"] - b["y"]) < 30.0 or math.hypot(t["x"] + 165.0, t["y"] - 265.0) < 25.0 \
+                or t["id"] == "brow_bench_shoulder":
             slots += c.seats(t, "bench")
     return place("S-ATON-VIEW", "aton_view", c, (b["x"], b["y"], c.ground(b)), slots)
 

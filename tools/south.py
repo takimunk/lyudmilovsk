@@ -345,6 +345,9 @@ SPRING = (-541.0, 133.0)         # the spring's trough where the ravine opens on
 ORCHARD = (-372.0, 196.0)        # the old orchard's middle, between the brook and the upland's foot
 ORCHARD_R = (95.0, 48.0)
 STELE = (-207.0, 356.0)          # the town's name by the track, where the valley ends and the first terrace begins
+BROW_BENCH = (-85.6, 173.8)       # the bench on the shoulder's brow, 3 m off the town trail on the crown's sea side
+BROW_BENCH_YAW = 80.0            # its front (the sitter's view): between the town (bearing ~120) and the reedbed (~35)
+CREST_JUNIPERS = ((-123.8, 217.5, 28.0), (-120.2, 221.6, 18.0))   # the shoulder's crest half way down (plants)
 PICNIC = (-168.0, 262.0)         # the bench half way down the shoulder (its last bend)
 
 # the second round's landmarks (docs/south.md "Landmarks"); the cliff's ones stand back from the edge
@@ -631,23 +634,125 @@ def plants():
             x, y = ox + i * 13.0 + rnd.uniform(-2.5, 2.5), oy + j * 12.0 + rnd.uniform(-2.5, 2.5) - 6.0
             if not _near_trail(x, y, 3.5):
                 add(x, y, "Apple", rnd.uniform(30.0, 60.0))
+    # (last, so the trees before keep their seeds) two junipers on the shoulder's crest half way down, on its sea-side
+    # flank: the 100 m between the brow and the birch on the last bend had nothing standing in it
+    for x, y, age in CREST_JUNIPERS:
+        add(x, y, "Juniper", age)
+    return out
+
+
+# The meadow along the trails: not 60 m squares on a 60 m grid (straight edges across the shoulder and the valley, the
+# species switching square by square, the 60 m of carpet over the trodden track itself, double grass where they overlapped
+# the headland's own squares at the brow) but one sward on each trail with soft wavering edges, cut into AProceduralGrass
+# "band" patches as the North's trail is (tools/north.py sward_patches, the same C++): bare on the track, full beside it,
+# thinning out to an edge 0.7..1.3 x the half width by one world noise, neighbouring patches cross-fading over
+# 2 x SWARD_BLEND (their species blend, no seam). The trails that leave another sward (the hide's and the spring's at the
+# shoulder's foot, the town's and the lookout's out of the headland's squares) fade in over their first 2 x SWARD_BLEND.
+SWARD_STEP = 5.0                 # m between the spine's points
+SWARD_BLEND = 20.0               # m: half the cross-fade between neighbouring band patches
+SWARD_CHUNK = 62.0               # m of trail per patch (about the old squares' pitch)
+SWARD_WIDTH = 22.0               # m: the sward's half width in the open (the noise makes it 0.7..1.3 x this)
+SWARD_DENSITY = 0.85             # x the species' tufts per m2 (as the North's)
+SWARD_FROM_Y = 150.0             # the town's and the lookout's swards fade in over the headland's squares (they end at Y 180)
+SWARD_LINES = (("town", True), ("belvedere", True), ("hide", True), ("spring", True))   # (trail, fades in at its start)
+
+
+def _sward_places():
+    """(centre, + m of half width, within m): wider where the hero stops and looks."""
+    bx, by, _ = bridge()
+    return ((SHOULDER[1], 8.0, 26.0), (BELVEDERE, 12.0, 30.0), (PICNIC, 10.0, 30.0), ((bx, by), 4.0, 20.0),
+            (STELE, 8.0, 26.0), (STONE, 8.0, 26.0), (ORCHARD, 16.0, 60.0), (SPRING, 6.0, 26.0), (HIDE_AT, 3.0, 18.0))
+
+
+def sward_width(x, y):
+    w = SWARD_WIDTH
+    for (px, py), extra, reach in _sward_places():
+        d = math.hypot(x - px, y - py)
+        w += extra * max(0.0, 1.0 - (d / reach) ** 2)
+    return w
+
+
+@functools.lru_cache(maxsize=None)
+def sward_line(name):
+    """The trail the sward follows, as (x, y) every SWARD_STEP m (the town's and the lookout's from SWARD_FROM_Y on)."""
+    raw = list(trails()[name])
+    if name in ("town", "belvedere"):
+        raw = raw[next(i for i, p in enumerate(raw) if p[1] >= SWARD_FROM_Y):]
+    out, carry = [raw[0]], 0.0
+    for (ax, ay), (bx, by) in zip(raw, raw[1:]):
+        seg = math.hypot(bx - ax, by - ay)
+        t = SWARD_STEP - carry
+        while t <= seg:
+            out.append((ax + (bx - ax) * t / seg, ay + (by - ay) * t / seg))
+            t += SWARD_STEP
+        carry = seg - (t - SWARD_STEP)
+    if math.hypot(raw[-1][0] - out[-1][0], raw[-1][1] - out[-1][1]) > 0.5:
+        out.append(raw[-1])
+    return out
+
+
+def _sward_bands(line, fade_in, seed, k_species):
+    """One trail's band patches as world_map.grass_patches rows with the band's settings (see tools/north.py
+    sward_patches): {"band_spine": [(x, y, half width) cm about the centre], "band_owned", "band_blend", "trace_*"}."""
+    import terrain as T                              # (late: terrain imports world_map, which imports this module)
+    s = [0.0]
+    for (ax, ay), (bx, by) in zip(line, line[1:]):
+        s.append(s[-1] + math.hypot(bx - ax, by - ay))
+    width = [sward_width(x, y) for x, y in line]
+    total = s[-1]
+    n = max(1, int(round(total / SWARD_CHUNK)))
+    meadow = ("RedFescue", "MeadowGrass", "WavyHairGrass")
+    out = []
+    for k in range(n):
+        s0, s1 = total * k / n, total * (k + 1) / n
+        lo = s0 if k or not fade_in else 0.0          # a fading start owns nothing before SWARD_BLEND (fades in to 2x)
+        wmax = max(w for w, sv in zip(width, s) if s0 - SWARD_BLEND - 60.0 <= sv <= s1 + SWARD_BLEND + 60.0)
+        margin = SWARD_BLEND + 1.3 * wmax + 25.0
+        idx = [i for i, sv in enumerate(s) if s0 - margin <= sv <= s1 + margin]
+        own = [i for i in idx if lo - SWARD_BLEND <= s[i] <= s1 + SWARD_BLEND]
+        ext = [1.3 * width[i] + 3.0 for i in own]
+        x0 = min(line[i][0] - e for i, e in zip(own, ext))
+        x1 = max(line[i][0] + e for i, e in zip(own, ext))
+        y0 = min(line[i][1] - e for i, e in zip(own, ext))
+        y1 = max(line[i][1] + e for i, e in zip(own, ext))
+        ends = ([0] if k == 0 and not fade_in else []) + ([len(line) - 1] if k == n - 1 else [])
+        for i in ends:                                 # a trail's open end: the sward ends by its width round it
+            e = 1.3 * width[i] + 3.0
+            x0, x1 = min(x0, line[i][0] - e), max(x1, line[i][0] + e)
+            y0, y1 = min(y0, line[i][1] - e), max(y1, line[i][1] + e)
+        cx, cy = round((x0 + x1) / 2, 1), round((y0 + y1) / 2, 1)
+        hx, hy = round((x1 - x0) / 2 + 1.0, 1), round((y1 - y0) / 2 + 1.0, 1)
+        zs = [T.ground_z(line[i][0] + dx, line[i][1] + dy) for i in own[::3]
+              for dx, dy in ((0.0, 0.0), (width[i], 0.0), (-width[i], 0.0), (0.0, width[i]), (0.0, -width[i]))]
+        zc = T.ground_z(cx, cy)
+        z0, z1 = min(zs) - 12.0, max(zs) + 12.0
+        base = s[idx[0]]
+        if k == 0:
+            first = round((SWARD_BLEND - base) * 100.0) if fade_in else -1.0e7
+        else:
+            first = round((s0 - base) * 100.0)
+        band = {"band_spine": [(round((line[i][0] - cx) * 100.0), round((line[i][1] - cy) * 100.0), round(width[i] * 100.0))
+                               for i in idx],
+                "band_owned": (first, 1.0e7 if k == n - 1 else round((s1 - base) * 100.0)),
+                "band_blend": SWARD_BLEND * 100.0,
+                "trace_up": round(max(3000.0, (z1 - zc + 20.0) * 100.0)),
+                "trace_down": round(max(6000.0, (zc - z0 + 20.0) * 100.0))}
+        out.append((cx, cy, hx, hy, meadow[(k_species + k) % 3], seed + k, SWARD_DENSITY, round(z0, 1), round(z1, 1), band))
+    return out
+
+
+def sward_patches(seed0=1700):
+    out = []
+    for j, (name, fade_in) in enumerate(SWARD_LINES):
+        out += _sward_bands(sward_line(name), fade_in, seed0 + 101 + 20 * j, j)
     return out
 
 
 def grass_patches(seed0=1700):
-    """(x, y, half_x, half_y, species, seed, density, min_z, max_z): meadow along the trails (each patch is drawn only
-    near the camera), reed and sedge along the brook's lower reach."""
-    out = []
-    seen = set()
-    meadow = ("RedFescue", "MeadowGrass", "WavyHairGrass")
-    for name in ("town", "belvedere", "sea", "hide", "spring"):
-        for x, y in trails()[name][::6]:
-            c = (round(x / 60.0) * 60.0, round(y / 60.0) * 60.0)
-            if c in seen or (-140.0 < c[0] < 100.0 and -60.0 < c[1] < 180.0):     # the headland has its patches already
-                continue
-            seen.add(c)
-            out.append((c[0], c[1], 30.0, 30.0, meadow[len(seen) % 3], seed0 + len(seen), 1.0, W.LOW_Z - 2.0, 50.0))
-    n = len(seen)
+    """(x, y, half_x, half_y, species, seed, density, min_z, max_z[, band]): the sward along every trail out of the
+    headland (sward_patches; each patch is drawn only near the camera), reed and sedge along the brook's lower reach."""
+    out = sward_patches(seed0)
+    n = 19                                             # the reeds keep the seeds they had
     for x, y, sp in ((-112.0, 306.0, "CommonReed"), (-170.0, 318.0, "SandSedge"), (-250.0, 296.0, "SandSedge"),
                      (-352.0, 250.0, "CommonReed")):
         n += 1
@@ -1025,6 +1130,17 @@ def things():
     put("park_lamp", BELVEDERE[0] - 5.5, BELVEDERE[1] - 6.0, 60.0, 1)
     put("park_bench", BELVEDERE[0] + 8.0, BELVEDERE[1] - 2.5, 90.0, 0)
     put("park_lamp", tx - 6.0, ty - 5.0, 0.0, 0)
+    # (last, so the things before keep their numbers) the brow where the shoulder starts down (the walk's first open view of the town, the reedbed and the sea): a bench
+    # on the crown's sea side, its back to the trail, turned between the town ahead and the reedbed; the upland's till
+    # breaking through the turf beside it (a big boulder at its end, a cluster across the trail), so the 80 m round the
+    # station from the alley's end walk toward something
+    bx_, by_ = BROW_BENCH
+    put("brow_bench", bx_, by_, BROW_BENCH_YAW, kit="north", name="brow_bench_shoulder")
+    put("river_boulder", bx_ + 1.6, by_ + 2.6, 35.0, 0, kit="north", name="river_boulder_brow_1")
+    put("river_boulder", -94.3, 174.7, 160.0, 1, kit="north", name="river_boulder_brow_2")
+    # cobbles spilled out of the turf on the crest below the junipers, and where the trail rounds the station
+    put("river_boulder", -137.6, 213.6, 250.0, 2, kit="north", name="river_boulder_crest")
+    put("river_boulder", -62.0, 136.9, 120.0, 2, kit="north", name="river_boulder_station")
     return out
 
 

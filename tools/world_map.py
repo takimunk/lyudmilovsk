@@ -716,14 +716,16 @@ def grass_patches():
     patches (~20 000 tufts each), drawn only within 90 m of the camera."""
     out = []
     seed = 500
-    meadow = ("RedFescue", "MeadowGrass", "WavyHairGrass")
     for gx in range(-2, 2):                            # the spur and the hillside, -140..100 m across
         for gy in range(-1, 3):                        # -60..180 m along
             x, y = -50 + gx * 60.0, 30 + gy * 60.0
-            out.append((x, y, 30.0, 30.0, meadow[(gx + gy) % 3], seed, 1.0, LOW_Z - 1.0, 50.0))
-            # dense low turf under the meadow grass, for the bird's-eye view from 1-3 m (own seeds, so
-            # the other patches keep theirs)
-            out.append((x, y, 30.0, 30.0, "Turf", 900 + seed, 1.0, LOW_Z - 1.0, 50.0))
+            # one sward over the whole headland the club's door opens on: every square the same species and seed (the
+            # tufts' grid, hash and clump noise are the world's, so equal squares join without a line), not a
+            # checkerboard of three grasses that went straw and green square by square along the alley in October;
+            # red fescue (the coast's own short sward) at the old mix's mean tufts per m2 (9 x 0.78 ~ 9, 6, 6)
+            out.append((x, y, 30.0, 30.0, "RedFescue", SPUR_SWARD_SEED, 0.78, LOW_Z - 1.0, 50.0))
+            # dense low turf under the meadow grass, for the bird's-eye view from 1-3 m (one seed: no seams either)
+            out.append((x, y, 30.0, 30.0, "Turf", 900 + SPUR_SWARD_SEED, 1.0, LOW_Z - 1.0, 50.0))
             seed += 1
     for y in range(-60, 181, 60):                      # the beach under the cliff
         x = shore_x(y) - BEACH_W * 0.5
@@ -744,6 +746,7 @@ def grass_patches():
     return out
 
 
+SPUR_SWARD_SEED = 500                 # the headland's squares (grass_patches)
 REEDBED = (25.0, 280.0, 60.0, 45.0)   # centre x, y and half sizes, metres
 
 
