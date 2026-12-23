@@ -17,7 +17,7 @@ The hydrotherapy wing (_hydro_wing, backlog 49) continues the hall eastwards: th
 the nurse's desk, the robe bench), bay 9 the massage room; white tile floors and wall bands, high privacy windows on the
 street side, a 1.0 m doorway through the treatment room's east end wall (R 16.45..17.45, at -45 deg), doors in the
 partitions, a solid east end wall; the podium's solid sector starts after it (-6.43 deg).
-Courtyard (R 12 m): lawn, fountain basin, trees (not reachable tonight).
+Courtyard (R 12 m): lawn, fountain basin (not reachable); its trees and the grounds outside are tools/public_spaces.py's.
 Spots: counter (reception), bench x2, table x3 (dining), the wing's inhalation seats, robe bench, nurse and guest places.
 Entrance "main" (2.4 m, double leaf).
 Ideas for later: garden door from the hall, roof solarium, a sea-water pool in the courtyard.
@@ -1606,6 +1606,9 @@ def build(B):
     m.face("CT_Interior", [(x, y, Z0 - 0.01) for x, y in q][::-1])
     ex, ey = pol(R_P, -90.0)
     B.entrance("main", (ex, ey, 0.0), 0.0, width=2.4, height=2.6, leaves=2, kind="street")
+    # the threshold: a stone step-flat 4 m wide from the grounds' forecourt slabs (tools/public_spaces.py
+    # sanatorium_grounds, to y 6) to the door, 4 cm up like them
+    box(m, "CT_Stone", ex - 2.0, ex + 2.0, ey - 2.15, ey - 0.08, 0.0, 0.04)
     _hydro_wing(B)                              # before the hall's furnishing: its kit.check covers the wing too
     _furnish_hall(B, hall, t)
     _dress(B)
@@ -1615,17 +1618,21 @@ def build(B):
         top = pol(R_TIP - 0.5, th)
         bot = pol(R_P + 0.7, th)
         beam(m, "CT_Concrete", (bot[0], bot[1], 0.0), (top[0], top[1], Z0 - 0.7), 0.9, -0.2, 0.2)
-    # ------------------------------------------------------------------ courtyard: lawn, fountain, trees
+    # ------------------------------------------------------------------ the grounds: benches by the ring
+    # two outside the procedures wing (bays 7-9) and two on the dining side, past the balcony tips, looking out over the
+    # grounds between the birches of tools/public_spaces.py sanatorium_grounds (R 26.8 at -38/-24/-10 and -142/-156/-170)
+    for k, th in enumerate((-31.0, -17.0, -149.0, -163.0)):
+        bx, by = pol(24.6, th)
+        bn = interior_kit.bench(B, bx, by, yaw=_yout(th), w=1.6, kind="park")
+        B.spot("grounds_bench_%d" % (k + 1), "bench", (*bn["seats"][0][:2], 0.0), _yout(th))
+    # ------------------------------------------------------------------ courtyard: lawn, fountain
+    # (its nine trees, once a wooden post under a green octagon each, are procedural trees now: tools/public_spaces.py
+    # sanatorium_grounds plants them on this lawn at R 7 round the fountain, with the grounds outside)
     prism(m, "CT_Grass", ring(CX, CY, R_IN - 0.05, 40), 0.0, 0.08, top=True, bottom=False)
     prism(m, "CT_Stone", ring(CX, CY, 3.2, 24), 0.08, 0.55, top=True)
     prism(m, "CT_TileWhite", ring(CX, CY, 2.7, 24), 0.55, 0.58, top=True)
     prism(m, "CT_Stone", ring(CX, CY, 0.45, 12), 0.58, 1.9, top=True)
     prism(m, "CT_Stone", ring(CX, CY, 1.1, 16), 1.9, 2.1, top=True)
-    for i in range(9):
-        th = 360.0 * i / 9 + 10
-        x, y = pol(8.0, th)
-        box(m, "CT_Wood", x - 0.15, x + 0.15, y - 0.15, y + 0.15, 0.08, 2.6)
-        prism(m, "CT_Grass", ring(x, y, 1.7, 8), 2.4, 4.6, top=True, bottom=True)
     # ------------------------------------------------------------------ roof extras: stair cap, courtyard-side rail
     for k in range(0, NB, 4):
         x, y = pol(15.5, bays[k]["th"])
