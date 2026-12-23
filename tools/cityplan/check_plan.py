@@ -597,6 +597,25 @@ def ps_sy(at):
     return W.inland(at[0], at[1] - FY), at[1] - FY
 
 
+# plots whose open ground is public_spaces' (tools/public_spaces.py sanatorium_grounds): there a block, prop or tree may
+# stand inside the plot, but only clear of the building (a ring in the building's frame: centre, clear radius) or, a
+# tree, on its courtyard's lawn (radius); blender/city/buildings/round_sanatorium.py: R_TIP 22, R_IN 12
+GROUNDS = {"P-SANATORIUM": {"centre": (0.0, 26.0), "clear": 23.0, "court": 9.5}}
+
+
+def on_grounds(pid, s, y, tree=False):
+    g = GROUNDS.get(pid)
+    if not g:
+        return False
+    p = next(q for q in PL if q["id"] == pid)
+    a = math.radians(p["yaw"])
+    x, my = C.to_map(s, y)
+    dx, dy = x - p["front"][0], my - p["front"][1]
+    u, v = dx * math.sin(a) - dy * math.cos(a), -dx * math.cos(a) - dy * math.sin(a)     # map -> building frame
+    r = math.hypot(u - g["centre"][0], v - g["centre"][1])
+    return r > g["clear"] or (tree and r < g["court"])
+
+
 probs = []
 if abs(FY - FACE_Y / 100.0) > 1e-6:
     probs.append("face_y %.3f vs plan %.3f" % (FY, FACE_Y / 100.0))
@@ -606,7 +625,7 @@ for b in PS["boxes"]:
     for p in BUILT:
         bx = PB[p["id"]]
         # the block's centre well inside a building's plot (its paving may run up to the plot's edge)
-        if in_box(bx, s, y, -min(2.0, half)) and bx[0] + 2 < s < bx[1] - 2:
+        if in_box(bx, s, y, -min(2.0, half)) and bx[0] + 2 < s < bx[1] - 2 and not on_grounds(p["id"], s, y):
             probs.append("box %s %s inside %s" % (b["skin"], [round(v, 1) for v in b["c"]], p["id"]))
             break
 check("public spaces: no paving block inside a building's plot", probs)
@@ -615,13 +634,13 @@ probs = []
 for pr in PS["props"]:
     s, y = ps_sy(pr["at"])
     for p in BUILT:
-        if in_box(PB[p["id"]], s, y, -0.5):
+        if in_box(PB[p["id"]], s, y, -0.5) and not on_grounds(p["id"], s, y):
             probs.append("%s at %s inside %s" % (pr["kind"], [round(v, 1) for v in pr["at"]], p["id"]))
             break
 for tr in PS["trees"] + PS["plants"]:
     s, y = ps_sy(tr["at"])
     for p in BUILT:
-        if in_box(PB[p["id"]], s, y, -0.5):
+        if in_box(PB[p["id"]], s, y, -0.5) and not on_grounds(p["id"], s, y, tree="species" in tr and tr in PS["trees"]):
             probs.append("%s at %s inside %s" % (tr["species"], [round(v, 1) for v in tr["at"]], p["id"]))
             break
 check("public spaces: no prop, tree or plant inside a building's plot", probs)
