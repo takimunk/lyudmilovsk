@@ -316,7 +316,8 @@ def bark_eligible(w, kv, kinds, day, h, talk_event=None, age=None):
     if "hours" in d:
         ok = False
         for rng in d["hours"][0].split():
-            a, b = (float(x) for x in rng.split("-"))
+            # a single number is that hour alone (6 = 6:00 to 6:59), as the game's FRanges reads it (TownBarks.h)
+            a, b = (float(x) for x in (rng.split("-") if "-" in rng else (rng, float(rng) + 1)))
             ok = ok or hour_in(h, (a, b))
         if not ok:
             return False
