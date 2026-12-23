@@ -460,7 +460,10 @@ real loop of acts, at most once a day (or so many entries a day), with a residen
 `needs_staff`). No job block in the model: a job is an ordinary act whose lines carry `pay`, or a game with `pay` a point and
 paid result lines (`FOutcome::Pay`, `FGameEnd::Pay`; the game calls `ULyudInventory::Earn` and shows `city.job.paid`). A job
 thing gets its hours and days from its rule, and its old act becomes its `closed` words, so outside the job it says what it
-always said, unpaid. Every job's lines give the piece of the stamp set `work_book` («Трудовая книжка»).
+always said, unpaid. Every job's lines give the piece of the stamp set `work_book` («Трудовая книжка»). The pay and the
+stamp are earned at the first E but told when the shift is over (after a fade's black, after the minutes have passed:
+`ULyudCityThings::TellPendingPay`): the boss on shift within 2.6 m holds the money out, his hand meets hers, the coins are
+heard (`AnnouncePay`); a job game's pay the same at its end. Every shift is heard at its first E (citysim checks it).
 
 | job | thing | when | boss (role) | how it pays |
 |---|---|---|---|---|

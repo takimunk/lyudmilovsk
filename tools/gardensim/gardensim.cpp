@@ -3,9 +3,11 @@
 //   run.sh            the checks (exit 1 on a failure)
 //   run.sh season Y M D DAYS [crop]   prints a gardener's diary: a well kept bed sown with crop (all six by default)
 #include "GardenModel.h"
+#include "GardenBeatsModel.h"
 #include "WeatherModel.h"
 #include "WindModel.h"
 
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -343,6 +345,94 @@ static int Run(const FData& Data)
 			"the harvest fair: three well-kept crops win, one poor bunch is only thanked");
 		const auto Rank = [](int Place) { return Place == 0 ? 4 : Place; };
 		CHECK(Rank(FairPlace(3, 1, 1)) <= Rank(FairPlace(2, 1, 1)) && Rank(FairPlace(2, 3, 20)) <= Rank(FairPlace(2, 1, 20)), "the fair: better kept or more kinds never places lower");
+	}
+	std::printf("the beats of a season's jobs, start to finish (docs/audits/long_activities_h_1222.md)\n");
+	{
+		using namespace LyudGardenBeats;
+		const char* Root = std::getenv("LYUD_ROOT");
+		const std::string Base = Root ? Root : ".";
+		const std::string Pools = ReadFile(Base + "/unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/Audio/LyudSoundscape.cpp");
+		// a pool plays when the soundscape has it and its first take is an imported one-shot (its sidecar says loop false)
+		auto Plays = [&](const char* Pool, std::string& Why)
+		{
+			if (Pools.find(std::string("TEXT(\"") + Pool + "\") }") == std::string::npos)
+			{
+				Why = "no soundscape pool";
+				return false;
+			}
+			// (an imported take, an LFS pointer here: the name is enough; a sidecar, when there is one, says whether it loops)
+			for (const char* Group : { "Restaurant", "Winter", "Food", "Sailing", "City" })
+			{
+				if (ReadFile(Base + "/unreal/Lyudmilovsk/Content/Audio/" + Group + "/S_" + Pool + "_01.uasset").empty())
+				{
+					continue;
+				}
+				std::string Lower = Group;
+				std::transform(Lower.begin(), Lower.end(), Lower.begin(), [](unsigned char C) { return (char)std::tolower(C); });
+				const std::string Side = ReadFile(Base + "/audio/sfx/" + Lower + "/" + Pool + "_01.json");
+				const bool bLoop = Side.find("\"loop\": true") != std::string::npos;
+				Why = bLoop ? "a loop" : "";
+				return !bLoop;
+			}
+			Why = "no imported take";
+			return false;
+		};
+		static const char* const Names[] = { "rent", "read", "fill", "dig", "sow", "water", "weed", "cover", "uncover", "clear",
+			"pick", "compost", "sell", "contest", "jam given", "jar taken" };
+		static_assert(sizeof(Names) / sizeof(Names[0]) == (size_t)EJob::Count, "a name for every job");
+		// the season as he plays it: the board, the barrel, the bed's jobs, the market, the neighbour, the bench
+		for (int J = 0; J < (int)EJob::Count; ++J)
+		{
+			const FBeat B = Of((EJob)J);
+			std::string Why;
+			CHECK(B.First.Pool && Plays(B.First.Pool, Why), "%s is heard at once (%s%s%s)", Names[J], B.First.Pool ? B.First.Pool : "-",
+				Why.empty() ? "" : ": ", Why.c_str());
+			if (B.Then.Pool)
+			{
+				CHECK(Plays(B.Then.Pool, Why) && B.Then.At >= 0.4f && B.Then.At <= 1.f && (B.Bend <= 0.f || B.Then.At < B.Bend),
+					"%s: then %s %.2f s later, while he is still at it (%s)", Names[J], B.Then.Pool, B.Then.At, Why.c_str());
+			}
+			CHECK(B.Bend == 0.f || (B.Bend >= 0.6f && B.Bend <= 2.f && B.HandDown > 0.f), "%s: bent over it %.1f s, the hand %.0f cm down", Names[J],
+				B.Bend, B.HandDown);
+			CHECK(B.Bend > 0.f || B.bReach, "%s: the hand goes to it (a bend or a reach)", Names[J]);
+			CHECK(B.Curl >= 0.f && B.Curl <= 1.f, "%s: the fingers' curl %.2f", Names[J], B.Curl);
+		}
+		CHECK(Of(EJob::Water).HandWork == 0.f && Of(EJob::Dig).HandWork > Of(EJob::Pick).HandWork, "a can is held still over the rows, a spade pushed harder than a picking hand");
+		CHECK(std::strcmp(Of(EJob::Sell).First.Pool, "rest_tray") == 0 && std::strcmp(Of(EJob::Sell).Then.Pool, "rest_coins") == 0,
+			"at the market: weighed first, then the money (they were heard at once over each other)");
+		// the film over a frame at 60 fps: goes down in its time, never back, the roll always there while it shows; walked
+		// away halfway (or saved), the bed is already covered (the ease is only how it looks)
+		float Down = 0.f, Last = -1.f;
+		int Frames = 0;
+		bool bForward = true;
+		while (Down < 1.f && Frames < 600)
+		{
+			Down = FilmStep(Down, true, 1.f / 60.f);
+			bForward = bForward && FilmCover(Down) >= Last;
+			Last = FilmCover(Down);
+			++Frames;
+		}
+		CHECK(Frames >= (int)(FilmSeconds * 60.f) - 1 && Frames <= (int)(FilmSeconds * 60.f) + 2 && bForward, "the film down over its hoops in %d frames, never back", Frames);
+		CHECK(FilmCover(0.f) > 0.f && FilmCover(0.f) < 0.1f && std::fabs(FilmCover(1.f) - 1.f) < 1e-5f, "rolled at the bed's end, then over all of it");
+		float Up = 1.f;
+		for (int F = 0; F < 30; ++F)
+		{
+			Up = FilmStep(Up, true, 1.f / 60.f);
+		}
+		for (int F = 0; F < 120; ++F)
+		{
+			Up = FilmStep(Up, false, 1.f / 60.f);
+		}
+		CHECK(Up == 0.f, "pulled down, then rolled up again before it was done: back to the roll (%.2f)", Up);
+		M.Init();
+		M.Rent(0.0);
+		M.SetCover(true);
+		std::map<std::string, std::string> S;
+		M.Save(S);
+		FModel L;
+		L.Data = Data;
+		L.LoadState(S);
+		CHECK(L.Bed.bCovered, "a save made while the film is still coming down keeps the bed covered");
 	}
 	std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
 	return Failures ? 1 : 0;

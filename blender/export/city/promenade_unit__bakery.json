@@ -383,6 +383,19 @@
    "props": {
     "what": "tube_radio"
    }
+  },
+  {
+   "id": "bakery_bubliki",
+   "kind": "machine",
+   "pos": [
+    0.69,
+    0.54,
+    2.2
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "bubliki"
+   }
   }
  ],
  "flats": [],

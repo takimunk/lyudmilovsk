@@ -16,7 +16,7 @@ the bed needs.
 | Structure | `tools/garden/data.py` (rules, crops, items, prices, jam, the site, beds, the neighbour, props) |
 | Words ru/en/ja | `tools/garden/words.py` (Russian first; Maarja's lines go out as `line.garden.*` bubbles) |
 | Generated | `tools/garden/build_garden.py` writes `Content/Garden/garden.json` and `Content/Localization/garden/strings_{ru,en,ja}.json`; `--check` only checks |
-| Offline test | `tools/gardensim/run.sh` (a summer, the game's own autumn, neglect, drought, the film, actions, save/load, catch-up, the neighbour's bed) |
+| Offline test | `tools/gardensim/run.sh` (a summer, the game's own autumn, neglect, drought, the film, actions, save/load, catch-up, the neighbour's bed, every job's beat and the film's ease) |
 | Icons | `localization/icon_grids_garden.json` (two Higgsfield grids, job ids pinned), `tools/garden/icons.py` (download, sidecar, cut) |
 
 After changing `data.py` or `words.py` run `python3 tools/garden/build_garden.py`; it checks the site against the city
@@ -41,8 +41,10 @@ E acts (polled, never consumed). The prompt line names what E does for what he l
   the can when several cells are dry) → weed → cover / uncover with film → pick → clear a dead or spoilt crop. A sack of
   compost dug into a cell makes it grow faster for two weeks. Otherwise a status line in words.
 - **The neighbour** (Maarja, on weekday mornings 7:00–10:30 in dry weather): advice every minute or so by season, by the
-  coming frost and by the worst need of his bed; give her six strawberries and a jar of jam stands on the bench 20 hours
-  later.
+  coming frost and by the worst need of his bed; give her six strawberries (his hand out with the bag, hers out for it)
+  and a jar of jam stands on the bench 20 hours later: drawn there, told once he is by it, taken with E
+  (`garden.prompt.jar`). When her morning is over while he is looking at her from close by, she stays at her bed until he
+  looks away or walks off (two minutes at most).
 - **The market's control scales** (7:00–18:00): sells the harvest by its quality; Monday to Friday takes a jar for the
   contest, judged Sunday at 16:00 (a letter with the result, prizes 50 / 30 / 15 roubles, a diary note).
 - **Friends** (item 12) at level 2 and up hand him a seed packet now and then (weekly at most); the harvest and the jam
@@ -50,6 +52,17 @@ E acts (polled, never consumed). The prompt line names what E does for what he l
 
 Seeds, the spade, the can and compost are sold at the hardware shop; seed potatoes, seedlings and radish seeds at the
 market's fruit counter.
+
+## How each job looks and sounds
+
+`Private/Garden/GardenBeatsModel.h` (plain C++, played by `ULyudGarden::Beat`, checked by gardensim): for every job, how long
+he is bent over the bed (the reach's crouch) and how the hand works there (a spade pushed, a can held still over the rows,
+fingers in the soil), or where the hand goes instead (the notice, the committee's book, the scales' pan, the neighbour); the
+sound at once and the second one a moment later, all imported one-shots: the spade into the soil and the spadeful turned
+(`snow_scoop`, `snow_pat`), the packet and the seeds patted over (`food_wrap`, `snow_pat`), the can and the barrel
+(`rest_pour`), the film (`sail_sail_roll`), the scales then the money (`rest_tray`, `rest_coins` 0.7 s later), the jar
+(`rest_glass`). The film is pulled along its hoops from a roll at the bed's end over 0.9 s (and rolled back the same way);
+a load or a new game sets it as saved, not eased.
 
 ## Growing
 

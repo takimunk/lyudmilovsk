@@ -312,6 +312,9 @@ int main(int Argc, char** Argv)
 			{ "bird_habit", "x", "bird_habit" }, { "cup_won", "x", "cup" }, { "beat", "x", "win" }, { "round_done", "t3", "rounds" },
 			{ "winter", "snowball_fight", "snow_play" }, { "winter", "fall", "skate" }, { "winter", "venik", "banya" },
 			{ "winter", "walrus_club", "walrus" }, { "fined", "conductor", "fined" }, { "collection", "x", "collection" },
+			// hide-and-seek in a yard (ULyudYardGames::NoteHeroRound): hidden, found or seeking
+			{ "yard", "hide_won", "yard_hide" }, { "yard", "hide_found", "yard_hide" }, { "yard", "seek", "yard_seek" },
+			{ "yard", "seek_all", "yard_seek" },
 			{ "do", "pu_bakery_cat", "cat" }, { "reach", "beach", "place" }, { "do", "tch_call", "phone_call" }, { "do", "xk1_phone", "phone_call" },
 			{ "do", "xk3_weigh", "fortune" }, { "do", "tch_globe", "fortune" },
 			// the weekend fair (docs/weekend_fair.md "In the town"): the tea tent is the fair's, not tea at home

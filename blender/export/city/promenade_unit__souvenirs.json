@@ -123,6 +123,16 @@
     0.0
    ],
    "yaw": 0.0
+  },
+  {
+   "id": "matryoshka",
+   "kind": "stand",
+   "pos": [
+    -3.45,
+    1.15,
+    0.0
+   ],
+   "yaw": 0.0
   }
  ],
  "lamps": [
@@ -323,6 +333,19 @@
    "yaw": 0.0,
    "props": {
     "topic": "light"
+   }
+  },
+  {
+   "id": "souvenir_matryoshka",
+   "kind": "machine",
+   "pos": [
+    -3.5,
+    0.645,
+    0.78
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "matryoshka"
    }
   }
  ],

@@ -22,6 +22,7 @@
 #include "LyudText.h"
 #include "Photo/LyudPhoto.h"
 #include "Railway/LyudTrain.h"
+#include "RideFeelModel.h"
 #include "Sea/LyudSea.h"
 #include "Transport/LyudCableway.h"
 #include "World/LyudLadder.h"
@@ -41,14 +42,13 @@ namespace
 	constexpr float MaxSteer = 32.f;
 	constexpr float HeroBikeGrip = 420.f;
 	constexpr float Wheelbase = 100.f;
-	constexpr float MountSeconds = 1.7f;
-	constexpr float DismountSeconds = 1.4f;
+	constexpr float MountSeconds = LyudRideFeel::MountSeconds;
+	constexpr float DismountSeconds = LyudRideFeel::DismountSeconds;
 	/** Getting on: the right pedal forward and up (the cranks go backwards to it freely). */
 	constexpr float MountCrank = -40.f;
 	/** Where the hero stands to get on or off, from the bike's ground point (its left side). */
 	const FVector StandOff(-6.f, -40.f, 0.f);
-	/** Standing a led bike on its stand (R), and the hands easing off the bars after letting go. */
-	constexpr float StandSeconds = 0.4f;
+	/** The hands easing off the bars after letting go. */
 	constexpr float LetGoSeconds = 0.35f;
 	/** A paper thrown from the saddle: the right hand off the bar and back. */
 	constexpr float FlingSeconds = 0.5f;
@@ -171,6 +171,8 @@ bool UHeroBikeComponent::Mount(ALyudBike* Which)
 	{
 		return false;
 	}
+	bMountFromFoot = Act != ELyudBikeAct::Lead;
+	ParkT = -1.f;
 	if (Act != ELyudBikeAct::Lead)
 	{
 		Ground = Which->GetActorLocation();
@@ -191,7 +193,6 @@ bool UHeroBikeComponent::Mount(ALyudBike* Which)
 		Bikes->HeroHas(Which, true);
 	}
 	LetGoFade = 0.f;
-	StandLeft = -1.f;
 	// (a fling left over from the last ride, got off within its half second: not played out on this one's first frames)
 	FlingLeft = 0.f;
 	Act = ELyudBikeAct::Mount;
@@ -253,7 +254,8 @@ bool UHeroBikeComponent::Lead(ALyudBike* Which)
 	// (taken again while the hands were still easing off it: they go back from where they are)
 	Weight = LetGoFade > 0.f && FadeBike.Get() == Which ? LyudMath::Ease(LetGoFade) : 0.f;
 	LetGoFade = 0.f;
-	StandLeft = -1.f;
+	ParkT = -1.f;
+	Steer = 0.f;
 	Ground = Which->GetActorLocation();
 	Yaw = (float)Which->GetActorRotation().Yaw;
 	LeanDeg = Which->ParkedLean != 0.f ? Which->ParkedLean : -ALyudBike::Geom().ParkRoll;
@@ -262,12 +264,24 @@ bool UHeroBikeComponent::Lead(ALyudBike* Which)
 	return true;
 }
 
-void UHeroBikeComponent::LetGo()
+void UHeroBikeComponent::LetGo(bool bAtOnce)
 {
-	// not on a cabin's, a lift's or a car's floor: parked there it would hang in the air where the floor was once it left
-	if (Act == ELyudBikeAct::Lead && !OnCarryingFloor(Ground, Bike.Get()))
+	if (bAtOnce)
 	{
-		Release(false);
+		if (Act == ELyudBikeAct::Lead && !OnCarryingFloor(Ground, Bike.Get()))
+		{
+			Release(false);
+		}
+		return;
+	}
+	// not on a cabin's, a lift's or a car's floor: parked there it would hang in the air where the floor was once it left
+	// (set down over a moment, HeroTick: the stand comes down with its clack, the bike leans onto it and the hands come
+	// off it; it dropped onto its stand in one frame with the hands snapping back to his sides)
+	if (Act == ELyudBikeAct::Lead && ParkT < 0.f && !OnCarryingFloor(Ground, Bike.Get()))
+	{
+		ParkT = 0.f;
+		ParkLeanFrom = LeanDeg;
+		ParkSteerFrom = Steer;
 	}
 }
 
@@ -279,16 +293,6 @@ bool UHeroBikeComponent::Fling()
 	}
 	FlingLeft = FlingSeconds;
 	return true;
-}
-
-void UHeroBikeComponent::StandIt()
-{
-	// (where it may be parked: as LetGo)
-	if (Act == ELyudBikeAct::Lead && StandLeft < 0.f && !OnCarryingFloor(Ground, Bike.Get()))
-	{
-		StandLeft = StandSeconds;
-		StandFromLean = LeanDeg;
-	}
 }
 
 bool UHeroBikeComponent::DropNow()
@@ -387,9 +391,9 @@ void UHeroBikeComponent::UpdateKeys()
 		}
 		break;
 	case ELyudBikeAct::Lead:
-		// not while sat down (a cabin's seat), reaching, or with the film camera up (R winds the film on there); nor while it
-		// is being stood on its stand
-		if (!bBusy && StandLeft < 0.f)
+		// not while sat down (a cabin's seat), reaching, or with the film camera up (R winds the film on there); nor while
+		// it is being set down on its stand (that ends by itself in half a second)
+		if (!bBusy && ParkT < 0.f)
 		{
 			Prompt = TEXT("ui.bike.prompt_lead");
 			const ULyudDoorSubsystem* Doors = bE ? ULyudDoorSubsystem::Get(this) : nullptr;
@@ -401,7 +405,7 @@ void UHeroBikeComponent::UpdateKeys()
 			}
 			else if (bR)
 			{
-				StandIt();
+				LetGo();
 			}
 		}
 		break;
@@ -477,6 +481,9 @@ void UHeroBikeComponent::HeroTick(float DeltaSeconds)
 			Act = ELyudBikeAct::Ride;
 			Phase = 0.f;
 			RideHint = 7.f;
+			// (the bars came straight over the getting on: the ride's steering starts from there, not from where they
+			// were turned while it was led)
+			Steer = 0.f;
 		}
 		break;
 	case ELyudBikeAct::Ride:
@@ -501,23 +508,27 @@ void UHeroBikeComponent::HeroTick(float DeltaSeconds)
 		// cabin, a lift or a train's car it stays by him as before (parked there, the floor would leave from under it)
 		if (H->IsSeated() && !OnCarryingFloor(Ground, Bike.Get()))
 		{
-			LetGo();
+			// (sat down: let go of it at once, the body is on the seat already)
+			Release(false);
 			break;
 		}
-		if (StandLeft >= 0.f)
+		if (ParkT >= 0.f)
 		{
-			// standing it: where it is, the stand kicked down (its clack half way), the bars falling to the stand's side and the
-			// bike leaning over onto it, the hands still on them; then let go. Walked off from it meanwhile: let go now
-			StandLeft -= DeltaSeconds;
-			const float T = FMath::Clamp(1.f - StandLeft / StandSeconds, 0.f, 1.f);
-			StandDown = LyudMath::Ease(T / 0.7f);
-			LeanDeg = FMath::Lerp(StandFromLean, -ALyudBike::Geom().ParkRoll, LyudMath::Ease((T - 0.3f) / 0.7f));
+			// being set down where it stands: the stand first (its clack as it passes half way, ALyudBike::Place), then
+			// the bike leans over onto it and the bars fall to the stand's side; the hands come off it in the second half
+			// (RideFeelModel.h: the order is checked by tools/firsthourssim)
+			ParkT = FMath::Min(1.f, ParkT + DeltaSeconds / LyudRideFeel::ParkSeconds);
+			StandDown = LyudRideFeel::ParkStand(ParkT);
+			LeanDeg = FMath::Lerp(ParkLeanFrom, -ALyudBike::Geom().ParkRoll, LyudRideFeel::ParkLean(ParkT));
+			Steer = FMath::Lerp(ParkSteerFrom, -12.f, LyudRideFeel::ParkLean(ParkT));
+			Weight = LyudRideFeel::ParkHands(ParkT);
+			Speed = 0.f;
 			Bike->Place(Ground, Yaw, 0.f, LeanDeg, StandDown);
-			Bike->Roll(DeltaSeconds, 0.f, -12.f * LyudMath::Ease(T), false, -1.f, bLoose, false);
+			Bike->Roll(DeltaSeconds, 0.f, Steer, false, -1.f, bLoose, false);
 			FeedBody();
-			if (StandLeft <= 0.f || FVector::Dist2D(H->GetActorLocation(), Ground) > 160.f)
+			// (walked off from it meanwhile: let go now)
+			if (ParkT >= 1.f || FVector::Dist2D(H->GetActorLocation(), Ground) > 160.f)
 			{
-				StandLeft = -1.f;
 				Release(false);
 			}
 			break;
@@ -545,7 +556,8 @@ void UHeroBikeComponent::HeroTick(float DeltaSeconds)
 			bLoose = bL;
 		}
 		Bike->Place(Ground, Yaw, 0.f, LeanDeg, StandDown);
-		Bike->Roll(DeltaSeconds, V * FMath::Cos(FMath::DegreesToRadians(FMath::FindDeltaAngleDegrees(Yaw, (float)Vel.Rotation().Yaw))), FMath::Clamp(D * 0.6f, -25.f, 25.f), false, -1.f, bLoose, false);
+		Steer = FMath::Clamp(D * 0.6f, -25.f, 25.f);
+		Bike->Roll(DeltaSeconds, V * FMath::Cos(FMath::DegreesToRadians(FMath::FindDeltaAngleDegrees(Yaw, (float)Vel.Rotation().Yaw))), Steer, false, -1.f, bLoose, false);
 		FeedBody();
 		break;
 	}
@@ -821,6 +833,19 @@ void UHeroBikeComponent::FeedBody()
 		const FVector Fingers = FMath::Lerp(RH.FingerDir, (BP.Up - BP.Left * 0.3f).GetSafeNormal(), Out);
 		RH.FingerDir = (Fingers - RH.PalmNormal * FVector::DotProduct(Fingers, RH.PalmNormal)).GetSafeNormal(UE_SMALL_NUMBER, RH.FingerDir);
 	}
+	// getting on from his own feet the hands go out to the bars over the first quarter second and close round them as they
+	// get there (they were on the grips from the first frame, wherever the arms had been); getting off they open and come
+	// away in the last moments, as he stands. Led by the bars they are on them already.
+	const float HandsOn = Act == ELyudBikeAct::Mount ? LyudRideFeel::MountHands(Phase, bMountFromFoot)
+		: (Act == ELyudBikeAct::Dismount ? LyudRideFeel::DismountHands(Phase) : 1.f);
+	if (HandsOn < 1.f)
+	{
+		for (FBikeRiderPose::FHand& Grip : Anim->Bike.Hands)
+		{
+			Grip.Weight *= HandsOn;
+			Grip.Close *= LyudRideFeel::GripClose(HandsOn);
+		}
+	}
 	if (Act == ELyudBikeAct::Ride && FootDown > 0.f)
 	{
 		// stopped: forward off the saddle onto the top tube, the left foot down on the ground
@@ -848,13 +873,16 @@ void UHeroBikeComponent::Release(bool bStandBeside)
 	AHeroCharacter* H = Hero();
 	ALyudBike* B = Bike.Get();
 	const bool bWasOn = Act == ELyudBikeAct::Mount || Act == ELyudBikeAct::Ride || Act == ELyudBikeAct::Dismount;
+	const float HandsWere = ParkT >= 0.f ? LyudRideFeel::ParkHands(ParkT)
+		: (Act == ELyudBikeAct::Dismount ? LyudRideFeel::DismountHands(Phase) : 1.f);
 	Act = ELyudBikeAct::None;
 	Phase = 0.f;
 	Weight = 0.f;
-	StandLeft = -1.f;
-	// the hands ease off its bars (DropNow takes this back: he is being put somewhere else)
+	// the hands ease off its bars from where they are (DropNow takes this back: he is being put somewhere else); set down on
+	// its stand or at the end of getting off they are off them already (LyudRideFeel::ParkHands, DismountHands)
 	FadeBike = B;
-	LetGoFade = B ? 1.f : 0.f;
+	LetGoFade = B ? HandsWere : 0.f;
+	ParkT = -1.f;
 	if (B)
 	{
 		B->SetHolder(nullptr);

@@ -86,7 +86,7 @@ ROOMS = OD([
         "staff": {"librarian": [r"librarian(_2)?$"]},
         "back": "s:office_desk",
         "skip": r"office_tea$|stair_foot$",
-        "chores": [("shelve", ["librarian"], r"stack_\d+_[a-d]$|returned_shelf$"), ("cards", ["librarian"], r"catalogue"),
+        "chores": [("shelve", ["librarian"], r"stack_\d+_[a-d]$|returned_shelf$|stack_ladder_stand$|new_books_stand$"), ("cards", ["librarian"], r"catalogue"),
                    ("tidy", ["librarian"], r"returns_box$|kids_corner$"), ("notice", ["librarian"], r"notice_board_day$"),
                    ("tea", ["librarian"], r"office_tea$")],
     }),

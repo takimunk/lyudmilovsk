@@ -55,11 +55,9 @@ public:
 	/** The same for any actor, when the caller has no component at hand: false unless it is a hero with a bike. */
 	static bool DropBike(AActor* OfHero);
 	bool Lead(ALyudBike* Which);
-	/** Let go of a led bike at once (sat down, in the water, the floor going). */
-	void LetGo();
-	/** R while leading: the stand kicked down and the bike leant onto it with the hands still on the bars (StandSeconds),
-	 *  then let go. */
-	void StandIt();
+	/** Let go of a bike led by the bars: set down on its stand over half a second (the stand, the lean, the hands), or at once
+	 *  (bAtOnce: sat down, swimming). Not on a cabin's, a lift's or a car's floor. */
+	void LetGo(bool bAtOnce = false);
 	/** Riding: the right hand off the bar for a moment, flung out up and to the right and back (a paper thrown from the saddle,
 	 *  ULyudRounds). False unless riding. */
 	bool Fling();
@@ -86,10 +84,7 @@ private:
 	bool GroundAt(const FVector& At, float& OutZ, bool& bLoose) const;
 
 	TWeakObjectPtr<ALyudBike> Bike;
-	/** Standing a led bike (StandIt): the seconds left, the lean it had. */
-	float StandLeft = -1.f;
-	float StandFromLean = 0.f;
-	/** After letting go (off the saddle, or a led bike stood): the hands ease off the bars of FadeBike (1 -> 0) instead of
+	/** After letting go (off the saddle, or a led bike let go at once): the hands ease off the bars of FadeBike (1 -> 0) instead of
 	 *  jumping to the sides in one frame. */
 	float LetGoFade = 0.f;
 	/** The right hand's fling from the bar (Fling): seconds left of FlingSeconds. */
@@ -121,6 +116,13 @@ private:
 	float CoastTime = 0.f;
 	/** Seconds the riding keys are still shown for after getting on (then only "get off", while slow). */
 	float RideHint = 0.f;
+	/** Getting on from his own feet (the hands go out to the bars), not from leading it by them (they are on them already). */
+	bool bMountFromFoot = false;
+	/** Letting go of a bike led by the bars: 0..1 while it is set down on its stand (the stand comes down, it leans onto it,
+	 *  the hands come off), -1 when not. */
+	float ParkT = -1.f;
+	float ParkLeanFrom = 0.f;
+	float ParkSteerFrom = 0.f;
 	// the eye
 	/** Ridden into a wall, a kerb or the sea's edge: how hard (0..1) and how long ago (s): the view is thrown forward and
 	 *  eases back (LyudMotion::CameraMotion). */

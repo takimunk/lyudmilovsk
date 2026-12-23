@@ -468,8 +468,16 @@ private:
 	void TouchThing(int32 Thing);
 	void DrawLabels() const;
 	FVector ThingLocation(int32 Thing) const;
-	/** "+N roubles" for a small job's pay (city.job.paid). */
-	void AnnouncePay(int32 Rubles);
+	/** "+N roubles" for a small job's pay (city.job.paid), counted into his hand: the boss on shift at Thing (the act's
+	 *  needs_staff, drawn within 2.6 m) puts a hand out toward him, his hand goes to meet it, the coins are heard. */
+	void AnnouncePay(int32 Rubles, int32 Thing = -1);
+	/** A small job's pay and new stamps, told once the shift's minutes have passed (after a fade's jump, when the act fades:
+	 *  they were told at the first E, the shift still to come, over the black). The money is earned at once (saved with the
+	 *  purse); only the telling waits. Dropped on a load. */
+	int32 PendingPay = 0;
+	int32 PendingPayThing = -1;
+	TArray<FString> PendingStamps;
+	void TellPendingPay();
 	/** A note on the HUD for every stamp got for the first time ("Films at «Рассвет»: 3 of 12"). */
 	void AnnounceStamps(const TArray<FString>& Stamps);
 	/** A save was loaded: its complete sets are looked over at the next tick (a set completed before rewards existed pays then). */

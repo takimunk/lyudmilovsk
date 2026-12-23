@@ -421,7 +421,7 @@ void ULyudLadderClimber::GrabByPlayer(ULyudLadderComponent* InLadder)
 	{
 		if (UHeroBikeComponent* LedBike = Hero->FindBike(); LedBike && LedBike->IsLeading())
 		{
-			LedBike->LetGo();
+			LedBike->LetGo(true);
 		}
 	}
 	// from where the feet are now: on the floor, or (from above) at the top

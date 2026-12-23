@@ -135,6 +135,9 @@ void ULyudInstruments::OnWorldBeginPlay(UWorld& InWorld)
 			AfterLoad();
 		});
 		NewGameHandle = Saves->OnNewGame.AddWeakLambda(this, [this] { StartOver(); });
+		// the bests are forgotten before a save is read in: one made before they were kept has none (the record's fields
+		// are read over this object, so a field it lacks would keep the game left's)
+		BeforeLoadHandle = Saves->OnBeforeLoad.AddWeakLambda(this, [this](ULyudSaveGame*) { Best.Reset(); });
 		// saved while playing (the pause menu over the keyboard): the view is written as it was before it went down to the
 		// hands, so the load does not stand him looking at his feet
 		SaveHandle = Saves->OnBeforeSave.AddWeakLambda(this, [this](ULyudSaveGame* Save)
@@ -171,6 +174,7 @@ void ULyudInstruments::Deinitialize()
 		{
 			Saves->OnAfterLoad.Remove(LoadHandle);
 			Saves->OnNewGame.Remove(NewGameHandle);
+			Saves->OnBeforeLoad.Remove(BeforeLoadHandle);
 			Saves->OnBeforeSave.Remove(SaveHandle);
 			Saves->UnregisterSaveObject(TEXT("Instruments"));
 		}
@@ -231,6 +235,7 @@ void ULyudInstruments::StartOver()
 	PutAwayNow();
 	Learned.Reset();
 	Played.Reset();
+	Best.Reset();
 	AfterLoad();
 }
 
@@ -247,6 +252,14 @@ void ULyudInstruments::AfterLoad()
 	if (Book->Tunes.Num() > 0)
 	{
 		Learned.RemoveAll([this](const FString& Id) { return FindTune(Id) == INDEX_NONE; });
+	}
+	// a game saved before the bests were kept: a tune he played to a star has at least that one
+	for (const TPair<FString, int32>& P : Played)
+	{
+		if (P.Value > 0 && !Best.Contains(P.Key))
+		{
+			Best.Add(P.Key, 1);
+		}
 	}
 	RefreshKnown();
 }
@@ -291,6 +304,11 @@ bool ULyudInstruments::Open(bool bGuitar)
 	Synth->SetSustain(false);
 	Base = 60;
 	Down.Reset();
+	// (a sheet's opening phrase still sounding lets go: its lengths are not looked at once this has reset them)
+	for (const TPair<double, int32>& Off : NoteOffs)
+	{
+		Synth->NoteOff(Off.Value);
+	}
 	NoteOffs.Reset();
 	bList = false;
 	Cursor = 0;
@@ -300,7 +318,7 @@ bool ULyudInstruments::Open(bool bGuitar)
 	DoneIx = -1;
 	PlayingFor = 0.f;
 	PeopleTimer = 0.f;
-	SingTimer = 2.f;
+	SingLines = SingNext = 0;
 	FVector Fire;
 	bByFire = bGuitar && FindBonfire(Fire);
 
@@ -322,32 +340,7 @@ bool ULyudInstruments::Open(bool bGuitar)
 	{
 		MutableUI->SetExternalScreen(this);
 	}
-	// the sound: one procedural voice, rendered a little ahead of the device as he plays
-	if (!Wave)
-	{
-		Wave = NewObject<USoundWaveProcedural>(this);
-		Wave->SetSampleRate(LyudInstrImpl::Rate);
-		Wave->NumChannels = 1;
-		Wave->Duration = INDEFINITELY_LOOPING_DURATION;
-		Wave->SoundGroup = SOUNDGROUP_Music;
-		Wave->bLooping = false;
-		Wave->bCanProcessAsync = true;
-	}
-	if (!Voice)
-	{
-		Voice = UGameplayStatics::CreateSound2D(this, Wave, 1.f, 1.f, 0.f, nullptr, false, false);
-	}
-	if (Voice)
-	{
-		const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
-		VoiceLevel = Scape ? FMath::Clamp(Scape->MasterVolume, 0.f, 1.f) : 1.f;
-		Voice->SetVolumeMultiplier(VoiceLevel);
-		if (!Voice->IsPlaying())
-		{
-			Wave->ResetAudio();
-			Voice->Play();
-		}
-	}
+	EnsureVoice();
 	if (bGuitar)
 	{
 		// taken up, the open strings brush against his sleeve: a faint ring from the low ones (it came up in silence)
@@ -491,9 +484,12 @@ void ULyudInstruments::PlayableTunes(TArray<int32>& Out) const
 void ULyudInstruments::RefreshKnown()
 {
 	KnownIx.SetNum(Book->Tunes.Num());
+	BestIx.SetNum(Book->Tunes.Num());
 	for (int32 I = 0; I < Book->Tunes.Num(); ++I)
 	{
-		KnownIx[I] = Learned.Contains(LyudStr::Str(Book->Tunes[I].Id));
+		const FString Id = LyudStr::Str(Book->Tunes[I].Id);
+		KnownIx[I] = Learned.Contains(Id);
+		BestIx[I] = FMath::Clamp(Best.FindRef(Id), 0, 3);
 	}
 }
 
@@ -510,6 +506,11 @@ void ULyudInstruments::Tick(float DeltaTime)
 	HoldHands(DeltaTime);
 	if (!IsOpen())
 	{
+		// (a sheet's opening phrase plays with the keyboard shut: its notes let go at their lengths here)
+		if (NoteOffs.Num() > 0)
+		{
+			ReleaseDue(MusicClock());
+		}
 		return;
 	}
 	APlayerController* PC = World->GetFirstPlayerController();
@@ -546,6 +547,83 @@ void ULyudInstruments::Tick(float DeltaTime)
 	}
 	const double Now = MusicClock();
 	TickGame(Now);
+	ReleaseDue(Now);
+	TickPeople(DeltaTime);
+}
+
+void ULyudInstruments::EnsureVoice()
+{
+	// the sound: one procedural voice, rendered a little ahead of the device as he plays
+	if (!Wave)
+	{
+		Wave = NewObject<USoundWaveProcedural>(this);
+		Wave->SetSampleRate(LyudInstrImpl::Rate);
+		Wave->NumChannels = 1;
+		Wave->Duration = INDEFINITELY_LOOPING_DURATION;
+		Wave->SoundGroup = SOUNDGROUP_Music;
+		Wave->bLooping = false;
+		Wave->bCanProcessAsync = true;
+	}
+	if (!Voice)
+	{
+		Voice = UGameplayStatics::CreateSound2D(this, Wave, 1.f, 1.f, 0.f, nullptr, false, false);
+	}
+	if (Voice)
+	{
+		const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
+		VoiceLevel = Scape ? FMath::Clamp(Scape->MasterVolume, 0.f, 1.f) : 1.f;
+		Voice->SetVolumeMultiplier(VoiceLevel);
+		if (!Voice->IsPlaying())
+		{
+			Wave->ResetAudio();
+			Voice->Play();
+		}
+	}
+}
+
+void ULyudInstruments::PreviewTune(int32 Index)
+{
+	// the sheet music read: the opening of the tune he has just picked out, softly on a piano, in his head (the music stands'
+	// and the pianos' act sound piano_chord has no asset: the sheet was learned in silence). Not over an instrument open.
+	if (IsOpen() || !Book->Tunes.IsValidIndex(Index))
+	{
+		return;
+	}
+	const LyudTunes::FTune& T = Book->Tunes[Index];
+	Synth->SetInstrument(LyudInstr::EInstrument::Piano);
+	Synth->SetSustain(false);
+	EnsureVoice();
+	const double Now = MusicClock();
+	const double Spb = T.SecondsPerBeat();
+	double First = -1.0;
+	int32 NotesIn = 0;
+	for (const LyudTunes::FNote& N : T.Notes)
+	{
+		if (N.Midi.empty())
+		{
+			continue;
+		}
+		if (First < 0.0)
+		{
+			First = N.Beat;
+		}
+		// the first bar or so: at most six notes, none later than three seconds in
+		const double At = 0.35 + (N.Beat - First) * Spb;
+		if (NotesIn >= 6 || At > 3.2)
+		{
+			break;
+		}
+		for (const int M : N.Midi)
+		{
+			Synth->NoteOn(M, 0.34f, (int32)(At * LyudInstrImpl::Rate));
+			NoteOffs.Add(TPair<double, int32>(Now + At + N.Len * Spb * 0.95, M));
+		}
+		++NotesIn;
+	}
+}
+
+void ULyudInstruments::ReleaseDue(double Now)
+{
 	// the held notes of a tune let go at their lengths
 	for (int32 I = NoteOffs.Num() - 1; I >= 0; --I)
 	{
@@ -558,7 +636,6 @@ void ULyudInstruments::Tick(float DeltaTime)
 			NoteOffs.RemoveAtSwap(I, EAllowShrinking::No);
 		}
 	}
-	TickPeople(DeltaTime);
 }
 
 void ULyudInstruments::Pump(float DeltaTime)
@@ -932,6 +1009,22 @@ bool ULyudInstruments::StartTune(const FString& Id, bool bAuto)
 	DoneTune.Reset();
 	DoneIx = -1;
 	HitShown = 0;
+	// the bonfire's song for it: its lines are counted once here (the words the town talk has for them), sung in order
+	SingNext = 0;
+	SingLines = 0;
+	if (T.bSing && bGuitarNow)
+	{
+		for (int32 L = 1; L <= 12; ++L)
+		{
+			const FString Key = FString::Printf(TEXT("line.town.sing_%s.%d"), *Id, L);
+			const FString Words = LyudText::Get(Key).ToString();
+			if (Words.IsEmpty() || Words == Key)
+			{
+				break;
+			}
+			SingLines = L;
+		}
+	}
 	Game->Start(Book->Tunes[Ix], MusicClock());
 	UE_LOG(LogLyudInstr, Display, TEXT("Instruments: playing %s (%d notes, %.0f bpm)"), *Id, T.NumPlayed(), T.Bpm);
 	return true;
@@ -997,6 +1090,21 @@ void ULyudInstruments::TickGame(double Now)
 		}
 	}
 	PlayingFor = FMath::Max(PlayingFor, 0.01f);
+	// by a bonfire the circle sings the tune's words with him: line by line in their order, each when its share of the tune
+	// comes (they were picked at random from the set, every 4.5 s whatever the tune: the third line before the first)
+	// (the lines due are counted on away from a fire too, so one found mid-tune joins at the line it has come to)
+	if (SingNext < SingLines)
+	{
+		const int32 Due = LyudTunes::SungLinesDue(Game->BeatAt(Now), T.Beats, SingLines);
+		if (Due > SingNext)
+		{
+			SingNext = Due;
+			if (bByFire)
+			{
+				Sing(Due - 1);
+			}
+		}
+	}
 	if (Game->bDone)
 	{
 		FinishTune();
@@ -1018,10 +1126,17 @@ void ULyudInstruments::FinishTune()
 	DoneIx = GameTune;
 	StopTune();
 	const FText Title = LyudText::Get(TEXT("music.tune.") + Id);
+	// his best for it is kept (the list shows it); a go better than an earlier one with a star says so
+	const int32 WasBest = Best.FindRef(Id);
 	if (ULyudGameScreen* GS = ULyudGameScreen::Get(this))
 	{
-		GS->Toast(LyudText::Get(Stars > 0 ? TEXT("music.toast.played") : TEXT("music.toast.stumbled"),
-			{ FStringFormatArg(Title.ToString()), FStringFormatArg(Stars) }));
+		GS->Toast(LyudText::Get(Stars > 0 ? (WasBest > 0 && Stars > WasBest ? TEXT("music.toast.best") : TEXT("music.toast.played"))
+			: TEXT("music.toast.stumbled"), { FStringFormatArg(Title.ToString()), FStringFormatArg(Stars) }));
+	}
+	if (Stars > WasBest)
+	{
+		Best.Add(Id, Stars);
+		RefreshKnown();
 	}
 	if (Stars > 0)
 	{
@@ -1130,15 +1245,9 @@ void ULyudInstruments::TickPeople(float DeltaTime)
 	{
 		Life->OnPersonEvent.Broadcast(Noticer, TEXT("hero_plays"), -1);
 	}
-	// by a bonfire with the guitar, the circle sings the tune's words with him (a line every few seconds, one voice at a time)
-	if (bByFire && GameTune >= 0 && Book->Tunes[GameTune].bSing && (SingTimer -= 1.5f) <= 0.f)
-	{
-		SingTimer = 4.5f;
-		Sing();
-	}
 }
 
-void ULyudInstruments::Sing()
+void ULyudInstruments::Sing(int32 Line)
 {
 	UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this);
 	ULyudTownTalkSubsystem* Talk = ULyudTownTalkSubsystem::Get(this);
@@ -1147,7 +1256,8 @@ void ULyudInstruments::Sing()
 	{
 		return;
 	}
-	const FName Event(*(TEXT("hero_sing_") + TuneId(GameTune)));
+	// the line itself (town talk's set hero_sing_<tune>, line.town.sing_<tune>.<n>), one voice of the circle at a time
+	const FString LineKey = FString::Printf(TEXT("town.sing_%s.%d"), *TuneId(GameTune), Line + 1);
 	TArray<int32, TInlineAllocator<16>> Round;
 	const int32 N = Life->NumPeople();
 	for (int32 Id = 0; Id < N && Round.Num() < 16; ++Id)
@@ -1167,7 +1277,7 @@ void ULyudInstruments::Sing()
 		const int32 Id = Round[FMath::RandRange(0, Round.Num() - 1)];
 		FPersonInfo Info;
 		AActor* Actor = Life->GetPerson(Id, Info) ? Info.Actor.Get() : nullptr;
-		if (IsValid(Actor) && !Actor->IsHidden() && Talk->SayEvent(Actor, Event, Id))
+		if (IsValid(Actor) && !Actor->IsHidden() && Talk->SayLine(Actor, LineKey, Id))
 		{
 			Life->ReactManner(Id, TEXT("sway"), 3.f);
 			return;
@@ -1268,6 +1378,7 @@ bool ULyudInstruments::OnCityAct(const FCityActInfo& Info, FText& Line)
 			continue;
 		}
 		Learn(Id);
+		PreviewTune(FindTune(Id));
 		const FText Title = LyudText::Get(TEXT("music.tune.") + Id);
 		Line = LyudText::Get(TEXT("music.sheet.learned"), { FStringFormatArg(Title.ToString()) });
 		if (ULyudGameScreen* GS = ULyudGameScreen::Get(this))
@@ -1330,7 +1441,8 @@ static FAutoConsoleCommandWithWorldAndArgs GInstrCmd(TEXT("lyud.Instr"),
 			{
 				const FString Id = I->TuneId(T);
 				const int32* N = I->Played.Find(Id);
-				UE_LOG(LogLyudInstr, Display, TEXT("  %-16s %s played %d"), *Id, I->Knows(Id) ? TEXT("known  ") : TEXT("unknown"), N ? *N : 0);
+				UE_LOG(LogLyudInstr, Display, TEXT("  %-16s %s played %d, best %d"), *Id, I->Knows(Id) ? TEXT("known  ") : TEXT("unknown"), N ? *N : 0,
+				I->Best.FindRef(Id));
 			}
 		}
 	}));

@@ -1,8 +1,9 @@
-// The first hours' hand beats, checked outside the engine (docs/audits/first_hours_a_1222.md). The models are the game's own
+// The first hours' hand beats, checked outside the engine (docs/audits/first_hours_a_1222.md, first_hours_d_1222.md). The models are the game's own
 // headers (plain C++, no engine types): what is checked here is what the game plays.
 #include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/Doors/DoorFeelModel.h"
 #include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/Food/BiteBeatsModel.h"
 #include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/SitFeelModel.h"
+#include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/RideFeelModel.h"
 
 #include <cmath>
 #include <cstdio>
@@ -392,6 +393,162 @@ namespace
 	}
 }
 
+namespace
+{
+	// ---- the bicycle, the cabin's door, the book's page (RideFeelModel.h; docs/audits/first_hours_d_1222.md)
+
+	void BikeChecks()
+	{
+		using namespace LyudRideFeel;
+		// a led bike let go (R): set down over ParkSeconds
+		float T = 0.f, ClackAt = -1.f, LeanHalfAt = -1.f, HandsLeaveAt = -1.f, HandsOffAt = -1.f, HandsAtClack = -1.f;
+		float StandWas = 0.f;
+		int Frames = 0;
+		while (T < 1.f && Frames < 200)
+		{
+			T = std::min(1.f, T + Frame / ParkSeconds);
+			++Frames;
+			const float Now = Frames * Frame, Stand = ParkStand(T);
+			if (ClackAt < 0.f && StandWas < 0.5f && Stand >= 0.5f) { ClackAt = Now; HandsAtClack = ParkHands(T); }
+			if (LeanHalfAt < 0.f && ParkLean(T) >= 0.5f) LeanHalfAt = Now;
+			if (HandsLeaveAt < 0.f && ParkHands(T) < 0.99f) HandsLeaveAt = Now;
+			if (HandsOffAt < 0.f && ParkHands(T) <= 0.001f) HandsOffAt = Now;
+			StandWas = Stand;
+		}
+		CHECK(ClackAt > 0.f && LeanHalfAt > ClackAt, "set down: the stand clacks (%.2f s) before the bike leans over onto it (%.2f s)", ClackAt, LeanHalfAt);
+		CHECK(HandsAtClack >= 0.95f && HandsLeaveAt > ClackAt, "set down: the hands still hold the bars as the stand goes down (%.2f), off after (%.2f s)", HandsAtClack, HandsLeaveAt);
+		CHECK(HandsOffAt > 0.f && HandsOffAt < Frames * Frame, "set down: the hands are off before it settles (%.2f of %.2f s)", HandsOffAt, Frames * Frame);
+		CHECK(std::fabs(ParkStand(1.f) - 1.f) < 1e-5f && std::fabs(ParkLean(1.f) - 1.f) < 1e-5f && ParkHands(1.f) < 1e-5f,
+			"set down: it ends exactly as ALyudBike::Park stands a bike (stand down, parked lean, no hands): no jump when it is let go");
+		CHECK(Frames * Frame <= 0.5f, "set down within half a second (%.2f s)", Frames * Frame);
+
+		// getting on from his feet: the hands go out to the bars before he leans and swings the leg (the pose's keys at 0.3)
+		float Phase = 0.f, OnAt = -1.f, FirstHands = -1.f, CloseWhenHalf = -1.f;
+		for (int I = 1; Phase < 1.f && I < 400; ++I)
+		{
+			Phase = std::min(1.f, Phase + Frame / MountSeconds);
+			const float H = MountHands(Phase, true);
+			if (FirstHands < 0.f) FirstHands = H;
+			if (CloseWhenHalf < 0.f && H >= 0.5f) CloseWhenHalf = GripClose(H);
+			if (OnAt < 0.f && H >= 0.999f) OnAt = I * Frame;
+		}
+		CHECK(FirstHands < 0.05f, "getting on: the hands are not on the bars on the first frame (%.3f)", FirstHands);
+		CHECK(OnAt > 0.15f && OnAt <= 0.3f * MountSeconds, "getting on: the hands are on the bars (%.2f s) before he leans and swings over (%.2f s)", OnAt, 0.3f * MountSeconds);
+		CHECK(CloseWhenHalf < 0.2f, "getting on: the fingers close only as the hand gets to the bar (%.2f half way)", CloseWhenHalf);
+		CHECK(MountHands(0.f, false) == 1.f, "getting on from leading it: the hands are on the bars already");
+		// getting off: the stand comes down (0.05..0.3 of it) with the hands on; they come away as he stands
+		CHECK(DismountHands(0.3f) == 1.f && DismountHands(0.85f) == 1.f && DismountHands(1.f) < 1e-5f, "getting off: the hands stay on until the last moments, off at the end");
+	}
+
+	void DoorChecks2()
+	{
+		using namespace LyudRideFeel;
+		// a cabin's door (DoorTime 1.6 s): it arrives and opens, dwells, starts to shut, a body in the doorway opens it
+		// again, it shuts; then a load puts it open at once; then a hand shuts it
+		constexpr float DoorTime = 1.6f;
+		FDoorBeat Beat;
+		float Door = 0.f, Clock = 0.f;
+		int Sounds = 0;
+		float ShutStartAt = -1.f, ShutSoundAt = -1.f;
+		auto Run = [&](float Want, float Seconds)
+		{
+			for (float S = 0.f; S < Seconds; S += Frame)
+			{
+				Clock += Frame;
+				const float Was = Door;
+				Door = Want > Door ? std::min(Want, Door + Frame / DoorTime) : std::max(Want, Door - Frame / DoorTime);
+				if (ShutStartAt < 0.f && Door < Was) ShutStartAt = Clock;
+				if (Beat.Step(Door)) { ++Sounds; if (ShutSoundAt < 0.f && Beat.Way < 0) ShutSoundAt = Clock; }
+			}
+		};
+		Run(0.f, 0.5f);
+		CHECK(Sounds == 0, "a shut door standing still is silent (%d)", Sounds);
+		Run(1.f, 2.f);
+		CHECK(Sounds == 1, "arriving: one sound as the doors open (%d)", Sounds);
+		Run(1.f, 3.f);
+		CHECK(Sounds == 1, "dwelling open: silent (%d)", Sounds);
+		Run(0.5f, 0.8f);
+		CHECK(Sounds == 2 && std::fabs(ShutSoundAt - ShutStartAt) < 1e-4f, "shutting: heard as the leaf sets off (%.2f s, it set off at %.2f), not once shut", ShutSoundAt, ShutStartAt);
+		Run(1.f, 1.f);
+		CHECK(Sounds == 3, "a body in the doorway: heard opening again (%d)", Sounds);
+		Run(0.f, 2.f);
+		CHECK(Sounds == 4, "and shutting for good (%d)", Sounds);
+		Door = 1.f;
+		const bool bJump = Beat.Step(Door);
+		CHECK(!bJump, "a load that puts the door open at once makes no sound");
+		Run(1.f, 0.5f);
+		Run(0.f, 2.f);
+		CHECK(Sounds == 5, "shut by hand (E) after that: heard (%d)", Sounds);
+	}
+
+	void PageChecks()
+	{
+		using namespace LyudRideFeel;
+		float In = 0.f, Up = 0.f, First = -1.f, PageUpAt = -1.f, BookUpAt = -1.f;
+		for (int I = 1; I < 60; ++I)
+		{
+			In = std::min(1.f, In + Frame / PageInSeconds);
+			Up = std::min(1.f, Up + Frame * BookUpRate);
+			const float A = PageAlpha(In, 1.f);
+			if (First < 0.f) First = A;
+			if (PageUpAt < 0.f && A >= 0.999f) PageUpAt = I * Frame;
+			if (BookUpAt < 0.f && Up >= 0.999f) BookUpAt = I * Frame;
+		}
+		CHECK(First < 0.15f, "opening: the page does not pop up whole on the first frame (%.2f)", First);
+		CHECK(PageUpAt > 0.2f && PageUpAt <= BookUpAt + Frame, "opening: the page is up (%.2f s) as the book reaches the hands (%.2f s)", PageUpAt, BookUpAt);
+		float Out = 1.f, GoneAt = -1.f, BookWhenGone = -1.f, FirstOut = -1.f;
+		Up = 1.f;
+		for (int I = 1; I < 60; ++I)
+		{
+			Out = std::max(0.f, Out - Frame / PageOutSeconds);
+			Up = std::max(0.f, Up - Frame * BookDownRate);
+			const float A = PageAlpha(1.f, Out);
+			if (FirstOut < 0.f) FirstOut = A;
+			if (GoneAt < 0.f && A <= 0.f) { GoneAt = I * Frame; BookWhenGone = Up; }
+		}
+		CHECK(FirstOut > 0.9f, "shutting: the page does not vanish on the first frame (%.2f)", FirstOut);
+		CHECK(GoneAt > 0.f && BookWhenGone >= 0.5f, "shutting: the page is gone (%.2f s) before the book is half way down (%.2f up)", GoneAt, BookWhenGone);
+	}
+
+	void RideTrace()
+	{
+		using namespace LyudRideFeel;
+		std::printf("\nsetting a led bike down (R)\n  t      stand  lean  hands\n");
+		float T = 0.f;
+		for (int I = 1; T < 1.f; ++I)
+		{
+			T = std::min(1.f, T + Frame / ParkSeconds);
+			if (I % 3 == 0 || T >= 1.f)
+			{
+				std::printf("  %.3f  %.2f   %.2f  %.2f%s\n", I * Frame, ParkStand(T), ParkLean(T), ParkHands(T), ParkStand(T) >= 0.5f && ParkStand(T - 3.f * Frame / ParkSeconds) < 0.5f ? "  clack" : "");
+			}
+		}
+		std::printf("\ngetting on from his feet (hands on the bars, fingers closed)\n  t      hands  grip\n");
+		float Phase = 0.f;
+		for (int I = 1; I <= 24; ++I)
+		{
+			Phase = std::min(1.f, Phase + Frame / MountSeconds);
+			if (I % 2 == 0)
+			{
+				std::printf("  %.3f  %.2f   %.2f\n", I * Frame, MountHands(Phase, true), GripClose(MountHands(Phase, true)));
+			}
+		}
+		std::printf("\nthe book's page and the book in the hands\n  t      page  book (opening)   page  book (shutting)\n");
+		float In = 0.f, Out = 1.f, Up = 0.f, Down = 1.f;
+		for (int I = 1; I <= 24; ++I)
+		{
+			In = std::min(1.f, In + Frame / PageInSeconds);
+			Out = std::max(0.f, Out - Frame / PageOutSeconds);
+			Up = std::min(1.f, Up + Frame * BookUpRate);
+			Down = std::max(0.f, Down - Frame * BookDownRate);
+			if (I % 2 == 0)
+			{
+				std::printf("  %.3f  %.2f  %.2f             %.2f  %.2f\n", I * Frame, PageAlpha(In, 1.f), Up, PageAlpha(1.f, Out), Down);
+			}
+		}
+	}
+}
+
 int main(int Argc, char** Argv)
 {
 	if (Argc > 1 && std::strcmp(Argv[1], "trace") == 0)
@@ -399,11 +556,15 @@ int main(int Argc, char** Argv)
 		DoorTrace();
 		BiteTrace();
 		SitTrace();
+		RideTrace();
 		return 0;
 	}
 	DoorChecks();
 	BiteChecks();
 	SitChecks();
+	BikeChecks();
+	DoorChecks2();
+	PageChecks();
 	std::printf("firsthourssim: %d checks, %d failed\n", Checks, Failed);
 	return Failed ? 1 : 0;
 }
