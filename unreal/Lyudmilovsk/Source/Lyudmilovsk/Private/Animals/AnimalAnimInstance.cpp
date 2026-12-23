@@ -248,9 +248,8 @@ bool FAnimalAnimProxy::Evaluate(FPoseContext& Output)
 			}
 			FTransform& T1 = Output.Pose[L1];
 			FTransform& T2 = Output.Pose[L2];
-			// (AngularDistance: whichever sign the clip's key came with)
-			const float ClipTurn = (float)Bones.GetRefPoseTransform(L1).GetRotation().AngularDistance(T1.GetRotation());
-			const float ClipShut = FMath::Clamp(2.f * FMath::RadiansToDegrees(ClipTurn) / Over.LidCloseDeg, 0.f, 1.f);
+			const FQuat ClipTurn = Bones.GetRefPoseTransform(L1).GetRotation().Inverse() * T1.GetRotation();
+			const float ClipShut = FMath::Clamp(2.f * FMath::RadiansToDegrees(ClipTurn.GetAngle()) / Over.LidCloseDeg, 0.f, 1.f);
 			const float Shut = FMath::Max(Want, ClipShut);
 			const float AddRad = FMath::DegreesToRadians((Shut - ClipShut) * Over.LidCloseDeg * 0.5f);
 			if (AddRad < 1e-3f)
