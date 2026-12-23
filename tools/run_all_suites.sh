@@ -324,6 +324,8 @@ suite silent_sounds.strict    - python3 tools/city/silent_sounds_audit.py --stri
 suite check_event_wiring      - python3 tools/check_event_wiring.py
 suite check_save_roundtrip    - python3 tools/check_save_roundtrip.py
 suite check_unused_lines      - python3 tools/check_unused_lines.py
+suite check_item_icons        - python3 tools/check_item_icons.py
+suite check_reward_gates      - python3 tools/check_reward_gates.py
 
 # --- the table ----------------------------------------------------------------------------------------------------------
 echo
