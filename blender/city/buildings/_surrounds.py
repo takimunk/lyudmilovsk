@@ -159,10 +159,11 @@ def add_surrounds(B, bounds=None, kinds=("street", "shop"), entrances=None, seed
             concrete = (ei + int(c)) % 2 == 1
             door_lamp(B, F, c, concrete)
             hx, hy = fr.xy(c, 1.35)
-            # aim: out of the wall and down (the game's spot light for it lights the street, not the rooms behind the wall)
+            # aim: out of the wall and steeply down, ~54 degrees under the horizon (the game's spot light for it lights the street and
+            # the door under it, not the rooms behind the wall: tools/city/lamp_data.py POLE_DOWN)
             ox, oy = fr.o
             B.lamp((hx, hy, fr.z + 4.3), lumens=1100, colour="#FFD9A8", kind="lobby", radius=10, fixture=False,
-                   aim=(ox, oy, -0.75))
+                   aim=(ox, oy, -1.38))
             lamps[0] += 1
         if lamps[0] < max_lamps:
             place(0.5, 0.6, 1.2, [s * g for g in (gap, gap + 1.0, gap + 2.0, gap + 3.0) for s in reversed(sides)], lamp)

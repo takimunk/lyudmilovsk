@@ -60,11 +60,13 @@ namespace
 	constexpr float LampFade = 600.f;
 	/** A lamp that already has a pool light keeps it unless another is this much nearer (no blinking at the edge). */
 	constexpr float LampKeep = 400.f;
-	/** A street pole's spot (ALyudCityBuilding::LampAims, aimed out of the wall and ~37 degrees under the horizon): full
-	 * out to LampSpotInner round its aim, nothing past LampSpotOuter. Its back edge leans only ~17 degrees past the plumb
-	 * line, so from a head 4.3 m up and 1.35 m out it stays off the wall's other side (the rooms), and its front edge
-	 * goes ~33 degrees over the horizon (the street and the house opposite, within the lamp's radius). */
-	constexpr float LampSpotInner = 55.f;
+	/** A street pole's spot (ALyudCityBuilding::LampAims, aimed out of the wall and ~54 degrees under the horizon): full
+	 * out to LampSpotInner round its aim, nothing past LampSpotOuter. From a head 4.3 m up and 1.35 m out its back edge
+	 * leans ~34 degrees past the plumb line and meets the wall ~2.3 m up, just over the door's head: the door and its step
+	 * are inside the full cone (to ~1.9 m up) as under the old point light, while the floors above and the rooms behind
+	 * stay dark (past the wall the edge drops ~1.5 m a metre: only the hall's floor just inside the door catches a little).
+	 * Its front edge goes ~16 degrees over the horizon (the street and the house opposite, within the lamp's radius). */
+	constexpr float LampSpotInner = 65.f;
 	constexpr float LampSpotOuter = 70.f;
 
 	/** A pool light's intensity for a building lamp: its lumens for a point light; for a street pole's spot (candelas) the

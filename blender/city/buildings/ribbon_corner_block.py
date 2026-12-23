@@ -348,7 +348,7 @@ def _street_lamp(B, x, y):
     box(B.detail, STEEL, x - 0.05, x + 0.05, y - 0.05, y + 0.45, 4.4, 4.48)
     box(B.detail, STEEL, x - 0.28, x + 0.28, y + 0.25, y + 0.65, 4.48, 4.58)
     box(B.detail, "CT_Neon", x - 0.22, x + 0.22, y + 0.29, y + 0.61, 4.42, 4.48)
-    B.lamp((x, y + 0.45, 4.3), lumens=1100, colour="#FFD9A8", kind="lobby", radius=10, fixture=False, aim=(0.0, -1.0, -0.75))
+    B.lamp((x, y + 0.45, 4.3), lumens=1100, colour="#FFD9A8", kind="lobby", radius=10, fixture=False, aim=(0.0, -1.0, -1.38))
 
 
 # ------------------------------------------------------------------ ground floor front
