@@ -382,9 +382,9 @@ decimated hat as well.
   every vertex move to the Hair section, tinted with the hair's colour, their UVs in the middle of the style's largest
   solid patch (`opaque_spot`: solid in 8 px blocks, eroded to its centre, so it stays solid down to that mip); faces
   under a hat move to the Cloth section with the hat's own UVs and tint where the ray met it (a face across the hat's
-  UV seam takes its centre's). About 1000-2500 faces on a bob or long hair, 300-650 on short styles and the afro,
-  300-400 under a hat. No triangle, section or draw more (the triangles only change section: Skin ~-2400, Hair
-  +2400 on a bob; the glb's order stays Skin, Hair, Cloth). Up close nothing changes (the faces sat under solid hair or
+  UV seam takes its centre's). By the sidecars about 2500-2800 triangles move on bobs and long hair, 100-900 on
+  short hair, the afro and a beanie (estimates: counted on a few builds). No triangle, section or draw more (the
+  triangles only change section; the glb's order stays Skin, Hair, Cloth). Up close nothing changes (the faces sat under solid hair or
   the hat; renders of 12 people at LOD 0 differ by < 0.2 % of pixels); at a distance the hair holds together.
 - **The reducer told to spare the hair** (import side, `RES_NEXT=1 import_residents.py`, untested): build 8's meshes
   get their own `LOD_Resident8`, the same screen sizes and shares with `sections_to_prioritize` = section 1 (Hair) and
