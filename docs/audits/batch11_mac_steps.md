@@ -37,9 +37,9 @@ Built in the cloud by the review thread on top of batch 10 (f5cce92d95), never c
 - #324: `Dev.Tp north_fumaroles` (calm), `brook_bridge` at noon, `city.p_school/p_clinic/p_sanatorium` noon and night; shop, restaurant card, bird guide fade out with no flash at 720p/1080p ru/en/ja.
 - #316: Akademgorodok ~22:00 globes glow; `Dev.Tp north_river` with `lyud.Winter.Ice 1`, `lyud.Winter.Snow 30`.
 - #308: Sun Square weekday 16:00-18:30 friends' dates; glances at walkers within 5 m.
+- n26 (studio): after the city import, P-T1H3's studio 0-01 lamps 2/3/5 lit 17:00..23:00 and dark at 2:00; the Bergstroms come home to 1-01 (its windows lit in the evening), nobody sleeps in the studio.
 
 ## Open, not fixed (questions)
-- P-T1H3/0-01: townsfolk.json houses the Bergstroms in what the story calls Valentina Tadesse's studio; the Tadesses are at 1-02 (the living drum) as the story says. Following the story means moving the Bergstroms to the empty 1-01 by a post-pass in town_life.py (ids and saved bonds unaffected), and the studio's windows would then be dark at night. Design call.
 - mannersim "goes out with the child": fails at SIM_SEED=1 on the people merge (22/278), passes seeds 0 and 2 narrowly; from #323 with #328/#332 together.
 - peoplesim town "dogs' owners ... 1 off the hours": one owner ~4 min late off walk_dog (bMidBrowse/bMidSweep hold suspected), only with all people PRs.
 - #330/#335: lamps switch at once at hours (no fade).

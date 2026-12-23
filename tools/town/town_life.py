@@ -354,6 +354,49 @@ def fair_vendors():
     print("fair vendors: %d moved off a staffed stall's seller" % n)
 
 
+# Homes moved after the town was made: person key -> flat. The household key stays as the seeded town made it (it names
+# the flat it was first given, and it is only a grouping: bonds, rumours and saves key the people, not it), so only
+# "home" changes. P-T1H3/0-01 is Valentina Tadesse's studio under the Tadesses' living drum (1-02, by the curved stair:
+# blender/city/buildings/twin_cylinder_house.py, the quest home_tadesse_sun): the seeded town had put the Bergstroms
+# there; they live across the waist in the empty maisonette 1-01 behind the big glazing.
+HOME_MOVES = {
+    "t_bergstrom_kaveh": "P-T1H3/1-01",
+    "t_bergstrom_hanna": "P-T1H3/1-01",
+}
+
+
+def home_moves():
+    """Post-step (run_addons): HOME_MOVES over townsfolk.json (person ids and household keys untouched). Idempotent."""
+    with open(OUT_FOLK, encoding="utf-8") as f:
+        text = f.read()
+    fd = json.loads(text, object_pairs_hook=collections.OrderedDict)
+    flats = set()
+    with open(OUT_PLACES, encoding="utf-8") as f:
+        for pl in json.load(f)["places"]:
+            if pl.get("kind") == "flat":
+                flats.add(pl["id"])
+    n = 0
+    seen = set()
+    for p in fd["people"]:
+        to = HOME_MOVES.get(p["key"])
+        if not to:
+            continue
+        seen.add(p["key"])
+        if to not in flats:
+            raise SystemExit("home_moves: %s's new home %s is no flat of town_places.json" % (p["key"], to))
+        if p["home"] != to:
+            p["home"] = to
+            n += 1
+    missing = set(HOME_MOVES) - seen
+    if missing:
+        raise SystemExit("home_moves: no such people %s" % sorted(missing))
+    out = json.dumps(fd, ensure_ascii=False, indent=1) + "\n"
+    if out != text:
+        with open(OUT_FOLK, "w", encoding="utf-8") as f:
+            f.write(out)
+    print("home moves: %d of %d moved" % (n, len(HOME_MOVES)))
+
+
 def build_places(plan, extra, args):
     places, flats, workplaces = [], [], []
     extra_spots = {s["id"]: s for s in extra.get("spots", [])}
@@ -1040,6 +1083,8 @@ def run_addons():
     """The post-steps over the town that is there (each idempotent: on the committed town they change nothing). This is
     what is rerun after a change (--addons); the seeded town above them is made once and not again."""
     here = os.path.dirname(os.path.abspath(__file__))
+    # the homes moved after the town was made (HOME_MOVES: the Bergstroms out of Valentina Tadesse's studio)
+    home_moves()
     # the fair's vendors off the staffed stalls' own sellers (fair_posts: the seeded town had two on them)
     fair_vendors()
     # the market's stalls and the queues at the counters (docs/counters.md): a post-pass on town_places.json
