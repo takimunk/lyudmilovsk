@@ -6432,7 +6432,10 @@ namespace LyudPeople
 		// very same spot (the same bench, the same corner of the square all afternoon). Twice lately: twice as much
 		const FActivity& A = Activities[(size_t)Act];
 		const bool bShort = A.MaxMinutes <= 20.f;
-		const double Window = (bShort ? 3.0 : 2.0 + 1.0 * P.Curiosity) * HourS;
+		// (a coffee or a bite out is had once a mealtime: a pensioner fond of the cafe had six coffees a day, one every two
+		// and a half hours, peoplesim watch)
+		const bool bMeal = A.Pose == EPose::Eat;
+		const double Window = (bShort ? 3.0 : bMeal ? 4.0 : 2.0 + 1.0 * P.Curiosity) * HourS;
 		float Pen = 0.f, PenSame = 0.f;
 		for (int K = 0; K < FPerson::NumRecent; K++)
 		{
@@ -6446,7 +6449,7 @@ namespace LyudPeople
 				continue;
 			}
 			const float Fade = 1.f - (float)(Ago / Window);
-			const float Full = bShort ? 2.2f : (0.2f + 0.45f * P.Curiosity) * (P.RecentPlace[K] == Place ? 1.f : 0.35f);
+			const float Full = bShort ? 2.2f : bMeal ? 1.2f : (0.2f + 0.45f * P.Curiosity) * (P.RecentPlace[K] == Place ? 1.f : 0.35f);
 			Pen += Full * Fade;
 			// and up from it only to sit down on the same bench again a minute later: hardly ever
 			if (!bShort && P.RecentPlace[K] == Place && Ago < 1200.0)
@@ -6458,7 +6461,9 @@ namespace LyudPeople
 		// the hives were left half the warm Saturday for a bench (peoplesim town, "the beekeeper at the hives"). A mild like
 		// (a pensioner fond of benches) hardly softens it, and up only to sit down at the same spot again stays rare for all
 		// (peoplesim alive: one of them sat down 16 times on a Saturday)
-		if (Pen > 0.f && !bShort)
+		// (and a fondness for the cafe is no reason for a seventh coffee: a like is a flat +0.75 to its score, and softened
+		// the penalty was gone within the hour, peoplesim watch: coffee every hour at another cafe all day)
+		if (Pen > 0.f && !bShort && !bMeal)
 		{
 			for (const auto& L : P.Likes)
 			{
