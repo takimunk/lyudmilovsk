@@ -485,22 +485,118 @@ def academ_flat(x, y):
 
 def academ_tree_free(x, y):
     """True where forest trees must not stand: the ensemble's ground (its own garden is planted by
-    import_academgorodok.py) and a 45 m wide sight line from the cable car's descent over the lower
-    station to the middle house's front, so the ensemble shows as you arrive."""
-    if academ_flat(x, y) > 0.0:
-        return True
-    (ax, ay), (sx, sy) = ACADEM_VIEW_FROM, STATION_DOWN
-    nx, ny = academ_to_map(7.25, 1.5)
-    for (px, py), (qx, qy) in (((ax, ay), (sx, sy)), ((sx, sy), (nx, ny))):
-        dx, dy = qx - px, qy - py
-        t = max(0.0, min(1.0, ((x - px) * dx + (y - py) * dy) / (dx * dx + dy * dy)))
-        if math.hypot(x - px - dx * t, y - py - dy * t) < ACADEM_VIEW_HALF:
-            return True
-    return False
+    import_academgorodok.py). The sight line to it is not cut here but drawn by the cover (academ_view_cover)."""
+    return academ_flat(x, y) > 0.0
 
 
 ACADEM_VIEW_FROM = (-147.0, 346.0)    # half way down the rope
-ACADEM_VIEW_HALF = 45.0
+# The sight line from the cable car's descent over the lower station to the middle house's front, so the ensemble
+# shows as you arrive. It was cut by forests()' 40 m cells (square holes); now the cover opens it like a glade the
+# wood never closed: no tree within ACADEM_VIEW_EDGE[0] -+ [1] m of the line (a lobed edge, its noise every [2] m),
+# thickening to the wood's own over [3] m, untouched beyond ACADEM_VIEW_OUT; a lone tree here and there in the opening
+# (ACADEM_VIEW_LONE: on a [0] m lattice, that share of its nodes where the wood would stand, none nearer the line than
+# [2] m, a hump [3] m round). The opening is as wide as the trees it leaves out are as many as the old square holes
+# left out (the cells cut whole tiles of the brook's alders, up to ~110 m from the line): wide and soft.
+ACADEM_VIEW_EDGE = (62.0, 10.0, 55.0, 68.0)
+ACADEM_VIEW_OUT = 140.0
+ACADEM_VIEW_LONE = (16.0, 0.5, 16.0, 7.0)
+# under the rope: no tree whose top could reach a cabin. Within CABIN_CLEAR[0] m of the line's middle (the tracks 4.5 m
+# out, the cabin 1.24 m beyond, a crown's reach and a margin), easing over [1] m more, wherever the cabin's belly
+# (rope - grip 4.006 - belly 0.3, Content/Transport/kit.json) is less than [2] m over the ground: the tallest tree of
+# the woods there (the alders' aspens, 24 m x 1.08 ScaleSpread) and a margin.
+CABIN_CLEAR = (14.0, 6.0, 31.0)
+
+
+def _seg_dist(x, y, p, q):
+    """(distance from (x, y) to segment p-q, t along it 0..1)."""
+    dx, dy = q[0] - p[0], q[1] - p[1]
+    t = max(0.0, min(1.0, ((x - p[0]) * dx + (y - p[1]) * dy) / (dx * dx + dy * dy)))
+    return math.hypot(x - p[0] - dx * t, y - p[1] - dy * t), t
+
+
+def _academ_view_line():
+    return (ACADEM_VIEW_FROM, STATION_DOWN, academ_to_map(7.25, 1.5))
+
+
+def academ_view_dist(x, y):
+    """Distance (m) from (x, y) to the sight line (ACADEM_VIEW_FROM - the lower station - the middle house)."""
+    a, s, n = _academ_view_line()
+    return min(_seg_dist(x, y, a, s)[0], _seg_dist(x, y, s, n)[0])
+
+
+def _vnoise(x, y, cell, k):
+    """Smooth value noise 0..1."""
+    fx, fy = x / cell, y / cell
+    ix, iy = math.floor(fx), math.floor(fy)
+    tx, ty = _smooth(fx - ix), _smooth(fy - iy)
+    a = _hash01(ix, iy, k) + (_hash01(ix + 1, iy, k) - _hash01(ix, iy, k)) * tx
+    b = _hash01(ix, iy + 1, k) + (_hash01(ix + 1, iy + 1, k) - _hash01(ix, iy + 1, k)) * tx
+    return a + (b - a) * ty
+
+
+@functools.lru_cache(maxsize=1)
+def _rope_line():
+    """[(x, y, cabin belly z), ...] every ~4 m along the line between Aton and the Akademgorodok (cable_car()'s
+    supports, sagged as tools/transport.py _sagged does)."""
+    sag = _network()["defaults"].get("sag", 0.012)
+    sup = cable_car()["supports"]
+    out = []
+    for (ax, ay, az), (bx, by, bz) in zip(sup, sup[1:]):
+        span = math.hypot(bx - ax, by - ay)
+        n = max(1, int(span / 4.0))
+        for i in range(0 if not out else 1, n + 1):
+            t = i / n
+            z = az + (bz - az) * t - 4.0 * t * (1.0 - t) * span * sag
+            out.append((ax + (bx - ax) * t, ay + (by - ay) * t, z - 4.006 - 0.3))
+    return out
+
+
+def cabin_clear(x, y):
+    """0..1: 0 where a tree could reach a passing cabin (CABIN_CLEAR), 1 where it cannot."""
+    line = _rope_line()
+    best = 1.0
+    reach = CABIN_CLEAR[0] + CABIN_CLEAR[1]
+    for (px, py, bz), (qx, qy, qz) in zip(line, line[1:]):
+        if abs(x - px) > reach + 5.0 or abs(y - py) > reach + 5.0:
+            continue
+        d, t = _seg_dist(x, y, (px, py), (qx, qy))
+        if d >= reach:
+            continue
+        belly = bz + (qz - bz) * t
+        if belly - height(x, y) < CABIN_CLEAR[2]:
+            best = min(best, _smooth((d - CABIN_CLEAR[0]) / CABIN_CLEAR[1]))
+    return best
+
+
+def academ_view_cover(x, y):
+    """0..1: the share of the woods' trees the sight line to the Akademgorodok leaves standing (ACADEM_VIEW_*);
+    exactly 1 farther than ACADEM_VIEW_OUT from it. world_map.forest_cover."""
+    a, s, n = _academ_view_line()
+    if not (min(a[0], s[0], n[0]) - ACADEM_VIEW_OUT < x < max(a[0], s[0], n[0]) + ACADEM_VIEW_OUT and
+            min(a[1], s[1], n[1]) - ACADEM_VIEW_OUT < y < max(a[1], s[1], n[1]) + ACADEM_VIEW_OUT):
+        return 1.0
+    d = academ_view_dist(x, y)
+    if d >= ACADEM_VIEW_OUT:
+        return 1.0
+    e0, lobe, cell, soft = ACADEM_VIEW_EDGE
+    # the edge: big lobes and bays, a finer fray on them
+    n1 = 0.7 * _vnoise(x, y, cell, 611) + 0.3 * _vnoise(x, y, cell * 0.4, 612)
+    edge = e0 + lobe * (2.0 * n1 - 1.0)
+    c = _smooth((d - edge) / soft)
+    # a lone tree here and there in the opening, on nodes of the cover's own 8 m lattice (tools/forest_cover.py STEP, from
+    # X_MIN, Y_MIN; every other one) so the game's bilinear mask keeps its hump
+    lc, share, near, r = ACADEM_VIEW_LONE
+    if c < 1.0 and d > near:
+        i, j = math.floor((x - X_MIN) / lc), math.floor((y - Y_MIN) / lc)
+        for ii in (i, i + 1):
+            for jj in (j, j + 1):
+                if _hash01(ii, jj, 613) < share:
+                    lx, ly = X_MIN + ii * lc, Y_MIN + jj * lc
+                    if academ_view_dist(lx, ly) > near and _forest_cover(lx, ly) > 0.3:
+                        c = max(c, 1.0 - _smooth(math.hypot(x - lx, y - ly) / r))
+    if c <= 0.0:
+        return 0.0
+    return c * cabin_clear(x, y)
 
 
 # --- the diner by the lower station (blender/diner, docs/diner.md) ------------------------------
@@ -570,7 +666,7 @@ FOREST_CELL = 40.0                # carving grid for keeping trees out of places
 
 
 def _tree_free(x, y):
-    """True where no forest tree may stand (the Academgorodok's ground and the sight line to it)."""
+    """True where no forest tree may stand (the Academgorodok's ground; the sight line to it is the cover's)."""
     free = globals().get("academ_tree_free")
     return bool(free and free(x, y)) or _city().tree_free(x, y) or (y > 1450.0 and _north().tree_free(x, y)) or \
         (y < 400.0 and _south().tree_free(x, y))
@@ -609,7 +705,17 @@ def _carve(x, y, hx, hy):
 def forest_cover(x, y):
     """0..1: the share of a forest tile's trees that stand at (x, y); 1 where the tiles' own rectangles are the wood.
     The woods with natural outlines are drawn here: the tiles there only say which wood grows where. The game reads
-    it as Content/World/forest_cover.fcv (tools/forest_cover.py; AProceduralForest drops the trees it leaves out)."""
+    it as Content/World/forest_cover.fcv (tools/forest_cover.py; AProceduralForest drops the trees it leaves out).
+    The sight line from the cable car to the Akademgorodok opens the woods it crosses (academ_view_cover)."""
+    c = _forest_cover(x, y)
+    if c > 0.0:
+        v = academ_view_cover(x, y)
+        if v < 1.0:
+            return c * v
+    return c
+
+
+def _forest_cover(x, y):
     if y < 400.0:                                    # the brook's alders, the old orchard (tools/south.py)
         c = _south().cover(x, y)
         if c is not None:
@@ -676,8 +782,55 @@ def forests():
     # docs/city_plan.md; its parks and streets are planted by the town's own plants)
     # the Aton coast (tools/south.py): alders along the brook, the old orchard, the copse under the headland; last,
     # so the tiles before them keep their seeds
-    for x, y, hx, hy, mix, density, z0, z1 in _south().forests(_tiles):
+    # (the tiles of a row the sight line to the Akademgorodok crosses are one: the cover opens it, academ_view_cover;
+    # the merged tile keeps the first one's seed, the others' seeds are skipped, so every tile after keeps its own)
+    south = _view_merged(list(_south().forests(_tiles)))
+    for t, _n in south:
+        if t is None:
+            seed[0] += 1
+            continue
+        x, y, hx, hy, mix, density, z0, z1 = t
         add(x, y, hx, hy, mix, z0, z1, density)
+    return out
+
+
+def _view_merged(tiles):
+    """[(tile or None, n), ...] for forests(): the tiles (x, y, hx, hy, mix, density, z0, z1) that come within
+    ACADEM_VIEW_OUT of the sight line to the Akademgorodok and stand side by side in a row (same y, height, kind and
+    z range) become one tile, at the first one's place in the list (None at the others'), so the cover's opening and
+    its edge run through one wood rather than stopping on a tile's border (and the row is fewer actors)."""
+    def near(t):
+        x, y, hx, hy = t[:4]
+        k = 8
+        return any(academ_view_dist(x - hx + 2 * hx * i / k, y - hy + 2 * hy * j / k) < ACADEM_VIEW_OUT
+                   for i in range(k + 1) for j in range(k + 1))
+
+    hit = [near(t) for t in tiles]
+    out = [(t, 1) for t in tiles]
+    done = set()
+    for a, ta in enumerate(tiles):
+        if not hit[a] or a in done:
+            continue
+        key = (ta[1], ta[3]) + tuple(ta[4:])
+        run = [a]
+        while True:                                  # grow the run east and west by tiles touching it edge to edge
+            lo = min(tiles[k][0] - tiles[k][2] for k in run)
+            hi = max(tiles[k][0] + tiles[k][2] for k in run)
+            more = [b for b, tb in enumerate(tiles) if hit[b] and b not in run and b not in done and
+                    (tb[1], tb[3]) + tuple(tb[4:]) == key and
+                    (abs(tb[0] + tb[2] - lo) < 1e-6 or abs(tb[0] - tb[2] - hi) < 1e-6)]
+            if not more:
+                break
+            run += more
+        if len(run) < 2:
+            continue
+        run.sort()
+        lo = min(tiles[k][0] - tiles[k][2] for k in run)
+        hi = max(tiles[k][0] + tiles[k][2] for k in run)
+        out[run[0]] = (((lo + hi) / 2, ta[1], (hi - lo) / 2) + tuple(ta[3:]), len(run))
+        for k in run[1:]:
+            out[k] = (None, 0)
+        done.update(run)
     return out
 
 

@@ -119,6 +119,18 @@ mix: apple, maple, birch, rowan), eight single trees where one stands and looks 
 lookout, the oak over the spring, the black poplar by the footbridge, the lone pine on the cliff...) and two junipers on the
 shoulder's crest half way down, and reed and sedge along the brook's lower reach (`south.grass_patches()`).
 
+**The cable car's sight line** (2026-12-23): the 45 m sight line from the rope's half way down (`world_map.ACADEM_VIEW_FROM`)
+over the Akademgorodok's station to the middle house used to be cut by `forests()`' 40 m cells, which took three whole 48 m
+alder tiles off the brook under the rope (square ends to the gallery, x -96 and -240). Now it is drawn by the cover
+(`world_map.academ_view_cover`, multiplied into `forest_cover`): the brook tiles the line comes within `ACADEM_VIEW_OUT`
+(140 m) of are one tile (`_view_merged`, the first one's seed; three actors became one), and the cover thins them toward the
+line on a lobed edge (`ACADEM_VIEW_EDGE`: none within ~52..72 m, the wood's own ~68 m further out), with a lone alder here
+and there on the bank (`ACADEM_VIEW_LONE`, on the mask's 8 m lattice). No tree may reach a cabin: `cabin_clear` keeps
+the cover at 0 within 14 m (+6 m soft) of the rope wherever the cabin's belly is under 31 m over the ground (the strip's
+belly is 25.5..40 m up, so it only bites by the station, which the ensemble's ground keeps free anyway). As many trees as
+the square holes left (expected 56 against 58 round the strip). Nothing outside the 140 m strip changes (tiles, mask,
+heights, trails, plans): `tools/world_map_strip_compare.py` proves it against a base checkout.
+
 **The sward along the trails** (`south.sward_patches()`): not 60 m squares on a 60 m grid any more (straight edges across the
 shoulder and the valley, the species switching square by square, carpet over the trodden track, double grass at the brow)
 but the North's band patches (`AProceduralGrass` `BandSpine`/`BandOwned`, docs/north.md): one sward on each of the town,
