@@ -1071,9 +1071,9 @@
   "ja": "ナマズは流木の下でゆっくり腹を上に向ける。これが休み方なのだ。客はたいてい驚くが、君はもう驚かない。"
  },
  "city.sp.p.bosun.fed": {
-  "ru": "Сыплю на воду щепотку мучника. Из-под коряги выстреливают два уса, вода вздрагивает, и щепотки как не бывало. Дариуш хлопает себя по колену: «Вот! Я же говорил: не грусть, а вахта».",
-  "en": "I drop a pinch of mealworms on the water. Two whiskers shoot out from under the root, the water jumps, and the pinch is gone. Dariush slaps his knee: \"There! I told you: not sad, on watch.\"",
-  "ja": "ミールワームをひとつまみ水に落とす。流木の下から二本のひげが飛び出し、水がはねて、ひとつまみは消えた。ダリウシュがひざを打つ。「ほらな！言っただろう、しょげてるんじゃない、見張りなんだ」。"
+  "ru": "Сыплю на воду щепотку мучника. Из-под коряги выстреливают два уса, вода вздрагивает, и щепотки как не бывало. Дариуш хлопает себя по колену: «Вот! Я же говорил: не хандрит он, а вахту несёт».",
+  "en": "I drop a pinch of mealworms on the water. Two whiskers shoot out from under the root, the water jumps, and the pinch is gone. Dariush slaps his knee: \"There! I told you: he's not sulking, he's on watch.\"",
+  "ja": "ミールワームをひとつまみ水に落とす。流木の下から二本のひげが飛び出し、水がはねて、ひとつまみは消えた。ダリウシュがひざを打つ。「ほらな！言っただろう、すねてるんじゃない、見張りをしてるんだ」。"
  },
  "city.sp.p.pump.prompt": {
   "ru": "E — послушать компрессор",
@@ -1431,9 +1431,9 @@
   "ja": "十九号室のボースンにミールワームを届ける"
  },
  "quest.home_pemberton.done": {
-  "ru": "Боцман выплыл из коряги раньше, чем мучник коснулся воды. Дариуш записал в тетрадку: «Ел отлично. Гость с рынка». Отдал мне открытку со своим пароходом, а Жанар сунула в карман тридцать рублей: «На обратную дорогу с рынка».",
-  "en": "Bosun was out of his root before the mealworms touched the water. Dariush wrote in the logbook: 'Ate very well. Guest from the market.' He gave me a postcard of his ship, and Zhanar slipped thirty roubles into my pocket: 'For the way back from the market.'",
-  "ja": "ミールワームが水に触れる前に、ボースンは流木から出てきた。ダリウシュは日誌に「食欲旺盛。市場からの客人」と書き、自分の船の絵はがきをくれた。ジャナルは「市場からの帰り道の分よ」と三十ルーブルをポケットに入れてくれた。"
+  "ru": "Дариуш записал в тетрадку: «Ел отлично. Гость с рынка». Отдал мне открытку со своим пароходом, а Жанар сунула в карман тридцать рублей: «На обратную дорогу с рынка».",
+  "en": "Dariush wrote in the logbook: \"Ate very well. Guest from the market.\" He gave me a postcard of his ship, and Zhanar slipped thirty roubles into my pocket: \"For the way back from the market.\"",
+  "ja": "ダリウシュは日誌に「食欲旺盛。市場からの客人」と書き、自分の船の絵はがきをくれた。ジャナルは「市場からの帰り道の分よ」と三十ルーブルをポケットに入れてくれた。"
  },
  "city.sp.board2.pem": {
   "ru": "Соседи! Кто пойдёт на рынок — возьмите мучника в птичьем ряду для нашего сома, деньги вернём с чаем. Пембертоны, 1-й этаж, кв. 19 (лифт работает).",

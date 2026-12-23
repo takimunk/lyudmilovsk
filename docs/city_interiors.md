@@ -1071,7 +1071,11 @@ in the rain, the keeper's radio in the lighthouse); `windows` is how much of the
 the room and how it rings (`SetIndoorFloor`: boards, tiles or stone, linoleum, carpet; docs/sound.md "Indoors"); a room
 that says none is linoleum. Every tone names one (citysim checks it).
 
-interiors.py writes `tones` (with the loop's asset path, `/Game/Audio/<Group>/S_<id>_01`) and `plot_tones`. Now: ten tones
+interiors.py writes `tones` (with the loop's asset path, `/Game/Audio/<Group>/S_<id>_01`) and `plot_tones`. Since
+2026-12-23 (docs/audits/sound_places_1223.md): 37 tones on 85 plots, every room with things has one but the fairground's
+canopy (outdoors, its own sounds); a tone may have shots and no loop (a kiosk: the till, the punch, the paper); a tone
+for a plot kind (`wall_flat`: the sea wall's open flats). `python3 tools/audiosim/map_ear.py` lists every room by day, night,
+rain and shut, and the rooms that are silent, one short loop alone, or alike. Before that: ten tones
 (`hall_quiet`, `reading_room`, `cafe_room`, `bar_room`, `kitchen_shop`, `shop_room`, `cold_counter`, `empty_room`,
 `sport_hall`, `clock_room`) on 50 plots, all from sounds that exist (station hall, restaurant room and kitchen, the
 vending hum, diary pages), except `clock_tick` and `ball_bounce` (silent until made). Console `lyud.City.Tone`; developer

@@ -234,7 +234,7 @@ namespace LyudAudio
 		Grains.push_back(G);
 	}
 
-	void FAmbience::Strike(float DistanceM, float Pan)
+	void FAmbience::Strike(float DistanceM, float Pan, float Gain)
 	{
 		for (FStrike& S : Strikes)
 		{
@@ -246,6 +246,8 @@ namespace LyudAudio
 				S.Delay = S.Dist / 343.f;
 				S.Pan = Pan;
 				PanGains(Pan, 0.6f, S.GainL, S.GainR);
+				S.GainL *= Gain;
+				S.GainR *= Gain;
 				S.T = 0.f;
 				S.Roll = FDrift(R.Next());
 				// a near strike's crack is a train of claps: the kinks of the channel, each a shock wave of its own

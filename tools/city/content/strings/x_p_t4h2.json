@@ -206,7 +206,7 @@
  },
  "city.rcb.fold.sheet": {
   "ru": "Простыня с крыши пахнет морем и чуть-чуть голубями. Я сложил её вчетверо, потом ещё раз, углом к углу. Нина Павловна зашла за мылом, посмотрела на стопку и сказала: «Ну вот, а говорили, без сушилки нельзя». На краю стола остался свёрток с печеньем.",
-  "en": "The sheet from the roof smells of the sea and a little of pigeons. I folded it in four, then again, corner to corner. Nina Pavlovna came in for soap, looked at the pile and said: \"There, and they said you can't manage without the dryer.\" A twist of biscuits was left on the corner of the table.",
+  "en": "The sheet from the roof smells of the sea and a little of pigeons. I folded it in four, then again, corner to corner. Nina Pavlovna came in for soap, looked at the pile and said: \"There, and they said you can't manage without the dryer.\" A paper twist of biscuits was left on the corner of the table.",
   "ja": "屋上から取りこんだシーツは海の匂いと、ちょっぴり鳩の匂いがする。四つにたたみ、角と角を合わせてもう一度。石けんを買いに来たニーナ・パヴロヴナが山を見て言った。「ほらね、乾燥機なしじゃ無理だなんて言っていたのに」。机の端にビスケットの包みが残っていた。"
  },
  "city.rcb.mangle.prompt": {
@@ -625,9 +625,9 @@
   "ja": "『忘れもの』箱をのぞく"
  },
  "quest.rcb_socks.done": {
-  "ru": "Пара собралась. Нина Павловна вечером сказала, что Витя теперь ходит по двору, как будто ему подарили велосипед. Мне досталось тёплое «спасибо» и чай.",
-  "en": "The pair is together. Nina Pavlovna said that evening Vitya walks round the yard as if he'd been given a bicycle. I got a warm thank-you and some tea.",
-  "ja": "対がそろった。夕方ニーナ・パヴロヴナが、ヴィーチャは自転車をもらったみたいに中庭を歩いていると言った。僕はあたたかい「ありがとう」とお茶をもらった。"
+  "ru": "Витин носок снова при паре. Нина Павловна вечером сказала, что Витя теперь ходит по двору, как будто ему подарили велосипед. Мне досталось тёплое «спасибо» и чай.",
+  "en": "Vitya's sock has its partner again. Nina Pavlovna said that evening Vitya walks round the yard as if he'd been given a bicycle. I got a warm thank-you and some tea.",
+  "ja": "ヴィーチャの靴下に、また相方ができた。夕方ニーナ・パヴロヴナが、ヴィーチャは自転車をもらったみたいに中庭を歩いていると言った。僕はあたたかい「ありがとう」とお茶をもらった。"
  },
  "quest.rcb_roof.title": {
   "ru": "Чай на крыше",
@@ -1100,9 +1100,9 @@
   "ja": "洗濯室のテーブルで洗濯物をたたむ"
  },
  "quest.rcb_sheet.done": {
-  "ru": "Простыня легла в стопку ровно, как в магазине. Нина Павловна, зайдя за мылом, заметила: «Ну вот, а говорили, без сушилки нельзя». И дала мне печенья.",
-  "en": "The sheet lay in the pile as straight as in a shop. Nina Pavlovna, who had come in for soap, remarked: \"There, and they said you can't manage without the dryer.\" And she gave me some biscuits.",
-  "ja": "シーツは店のようにきちんと山に収まった。石けんを買いに来たニーナ・パヴロヴナが言った。「ほらね、乾燥機なしじゃ無理だなんて言っていたのに」。そしてビスケットをくれた。"
+  "ru": "Сушилку так и не починили. Зато мою простыню, сложенную углом к углу, Нина Павловна теперь показывает всем, кто приходит с мокрым бельём: «Вот как надо».",
+  "en": "The dryer still hasn't been mended. But Nina Pavlovna now shows my sheet, folded corner to corner, to everyone who comes in with wet washing: \"That's how it's done.\"",
+  "ja": "乾燥機はまだ直っていない。でもニーナ・パヴロヴナは、角と角を合わせてたたんだ僕のシーツを、ぬれた洗濯物を持ってくる人みんなに見せている。「こうやるのよ」"
  },
  "city.rcb.p.listen": {
   "ru": "E — прислушаться к двери",
@@ -1910,8 +1910,8 @@
   "ja": "暖房のそばの「誰の？」の紙のところへ持っていく"
  },
  "quest.rcb_mitten.done": {
-  "ru": "Положил красную варежку рядом с найдёнышем — правая и левая, одна вязка. Вечером на бумажке появилось: «Пара нашлась! Это бабушкины, Лусия. Спасибо!» и леденец, приклеенный скотчем.",
-  "en": "I laid the red mitten beside the foundling: a right and a left, the same knitting. In the evening the slip said: \"The pair is found! They're Granny's. Lucía. Thank you!\" with a sweet stuck on with tape.",
-  "ja": "赤い手袋を拾われた片方の隣に置いた。右と左、同じ編み目。夕方、紙に書き足してあった。「対が見つかった！ おばあちゃんのなの。ルシア。ありがとう！」。テープで飴が貼りつけてある。"
+  "ru": "Вечером на бумажке «Чья?» появилось: «Пара нашлась! Это бабушкины. Лусия. Спасибо!» — и леденец, приклеенный скотчем. Батарея на второй площадке теперь греет только себя.",
+  "en": "In the evening the \"Whose?\" slip said: \"The pair is found! They're Granny's. Lucía. Thank you!\" with a sweet stuck on with tape. The radiator on the second landing warms only itself now.",
+  "ja": "夕方、「誰の？」の紙に書き足してあった。「対が見つかった！おばあちゃんのなの。ルシア。ありがとう！」。テープで飴が貼りつけてある。二階の踊り場の暖房は、いまは自分だけをあたためている。"
  }
 }

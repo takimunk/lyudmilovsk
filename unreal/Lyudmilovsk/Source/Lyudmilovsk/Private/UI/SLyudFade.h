@@ -1,8 +1,19 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Containers/Ticker.h"
 #include "Types/SlateEnums.h"
 #include "Widgets/SCompoundWidget.h"
+
+/** The screens' shared timing (docs/audits/screens_1223.md): a page comes in over In and rises Rise units to its place, and
+ *  goes out over Out (quicker: it is the player's own key) sinking Sink units. The diary's own fades with the book match. */
+namespace LyudFadeTime
+{
+	inline constexpr float In = 0.18f;
+	inline constexpr float Out = 0.14f;
+	inline constexpr float Rise = 12.f;
+	inline constexpr float Sink = 8.f;
+}
 
 /**
  * Brings its content in: render opacity 0 -> 1 and a short rise from Offset to rest, eased out (cubic), over Duration.
@@ -55,6 +66,68 @@ public:
 		}
 		FadeTimer.Reset();
 		Apply(1.f);
+	}
+
+	/**
+	 * Takes a screen away without a pop: from now on it lets every click and key through (hit-test invisible), its opacity
+	 * goes from where it is to 0 over Duration (eased in) while it sinks by Drop, then OnGone runs on the next frame, outside
+	 * the paint (the caller takes it out of the viewport there). The screen's owner forgets it at once, so nothing waits for
+	 * the fade: a key the next frame reaches the game, a new screen may open over this one. Holds the widget only weakly: if
+	 * it is taken away first (a level change empties the viewport) the ticker stops and OnGone does not run. One core
+	 * ticker and one small allocation a close, no layout.
+	 */
+	static void FadeAway(const TSharedRef<SWidget>& Widget, TFunction<void()> OnGone, float Duration = LyudFadeTime::Out,
+		FVector2f Drop = FVector2f(0.f, LyudFadeTime::Sink))
+	{
+		struct FAway
+		{
+			TWeakPtr<SWidget> Widget;
+			TFunction<void()> OnGone;
+			double Start = -1.0;    // seconds faded so far (-1: not ticked yet)
+			float From = 1.f;
+			float Time = LyudFadeTime::Out;
+			FVector2f Drop;
+		};
+		const TSharedRef<FAway> Away = MakeShared<FAway>();
+		Away->Widget = Widget;
+		Away->OnGone = MoveTemp(OnGone);
+		Away->From = Widget->GetRenderOpacity();
+		Away->Time = FMath::Max(0.01f, Duration);
+		Away->Drop = Drop;
+		Widget->SetVisibility(EVisibility::HitTestInvisible);
+		// stepped on the core ticker (public API, runs once a frame outside Slate's paint, so OnGone may take the widget out
+		// of its parent right there), not an active timer on another widget
+		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Away](float DeltaTime) -> bool
+		{
+			const TSharedPtr<SWidget> W = Away->Widget.Pin();
+			if (!W.IsValid())
+			{
+				return false;
+			}
+			if (Away->Start < 0.0)
+			{
+				Away->Start = 0.0;    // the first tick starts the clock: the close press's frame is shown as it was
+			}
+			else
+			{
+				Away->Start += FMath::Min(DeltaTime, 0.1f);
+			}
+			const float T = FMath::Clamp(static_cast<float>(Away->Start / Away->Time), 0.f, 1.f);
+			const float E = T * T;
+			W->SetRenderOpacity(Away->From * (1.f - E));
+			W->SetRenderTransform(TOptional<FSlateRenderTransform>(FSlateRenderTransform(Away->Drop * E)));
+			if (T < 1.f)
+			{
+				return true;
+			}
+			TFunction<void()> Gone = MoveTemp(Away->OnGone);
+			Away->OnGone = nullptr;
+			if (Gone)
+			{
+				Gone();
+			}
+			return false;
+		}));
 	}
 
 private:

@@ -41,9 +41,9 @@
   "ja": "週末の猫はいっそう熱心に眠る。町でダイヤを読むのはこの猫だけで、休日もちゃんとダイヤどおりだ、と灯台守たちは言い張る。"
  },
  "city.px.cat.tea": {
-  "ru": "Я поставил перед корзиной блюдце с остывшим чаем, как полагается. Кот открыл один глаз, понюхал пар и медленно моргнул: одобрено. Под чашками на столе нашлась записка: «Спасибо, незнакомец. Ты заварил лучше Арама, только ему не говори». Рядом пятнадцать рублей.",
-  "en": "I set a saucer of cooled tea before the basket, as is proper. The cat opened one eye, sniffed the steam and blinked slowly: approved. Under the cups on the table there was a note: \"Thank you, stranger. You brew better than Aram, just don't tell him.\" Fifteen roubles beside it.",
-  "ja": "作法どおり、冷ましたお茶の受け皿をかごの前に置いた。猫は片目をあけて湯気をかぎ、ゆっくりまばたきした。合格だ。机のカップの下にメモがあった。「ありがとう、見知らぬ人。アラムよりおいしくいれたね。彼には内緒で」。横に十五ルーブル。"
+  "ru": "Я поставил перед корзиной блюдце с остывшим чаем, как полагается. Кот открыл один глаз, понюхал блюдце и медленно моргнул: одобрено. Под чашками на столе нашлась записка: «Спасибо, незнакомец. Ты заварил лучше Арама, только ему не говори». Рядом пятнадцать рублей.",
+  "en": "I set a saucer of cooled tea before the basket, as is proper. The cat opened one eye, sniffed the saucer and blinked slowly: approved. Under the cups on the table there was a note: \"Thank you, stranger. You brew better than Aram, just don't tell him.\" Fifteen roubles beside it.",
+  "ja": "作法どおり、冷ましたお茶の受け皿をかごの前に置いた。猫は片目をあけて受け皿のにおいをかぎ、ゆっくりまばたきした。合格だ。机のカップの下にメモがあった。「ありがとう、見知らぬ人。アラムよりおいしくいれたね。彼には内緒で」。横に十五ルーブル。"
  },
  "city.px.keeper_cat.prompt": {
   "ru": "E — погладить кота",
@@ -461,9 +461,9 @@
   "ja": "入口のそばの塔の中は静かだ。ストーブに空のやかん、机に冷めたマグ、そして紙片。「四時には戻る。来たら自分の分を入れてくれ。よければ僕らの分も」。"
  },
  "quest.px_tea.done": {
-  "ru": "Кот в корзине открыл глаз и, кажется, одобрил. На столе осталось две чашки, одна горячая, другая недопитая. Под ними записка: «Спасибо, незнакомец. Ты заварил лучше Арама, только ему не говори». Мне оставили пятнадцать рублей на леденцы.",
-  "en": "The cat in the basket opened an eye and, it seems, approved. Two cups stood on the table, one hot, one half-drunk. A note under them: \"Thank you, stranger. You brew better than Aram, just don't tell him.\" They left me fifteen roubles for sweets.",
-  "ja": "かごの猫が片目をあけ、どうやら認めてくれたらしい。机には二つのカップ、ひとつは熱く、ひとつは飲みかけ。下にメモ。「ありがとう、見知らぬ人。アラムよりおいしくいれたね。彼には内緒で」。飴代に十五ルーブルが置いてあった。"
+  "ru": "Записку смотрителей я оставил себе. Арама я так ни разу и не видел, но тайну храню.",
+  "en": "I kept the keepers' note. I still haven't once met Aram, but I'm keeping the secret.",
+  "ja": "灯台守のメモは取っておいた。アラムにはまだ一度も会ったことがないけれど、内緒は守っている。"
  },
  "quest.px_tea.kettle.log": {
   "ru": "Печурка в углу ещё тёплая, дрова в плетёной корзине рядом. Поставлю чайник: на себя, на смотрителей и, раз уж так, на кота.",

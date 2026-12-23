@@ -317,6 +317,8 @@ suite town_circles.check      - python3 tools/town/town_circles.py --check
 suite check_data              - python3 tools/check_data.py
 suite check_localization      - python3 tools/check_localization.py
 suite check_console_names     - python3 tools/check_console_names.py
+# the engine runs' item lists (docs/interact_run.md): every teleport, thing, sound, stamp, quest, key and command exists
+suite check_interact_run      - python3 tools/check_interact_run.py
 suite check_engine_data       - python3 tools/check_engine_data.py
 suite check_bench_seats       - python3 tools/city/check_bench_seats.py
 # every public stair walkable by the hero's step and slope, none buried in the ground; the dev teleports to them
@@ -341,6 +343,15 @@ suite check_reward_gates      - python3 tools/check_reward_gates.py
 # every quest walked as a player: endings, steps before/out of order, save/load mid-quest, hints, calendar windows
 # (docs/audits/quest_walk_1222.md)
 suite check_quest_walk        - python3 tools/check_quest_walk.py
+# the first three game days played by the quest follower, all offers taken and none (docs/audits/first_days_quests_1222.md)
+suite firstdays.quests        - python3 tools/firstdays/firstdays.py --player quests --check
+suite firstdays.quests_focused - python3 tools/firstdays/firstdays.py --player quests:Focused --check
+# the bird-only player over the same days in the game's bird life (docs/audits/first_days_birds_1222.md): locks today's
+# feed balance (first bird on the palm, friends, handfuls a day, shy species off the palm) and the bird hints; needs bird_world.bin
+suite firstdays.birds         slow python3 tools/firstdays/firstdays.py --player birds --check
+# the first three game days played by one who wanders: every first-days activity pointed at by something he meets, no
+# crowded aim and no idle stretch over two hours (docs/audits/first_days_wander_1222.md, allow-list wander_allow.json)
+suite firstdays.wander        - python3 tools/firstdays/wander.py --check
 
 # --- the table ----------------------------------------------------------------------------------------------------------
 echo

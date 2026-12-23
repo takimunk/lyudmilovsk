@@ -172,6 +172,12 @@ public:
 	 *  touch: a hand waved in the air reads worse than none) when it is farther than MaxReach from the shoulder or behind him. */
 	bool TouchToward(const FVector& Target, float Curl, float Seconds, const UObject* InOwner, float MaxReach = 72.f);
 	bool IsTouching() const { return TouchLeft > 0.f; }
+	/** Whose the hand is now, for the engine runs (lyud.Run.Interact, docs/interact_run.md): the touch's, the override's, the
+	 *  ordinary hold's and the left hand's owner; null when there is none of that (or it was set with no owner). */
+	const UObject* GetTouchOwner() const { return TouchLeft > 0.f ? TouchOwner : nullptr; }
+	const UObject* GetOverrideOwner() const { return bOverride ? OverrideOwner : nullptr; }
+	const UObject* GetHoldOwner() const { return bHold ? HoldOwner : nullptr; }
+	const UObject* GetLeftOwner() const { return bLeftHold ? LeftOwner : nullptr; }
 	/** How far the hand is in the hold (0 the animation's own hand, 1 there). */
 	float HoldWeight() const { return HoldW; }
 	/** The palm frame the hold puts the hand in this frame (world): the palm's centre on the skin, out of the palm. */

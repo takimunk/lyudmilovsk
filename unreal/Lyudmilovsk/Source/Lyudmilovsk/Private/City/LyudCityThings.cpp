@@ -11,6 +11,7 @@
 #include "City/LyudCinema.h"
 #include "City/LyudCityParts.h"
 #include "Audio/LyudSoundscape.h"
+#include "Audio/SoundscapePlaces.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
@@ -49,6 +50,7 @@
 #include "Misc/ScopeExit.h"
 #include "NpcDialogue.h"
 #include "Sound/SoundBase.h"
+#include "Sound/SoundWave.h"
 #include "People/CounterService.h"
 #include "People/LyudHandOff.h"
 #include "People/PeopleLife.h"
@@ -625,6 +627,17 @@ FVector ULyudCityThings::ThingLocation(int32 Thing) const
 	}
 	const LyudCity::FVec& P = Model->Things[Thing].At;
 	return FVector(P.X, P.Y, P.Z);
+}
+
+bool ULyudCityThings::FindThingLocation(const FString& Id, FVector& OutAt) const
+{
+	const int32 Thing = Model ? Model->FindThing(std::string(TCHAR_TO_UTF8(*Id))) : -1;
+	if (Thing < 0)
+	{
+		return false;
+	}
+	OutAt = ThingLocation(Thing);
+	return true;
 }
 
 int32 ULyudCityThings::PickInView(const AHeroCharacter* Hero, const APlayerController* PC) const
@@ -6043,7 +6056,11 @@ void ULyudCityThings::SetTone(int32 Tone)
 			ToneAudio->Stop();
 		}
 		ToneAudio->SetSound(Loop);
-		ToneAudio->FadeIn(LyudCityThingsImpl::ToneFadeIn, Level);
+		// from somewhere in the take, not its first second each time (a shop's hush heard again in the next shop, the same
+		// cafe after a walk round the block: the same seconds over again); a looping wave reports an endless duration
+		const USoundWave* Wave = Cast<USoundWave>(Loop);
+		ToneAudio->FadeIn(LyudCityThingsImpl::ToneFadeIn, Level, LyudAudio::Places::LoopStart(FMath::FRand(), Wave ? Wave->Duration : 0.f));
+		ToneDriftIn = LyudAudio::Places::ToneDriftMinS;
 	}
 	ToneLevelSet = Level;
 }
@@ -6077,16 +6094,28 @@ void ULyudCityThings::TickTone(const AHeroCharacter* Hero, float DeltaTime)
 	}
 	if (ToneAudio && ToneSounds.IsValidIndex(ToneHeard) && ToneSounds[ToneHeard])
 	{
-		// the level follows the volumes and the open air; a loop asset that does not loop by itself is started again
-		const float Level = ToneLevel(T->Volume);
+		// the level follows the volumes and the open air, and wanders a little, slowly (a room's air heard for minutes:
+		// its seam is not what the ear follows; the step is relative: most tones are at 0.05..0.2); a loop asset that does
+		// not loop by itself is started again
+		float Glide = 0.5f;
+		ToneDriftIn -= (double)DeltaTime;
+		if (ToneDriftIn <= 0.0)
+		{
+			float Next = 0.f;
+			LyudAudio::Places::Drift(FMath::FRand(), FMath::FRand(), LyudAudio::Places::ToneDriftLo, LyudAudio::Places::ToneDriftHi,
+				LyudAudio::Places::ToneDriftMinS, LyudAudio::Places::ToneDriftMaxS, ToneDrift, Next);
+			ToneDriftIn = (double)Next;
+			Glide = LyudAudio::Places::ToneDriftGlideS;
+		}
+		const float Level = ToneLevel(T->Volume) * ToneDrift;
 		if (!ToneAudio->IsPlaying())
 		{
 			ToneAudio->FadeIn(0.3f, Level);
 			ToneLevelSet = Level;
 		}
-		else if (FMath::Abs(Level - ToneLevelSet) > 0.02f)
+		else if (FMath::Abs(Level - ToneLevelSet) > FMath::Max(0.002f, 0.03f * Level) && ToneAudio->GetPlayState() != EAudioComponentPlayState::FadingIn)
 		{
-			ToneAudio->AdjustVolume(0.5f, Level);
+			ToneAudio->AdjustVolume(Glide, Level);
 			ToneLevelSet = Level;
 		}
 	}

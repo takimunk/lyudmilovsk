@@ -90,8 +90,10 @@ public:
 	/** A looping sound of a pool attached to Parent at the effects volume (a cabin's motor); null if the pool is empty.
 	 *  bClose: heard only a few metres round (a room's thing, a stall's pan: gone at ~16 m), not across a street.
 	 *  FadeInSeconds > 0: it comes up from silence over that long instead of starting at full (a motor starting).
+	 *  Vary > 0: one of many of the same take (a field's vents, the vending machines): it starts at a random point of the
+	 *  take and at a pitch of 1 +- Vary, so two side by side are not one loop in step.
 	 *  The caller keeps it and stops it (ReleaseLoop). */
-	UAudioComponent* AttachLoop(FName Pool, USceneComponent* Parent, float Volume = 1.f, bool bClose = false, float FadeInSeconds = 0.f);
+	UAudioComponent* AttachLoop(FName Pool, USceneComponent* Parent, float Volume = 1.f, bool bClose = false, float FadeInSeconds = 0.f, float Vary = 0.f);
 	/** Lets go of a loop from AttachLoop: it fades over FadeSeconds (0: stops now) and its component is destroyed, not left
 	 *  attached to its parent as a stopped one. The caller clears its own pointer. */
 	static void ReleaseLoop(UAudioComponent* Loop, float FadeSeconds = 0.f);

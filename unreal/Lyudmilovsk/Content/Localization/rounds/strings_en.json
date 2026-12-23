@@ -18,7 +18,7 @@
  "rounds.nobody.2": "Nobody home. I leave a notice.",
  "rounds.nobody.3": "Only a cat mews behind the door. A notice in the box.",
  "rounds.gone.1": "Behind you a door opens on an empty step. The parcel is still in the bag.",
- "rounds.gone.2": "Somewhere behind, a lock clicks: they opened, and nobody's there. The parcel needs another try.",
+ "rounds.gone.2": "Somewhere behind, a lock clicks: they've opened up, and you've gone. The parcel needs another try.",
  "rounds.answer.say": "{0}: \"{1}\"",
  "rounds.answer.sleepy.1": "Mm... what time is it? Oh, a parcel. Thanks...",
  "rounds.answer.sleepy.2": "You woke me up. Well, give it here, then.",

@@ -1,0 +1,9 @@
+{
+ "_doc": "tools/firstdays/quests.py Focused (the quest follower taking no offers): each finding the run raises, with the reason it stays. Keys: '<hint|shut> <quest>.<objective>'. A finding not listed fails the suite row; a listed one the run no longer raises fails as stale (docs/audits/first_days_quests_1222.md).",
+ "hint waxwing.get_guide": "the guide is sold at the Academgorodok library only while Olya works there (counters.json girl_b, Wed-Sat 10-15); on day 1 (Tue) the follower buys it at the capsule library in town. waxwing.prepare.log now names both and Olya's hours (fixed 12-23)",
+ "shut waxwing.get_guide": "as 'hint waxwing.get_guide': Olya is not at the desk on day 1",
+ "hint overdue_journal.hear_olya": "Olya is at the Academgorodok library Wed-Sat 10-15 and at the club in the evenings; the ask log now says so (fixed 12-23), the marker keeps the library",
+ "shut overdue_journal.hear_olya": "as 'hint overdue_journal.hear_olya'",
+ "hint overdue_journal.give_issue": "the return log says she is at the club in the evenings; the marker keeps the library",
+ "shut overdue_journal.give_issue": "as 'hint overdue_journal.give_issue'"
+}

@@ -288,15 +288,22 @@ void ALyudFumarole::StartLoop()
 	}
 	switch (Kind)
 	{
-	case ELyudFumaroleKind::Vent: Loop = S->AttachLoop(TEXT("north_vent"), RootComponent, 0.45f + 0.25f * Size); break;
-	case ELyudFumaroleKind::Steam: Loop = S->AttachLoop(TEXT("north_vent"), RootComponent, 0.1f); break;
-	case ELyudFumaroleKind::MudPot: Loop = S->AttachLoop(TEXT("north_mudpot"), RootComponent, 0.6f); break;
-	default: Loop = S->AttachLoop(TEXT("north_spring"), RootComponent, 0.5f); break;
+	// (each from its own point of the 4..5 s take and a little higher or lower: the valley's ten vents and fifteen steams
+	// are one take each, and near the cone half a dozen play at once; started from the take's top they were one hiss in
+	// step, docs/audits/sound_places_1223.md; a bigger vent a little lower)
+	case ELyudFumaroleKind::Vent: Loop = S->AttachLoop(TEXT("north_vent"), RootComponent, 0.45f + 0.25f * Size, false, 1.5f, 0.07f); break;
+	case ELyudFumaroleKind::Steam: Loop = S->AttachLoop(TEXT("north_vent"), RootComponent, 0.1f, false, 1.5f, 0.08f); break;
+	case ELyudFumaroleKind::MudPot: Loop = S->AttachLoop(TEXT("north_mudpot"), RootComponent, 0.6f, false, 1.5f, 0.09f); break;
+	default: Loop = S->AttachLoop(TEXT("north_spring"), RootComponent, 0.5f, false, 1.5f, 0.05f); break;
 	}
 	if (Loop && Kind == ELyudFumaroleKind::Steam)
 	{
 		// a breath of the vents' hiss, softer and lower
-		Loop->SetPitchMultiplier(0.75f);
+		Loop->SetPitchMultiplier(0.75f * Loop->PitchMultiplier);
+	}
+	else if (Loop && Kind == ELyudFumaroleKind::Vent)
+	{
+		Loop->SetPitchMultiplier((1.06f - 0.1f * FMath::Clamp(Size, 0.f, 1.f)) * Loop->PitchMultiplier);
 	}
 }
 

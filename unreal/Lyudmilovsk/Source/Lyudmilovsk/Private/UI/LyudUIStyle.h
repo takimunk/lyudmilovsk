@@ -45,7 +45,8 @@ namespace LyudUI
 
 	inline const FSlateBrush* HudBrush()
 	{
-		static const FSlateRoundedBoxBrush Brush(FLinearColor(0.02f, 0.017f, 0.014f, 0.62f), 4.f);
+		// 0.72 (was 0.62): body text keeps 5:1 over snow or a lit sky (tools/ui_contrast.py)
+		static const FSlateRoundedBoxBrush Brush(FLinearColor(0.02f, 0.017f, 0.014f, 0.72f), 4.f);
 		return &Brush;
 	}
 
@@ -59,7 +60,8 @@ namespace LyudUI
 	/** A key on a prompt ("E", "ЛКМ", "Shift"): a small lit cap with a warm rim. */
 	inline const FSlateBrush* KeyCapBrush()
 	{
-		static const FSlateRoundedBoxBrush Brush(FLinearColor(0.16f, 0.12f, 0.08f, 0.95f), 4.f, FLinearColor(1.f, 0.78f, 0.47f, 0.85f), 1.f);
+		// opaque and a touch darker (was 0.16, 0.12, 0.08 at 0.95): its 12-13 pt letter 5.3:1 over any world (was 4.3)
+		static const FSlateRoundedBoxBrush Brush(FLinearColor(0.13f, 0.1f, 0.065f, 1.f), 4.f, FLinearColor(1.f, 0.78f, 0.47f, 0.85f), 1.f);
 		return &Brush;
 	}
 

@@ -26,12 +26,15 @@ namespace LyudDiary
 	inline constexpr float Margin = 64.f;
 	inline constexpr float UnitsPerCm = 40.f;
 
+	// WCAG contrast on the paper (tools/ui_contrast.py, docs/audits/screens_1223.md): ink 5.6, soft ink 4.0, pencil 4.7 (the
+	// notes, steps and descriptions), faint pencil 3.3 (hints, slots, dates, what is done), red 4.0, green 4.9. Before
+	// 1223 the pencils were 2.5 and 1.5 (a hint in faint pencil was hard to read at 720p), the red and green under 3.
 	inline const FLinearColor Ink(0.075f, 0.1f, 0.27f);
-	inline const FLinearColor InkSoft(0.16f, 0.2f, 0.4f, 0.9f);
-	inline const FLinearColor Pencil(0.27f, 0.26f, 0.29f, 0.92f);
-	inline const FLinearColor PencilFaint(0.3f, 0.29f, 0.32f, 0.5f);
-	inline const FLinearColor Red(0.66f, 0.14f, 0.09f);
-	inline const FLinearColor Green(0.2f, 0.42f, 0.2f);
+	inline const FLinearColor InkSoft(0.1f, 0.13f, 0.32f, 0.92f);
+	inline const FLinearColor Pencil(0.12f, 0.115f, 0.135f, 0.95f);
+	inline const FLinearColor PencilFaint(0.13f, 0.126f, 0.14f, 0.8f);
+	inline const FLinearColor Red(0.5f, 0.08f, 0.05f);
+	inline const FLinearColor Green(0.05f, 0.16f, 0.05f);
 	inline const FLinearColor Highlight(1.f, 0.88f, 0.22f, 0.4f);
 	inline const FLinearColor Paper(0.95f, 0.93f, 0.87f);
 	inline const FLinearColor Sticky(1.f, 0.93f, 0.55f);

@@ -17,13 +17,13 @@ void ULyudAmbienceSynth::SetParams(const LyudAudio::FAmbienceParams& InParams)
 	Params = InParams;
 }
 
-void ULyudAmbienceSynth::Strike(float DistanceM, float Pan)
+void ULyudAmbienceSynth::Strike(float DistanceM, float Pan, float Gain)
 {
-	SynthCommand([this, DistanceM, Pan]()
+	SynthCommand([this, DistanceM, Pan, Gain]()
 	{
 		if (Bed)
 		{
-			Bed->Strike(DistanceM, Pan);
+			Bed->Strike(DistanceM, Pan, Gain);
 		}
 	});
 }

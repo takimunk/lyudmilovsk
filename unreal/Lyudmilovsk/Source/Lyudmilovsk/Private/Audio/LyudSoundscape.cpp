@@ -1,4 +1,5 @@
 #include "Audio/LyudSoundscape.h"
+#include "Dev/LyudSoundLog.h"
 #include "LyudMath.h"
 #include "Sky/LyudSkyFind.h"
 
@@ -28,6 +29,7 @@
 #include "HAL/PlatformProperties.h"
 #include "Animation/SkeletalMeshActor.h"
 #include "Kismet/GameplayStatics.h"
+#include "Sound/SoundWave.h"
 #include "TimerManager.h"
 #include "LyudAmbienceSynth.h"
 #include "SoundscapeDay.h"
@@ -1187,6 +1189,7 @@ void ULyudSoundscapeSubsystem::PlayAt(FName Pool, const FVector& Where, float Vo
 	USoundBase* S = PickPool(Pool, TakeGain, P);
 	if (!S || !P)
 	{
+		LyudSoundLog::Note(Pool, false);
 		return;
 	}
 	// the same pool twice in the same instant at the same spot (an act and its echo through two paths, two triggers in
@@ -1201,6 +1204,7 @@ void ULyudSoundscapeSubsystem::PlayAt(FName Pool, const FVector& Where, float Vo
 	{
 		P->Limit = MakeLimit(6);
 	}
+	LyudSoundLog::Note(Pool, true);
 	UGameplayStatics::PlaySoundAtLocation(this, S, Where, FRotator::ZeroRotator, Volume * TakeGain * MasterVolume * EffectsVolume,
 		FMath::FRandRange(1.f - PitchJitter, 1.f + PitchJitter), 0.f, Attenuation, P->Limit);
 }
@@ -1215,6 +1219,7 @@ void ULyudSoundscapeSubsystem::PlaySoundAt(USoundBase* Sound, const FVector& Whe
 	{
 		LooseLimit = MakeLimit(12);
 	}
+	LyudSoundLog::Note(Sound->GetFName(), true);
 	UGameplayStatics::PlaySoundAtLocation(this, Sound, Where, FRotator::ZeroRotator, Volume * AssetGain(Sound) * MasterVolume * EffectsVolume, Pitch, 0.f,
 		NearAttenuation, LooseLimit);
 }
@@ -1224,7 +1229,7 @@ void ULyudSoundscapeSubsystem::PlayEffect(FName Pool, const FVector& Where, floa
 	PlayAt(Pool, Where, Volume, NearAttenuation, 0.03f);
 }
 
-UAudioComponent* ULyudSoundscapeSubsystem::AttachLoop(FName Pool, USceneComponent* Parent, float Volume, bool bClose, float FadeInSeconds)
+UAudioComponent* ULyudSoundscapeSubsystem::AttachLoop(FName Pool, USceneComponent* Parent, float Volume, bool bClose, float FadeInSeconds, float Vary)
 {
 	if (!Parent)
 	{
@@ -1243,12 +1248,23 @@ UAudioComponent* ULyudSoundscapeSubsystem::AttachLoop(FName Pool, USceneComponen
 	Volume *= TakeGain;
 	// (never quite zero: a loop started with the sliders at nothing would not be there to turn up when they are moved)
 	const float Given = FMath::Max(Volume * MasterVolume * EffectsVolume, 0.001f);
+	// Vary: one of many of the same take (the valley's vents, the vending machines, the stations' halls) starts somewhere
+	// in it and a little higher or lower, so two side by side are two things, not one loop twice in step
+	// (docs/audits/sound_places_1223.md); a looping wave reports an endless duration, its own length is Duration
+	float StartAt = 0.f, Pitch = 1.f;
+	if (Vary > 0.f)
+	{
+		const USoundWave* Wave = Cast<USoundWave>(S);
+		StartAt = LyudAudio::Places::LoopStart(FMath::FRand(), Wave ? Wave->Duration : 0.f);
+		Pitch = LyudAudio::Places::LoopPitch(FMath::FRand(), Vary);
+	}
 	UAudioComponent* A = UGameplayStatics::SpawnSoundAttached(S, Parent, NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset,
-		true, Given, 1.f, 0.f, bClose ? RoomAttenuation.Get() : NearAttenuation.Get(), nullptr, false);
+		true, Given, Pitch, StartAt, bClose ? RoomAttenuation.Get() : NearAttenuation.Get(), nullptr, false);
 	if (A && FadeInSeconds > 0.f)
 	{
-		// restarted at once as a fade from silence (the same frame: nothing of the hard start reaches the speakers)
-		A->FadeIn(FadeInSeconds, 1.f);
+		// restarted at once as a fade from silence (the same frame: nothing of the hard start reaches the speakers), from
+		// the same point of the take
+		A->FadeIn(FadeInSeconds, 1.f, StartAt);
 	}
 	if (A)
 	{
@@ -1558,6 +1574,8 @@ struct FLyudSoundscapeDayFill
 		In.OverWater = S.bOverWater ? 1.f : 0.f;
 		// the town's centre: map (-330, 900) m (docs/world_map.md; world cm = map x 100, map y x 100 + the portal's 790)
 		In.TownDistM = float(FVector::Dist2D(S.Listener, FVector(-33000.0, 90790.0, 0.0))) / 100.f;
+		// (Akademgorodok, map -240.2, 625: Unreal y is the map's + the portal's 7.9 m)
+		In.AcademDistM = float(FVector::Dist2D(S.Listener, FVector(-24020.0, 63290.0, 0.0))) / 100.f;
 		// a wood's crowns closed overhead (the near conifers, the broadleaves in leaf weigh half)
 		In.Canopy = FMath::Clamp(S.Conifer + 0.5f * S.Leafy * S.LeafSeason, 0.f, 1.f);
 	}
@@ -2263,6 +2281,16 @@ void ULyudSoundscapeSubsystem::UpdateFar(float DeltaTime)
 	if (Due(TEXT("dog_bark_far"), Rates.DogFar))
 	{
 		PlayAt(TEXT("dog_bark_far"), FarPoint(Inland, 70.f), 0.4f, FarAttenuation, 0.06f);
+	}
+	// the North's steaming cone (north.json cones "cone", map -560, 3535: Unreal y is the map's + the portal's 7.9 m)
+	// grumbling now and then under the Fumarole Valley: the bed's thunder voice, always a far low roll (SoundscapePlaces.h)
+	{
+		static const FVector2D Cone(-56000.0, 354290.0);
+		const float ConeM = float(FVector2D::Distance(Cone, FVector2D(Listener.X, Listener.Y))) / 100.f;
+		if (Bed && Due(TEXT("volcano"), LyudAudio::Places::VolcanoRumble(ConeM, DayIn.WindEar, DayIn.SunDeg)))
+		{
+			Bed->Strike(ConeM + LyudAudio::Places::VolcanoDepthM, PanOf(FVector(Cone.X, Cone.Y, Listener.Z)), LyudAudio::Places::VolcanoGain(ConeM));
+		}
 	}
 	// the town's murmur: by the town's own clock, round the town, outdoors, stepping back by the surf (SoundscapeDay.h);
 	// one loop of 20 s heard all day, so its level wanders a little and each time it comes up it starts elsewhere in it

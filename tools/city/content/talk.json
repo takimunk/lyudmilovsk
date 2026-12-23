@@ -3392,24 +3392,39 @@
  },
  "tones": {
   "hall_quiet": {
-   "about": "a quiet public hall: soft room tone, a far murmur, a slow wall clock (the cable car station's hall loop)",
+   "about": "the vaulted community hall (P-HALL): the big room's hush, now and then a far door, the old boards, papers on a table (docs/audits/sound_places_1223.md)",
    "loop": "station_hall",
    "volume": 0.22,
+   "shots": [
+    "rest_door",
+    "wood_creak",
+    "diary_pages"
+   ],
+   "every": [
+    22,
+    65
+   ],
+   "shot_volume": 0.3,
+   "closed": "hall_shut",
    "windows": 0.4,
    "floor": "lino"
   },
   "reading_room": {
-   "about": "a library or a reading room: the hall's hush quieter, now and then a page (diary_page: the wav is in audio/sfx, plays once imported)",
+   "about": "a library or a reading room: the hall's hush quieter, a page turned, a pencil, a sheaf of papers squared (docs/audits/sound_places_1223.md)",
    "loop": "station_hall",
    "volume": 0.12,
    "shots": [
-    "diary_page"
+    "diary_page",
+    "diary_page",
+    "pencil_scratch",
+    "diary_pages"
    ],
    "every": [
-    14,
-    40
+    10,
+    30
    ],
    "shot_volume": 0.35,
+   "closed": "hall_shut",
    "windows": 0.7,
    "floor": "wood"
   },
@@ -3471,15 +3486,18 @@
    "floor": "tile"
   },
   "shop_room": {
-   "about": "a shop: quiet, the till's coins now and then",
+   "about": "a shop: quiet, the till's coins, paper round a purchase, the door's bell as someone comes in (docs/audits/sound_places_1223.md)",
    "loop": "station_hall",
    "volume": 0.12,
    "shots": [
-    "rest_coins"
+    "rest_coins",
+    "rest_coins",
+    "paper_tear",
+    "shop_bell"
    ],
    "every": [
-    16,
-    45
+    14,
+    40
    ],
    "shot_volume": 0.35,
    "windows": 0.5,
@@ -3508,24 +3526,38 @@
    "floor": "tile"
   },
   "sport_hall": {
-   "about": "a sports hall: a ball bouncing (ball_bounce: tools/town_sounds.py, the stand-in plays until it is imported)",
+   "about": "a sports hall: a ball bouncing, table tennis at the far end, the coach's whistle now and then (docs/audits/sound_places_1223.md)",
    "loop": "station_hall",
    "volume": 0.14,
    "shots": [
-    "ball_bounce"
+    "ball_bounce",
+    "ball_bounce",
+    "pingpong_ball",
+    "pingpong_ball",
+    "whistle_short"
    ],
    "every": [
-    5,
-    12
+    4,
+    11
    ],
    "shot_volume": 0.4,
    "windows": 0.3,
    "floor": "wood"
   },
   "clock_room": {
-   "about": "a clockmaker's or a keeper's room: a wall clock ticking once a second (clock_tick: tools/town_sounds.py; the stopwatch stands in until it is imported)",
+   "about": "a clockmaker's or a repairer's (keys, shoes, watches): a wall clock ticking once a second, the stitching machine, a drawer of parts, the till (docs/audits/sound_places_1223.md)",
    "loop": "clock_tick",
    "volume": 0.18,
+   "shots": [
+    "sewing_rattle",
+    "drawer_slide",
+    "rest_coins"
+   ],
+   "every": [
+    20,
+    55
+   ],
+   "shot_volume": 0.3,
    "windows": 0.3,
    "floor": "wood"
   },
@@ -3597,37 +3629,47 @@
    "floor": "lino"
   },
   "flat_night": {
-   "about": "a block of flats at night (23..7, docs/audits/sound_places_1222.md): the radios off, only a kitchen's fridge humming somewhere in the house, very low",
+   "about": "a block of flats at night (23..7, docs/audits/sound_places_1222.md): the radios off, only a kitchen's fridge humming somewhere in the house, very low; now and then the house settling, a tap upstairs (docs/audits/sound_places_1223.md)",
    "loop": "vending_hum",
    "volume": 0.05,
+   "shots": [
+    "wood_creak",
+    "tap_water"
+   ],
+   "every": [
+    60,
+    180
+   ],
+   "shot_volume": 0.15,
    "windows": 0.5,
    "floor": "lino"
   },
   "lighthouse_room": {
-   "about": "the lighthouse keeper's room (P-PIER): a hush high over the sea, the keeper's cat purring, the buoy's bell and a far foghorn now and then, the wind at the glass",
-   "loop": "station_hall",
-   "volume": 0.08,
+   "about": "the lighthouse keeper's room (P-PIER): the keeper's cat asleep somewhere near, purring; the buoy's bell, a far foghorn, a ship, the old boards; the wind at the glass (docs/audits/sound_places_1223.md)",
+   "loop": "cat_purr",
+   "volume": 0.05,
    "shots": [
     "purr",
     "buoy_bell",
     "foghorn_far",
-    "ship_horn_far"
+    "ship_horn_far",
+    "wood_creak"
    ],
    "every": [
     16,
     45
    ],
    "shot_volume": 0.3,
-   "windows": 1.0,
    "weather": {
     "rain": "lighthouse_storm"
    },
+   "windows": 1.0,
    "floor": "wood"
   },
   "lighthouse_storm": {
-   "about": "the lighthouse in the rain and the storm: the keeper's radio crackles with ship talk (static, the dial, morse), the wind and the rain on every pane",
-   "loop": "station_hall",
-   "volume": 0.1,
+   "about": "the lighthouse in the rain and the storm: the keeper's receiver on, hissing between ship talk (the dial, morse, the pips), the wind and the rain on every pane (docs/audits/sound_places_1223.md)",
+   "loop": "radio_static",
+   "volume": 0.14,
    "shots": [
     "morse_beep",
     "radio_tune",
@@ -3644,25 +3686,366 @@
    "shot_volume": 0.42,
    "windows": 1.0,
    "floor": "wood"
+  },
+  "hall_shut": {
+   "about": "a public building after hours (the school, the clinic, the library, the clubs): no hush of people, one wall clock in the corridor (docs/audits/sound_places_1223.md)",
+   "loop": "clock_tick",
+   "volume": 0.1,
+   "windows": 0.4,
+   "floor": "lino"
+  },
+  "school_hall": {
+   "about": "the school (P-SCHOOL): the corridors' hush, chalk on a board behind a door, a pencil, exercise books (docs/audits/sound_places_1223.md)",
+   "loop": "station_hall",
+   "volume": 0.16,
+   "shots": [
+    "chalk",
+    "chalk",
+    "pencil_scratch",
+    "diary_page",
+    "diary_pages"
+   ],
+   "every": [
+    9,
+    26
+   ],
+   "shot_volume": 0.35,
+   "closed": "hall_shut",
+   "windows": 0.5,
+   "floor": "lino"
+  },
+  "clinic_hall": {
+   "about": "the clinic (P-CLINIC): the strip lights' and the lift's hum, the reception's telephone dialled, a nurse's tray, a card turned over, a door (docs/audits/sound_places_1223.md)",
+   "loop": "lift_hum",
+   "volume": 0.1,
+   "shots": [
+    "phone_dial",
+    "rest_tray",
+    "diary_pages",
+    "rest_door"
+   ],
+   "every": [
+    12,
+    35
+   ],
+   "shot_volume": 0.3,
+   "closed": "hall_shut",
+   "windows": 0.4,
+   "floor": "tile"
+  },
+  "sanatorium_hall": {
+   "about": "the Druzhba sanatorium (P-SANATORIUM): the residents talking low in the round lounge, table tennis, tea glasses, a radio, the lift's bell; carpets (docs/audits/sound_places_1223.md)",
+   "loop": "rest_room",
+   "volume": 0.12,
+   "shots": [
+    "pingpong_ball",
+    "pingpong_ball",
+    "cup_clink",
+    "radio_tune",
+    "lift_ding"
+   ],
+   "every": [
+    8,
+    22
+   ],
+   "shot_volume": 0.3,
+   "night": "sanatorium_night",
+   "night_hours": [
+    22,
+    7
+   ],
+   "windows": 0.5,
+   "floor": "carpet"
+  },
+  "sanatorium_night": {
+   "about": "the sanatorium after lights out (22..7): the corridors' hush, a door down the hall, the lift once in a while (docs/audits/sound_places_1223.md)",
+   "loop": "station_hall",
+   "volume": 0.08,
+   "shots": [
+    "rest_door",
+    "lift_ding"
+   ],
+   "every": [
+    40,
+    120
+   ],
+   "shot_volume": 0.22,
+   "windows": 0.5,
+   "floor": "carpet"
+  },
+  "club_hall": {
+   "about": "a culture house or a workers' club (P-CLUB2, P-CLUB3): the hall's hush, chess pieces set down, table tennis in the next room, the parquet, papers (docs/audits/sound_places_1223.md)",
+   "loop": "station_hall",
+   "volume": 0.18,
+   "shots": [
+    "chess_piece",
+    "chess_piece",
+    "pingpong_ball",
+    "diary_pages",
+    "wood_creak"
+   ],
+   "every": [
+    8,
+    24
+   ],
+   "shot_volume": 0.32,
+   "closed": "hall_shut",
+   "windows": 0.4,
+   "floor": "wood"
+  },
+  "market_hall": {
+   "about": "the market hall under its shell (P-MARKET): voices along the stalls, change counted, paper round a purchase, the scales (docs/audits/sound_places_1223.md)",
+   "loop": "rest_room",
+   "volume": 0.16,
+   "shots": [
+    "rest_coins",
+    "paper_tear",
+    "scale_clunk",
+    "rest_coins",
+    "paper_rustle"
+   ],
+   "every": [
+    5,
+    14
+   ],
+   "shot_volume": 0.35,
+   "closed": "empty_room",
+   "windows": 0.6,
+   "floor": "tile"
+  },
+  "barber_room": {
+   "about": "a barber's: scissors, the hot towel's steam, the till; the shop's hush under them (docs/audits/sound_places_1223.md)",
+   "loop": "station_hall",
+   "volume": 0.1,
+   "shots": [
+    "scissors",
+    "scissors",
+    "scissors",
+    "steam_hiss",
+    "rest_coins"
+   ],
+   "every": [
+    6,
+    18
+   ],
+   "shot_volume": 0.35,
+   "windows": 0.5,
+   "floor": "tile"
+  },
+  "souvenir_room": {
+   "about": "a souvenir shop: a music box on the shelf wound by somebody, the till, paper round a present, the door's bell (docs/audits/sound_places_1223.md)",
+   "loop": "station_hall",
+   "volume": 0.1,
+   "shots": [
+    "music_box",
+    "rest_coins",
+    "paper_tear",
+    "shop_bell",
+    "rest_coins"
+   ],
+   "every": [
+    16,
+    45
+   ],
+   "shot_volume": 0.3,
+   "windows": 0.5,
+   "floor": "tile"
+  },
+  "photo_room": {
+   "about": "a photo studio: the camera's shutter and its slide, prints in a sleeve, the till (docs/audits/sound_places_1223.md)",
+   "loop": "station_hall",
+   "volume": 0.1,
+   "shots": [
+    "slide_click",
+    "slide_click",
+    "diary_pages",
+    "rest_coins"
+   ],
+   "every": [
+    14,
+    40
+   ],
+   "shot_volume": 0.3,
+   "windows": 0.5,
+   "floor": "tile"
+  },
+  "farlight_room": {
+   "about": "the Far Light's keeper's house on the rock (P-FARLIGHT): the lamp's clockwork ticking, the buoy, a far foghorn, the time pips on the keeper's set, the boards (docs/audits/sound_places_1223.md)",
+   "loop": "clock_tick",
+   "volume": 0.14,
+   "shots": [
+    "buoy_bell",
+    "foghorn_far",
+    "wood_creak",
+    "radio_pips"
+   ],
+   "every": [
+    18,
+    50
+   ],
+   "shot_volume": 0.3,
+   "windows": 1.0,
+   "floor": "wood"
+  },
+  "office_room": {
+   "about": "the bridge house's offices and lobby (P-BRIDGEHOUSE): the lifts in their shaft, a telephone dialled, a pencil, papers, a stamp, the lift's bell (docs/audits/sound_places_1223.md)",
+   "loop": "lift_hum",
+   "volume": 0.07,
+   "shots": [
+    "phone_dial",
+    "pencil_scratch",
+    "diary_pages",
+    "lift_ding",
+    "stamp_thump"
+   ],
+   "every": [
+    12,
+    35
+   ],
+   "shot_volume": 0.3,
+   "closed": "hall_shut",
+   "windows": 0.5,
+   "floor": "lino"
+  },
+  "kiosk_paper": {
+   "about": "the newspaper kiosk at the stop (P-KIOSK1): papers folded, change, the payphone dialled (docs/audits/sound_places_1223.md)",
+   "shots": [
+    "paper_rustle",
+    "rest_coins",
+    "phone_dial",
+    "paper_rustle"
+   ],
+   "every": [
+    14,
+    40
+   ],
+   "shot_volume": 0.3,
+   "windows": 0.3,
+   "floor": "tile"
+  },
+  "kiosk_tobacco": {
+   "about": "the tobacconist's kiosk (P-KIOSK3): a lighter tried, a pack opened, change, the scales (docs/audits/sound_places_1223.md)",
+   "shots": [
+    "lighter_flick",
+    "pack_open",
+    "rest_coins",
+    "scale_clunk"
+   ],
+   "every": [
+    16,
+    45
+   ],
+   "shot_volume": 0.3,
+   "windows": 0.3,
+   "floor": "tile"
+  },
+  "kiosk_flowers": {
+   "about": "the florist's kiosk (P-KIOSK4): paper round the stems, the scissors, the watering can, change (docs/audits/sound_places_1223.md)",
+   "shots": [
+    "paper_tear",
+    "scissors",
+    "tap_water",
+    "rest_coins"
+   ],
+   "every": [
+    14,
+    40
+   ],
+   "shot_volume": 0.3,
+   "windows": 0.3,
+   "floor": "tile"
+  },
+  "kiosk_tickets": {
+   "about": "the cable car's ticket kiosk (P-KIOSK5): the ticket punch, change, the ledger's pages (docs/audits/sound_places_1223.md)",
+   "shots": [
+    "ticket_punch",
+    "ticket_punch",
+    "rest_coins",
+    "diary_page"
+   ],
+   "every": [
+    12,
+    35
+   ],
+   "shot_volume": 0.3,
+   "windows": 0.3,
+   "floor": "tile"
+  },
+  "lifeguard_room": {
+   "about": "a lifeguard tower: the receiver hissing low, the whistle, the megaphone keyed, the water log's pages (docs/audits/sound_places_1223.md)",
+   "loop": "radio_static",
+   "volume": 0.08,
+   "shots": [
+    "whistle_short",
+    "diary_page",
+    "radio_tune",
+    "diary_page"
+   ],
+   "every": [
+    20,
+    60
+   ],
+   "shot_volume": 0.3,
+   "windows": 1.0,
+   "floor": "wood"
+  },
+  "wall_flat": {
+   "about": "an open flat in the sea wall: a kitchen clock, a cup set down, the tap, a radio turned for the news, a kettle now and then; the fridge at night (docs/audits/sound_places_1223.md)",
+   "loop": "clock_tick",
+   "volume": 0.1,
+   "shots": [
+    "cup_clink",
+    "cup_clink",
+    "tap_water",
+    "radio_tune",
+    "kettle_whistle",
+    "cup_clink"
+   ],
+   "every": [
+    30,
+    80
+   ],
+   "shot_volume": 0.28,
+   "night": "flat_night",
+   "windows": 0.6,
+   "floor": "lino"
+  },
+  "boathouse": {
+   "about": "the yacht school's boathouse (S-SAIL-SCHOOL): the old timber creaking, a block clicking, a rope, a buckle, a halyard slapping outside (docs/audits/sound_places_1223.md)",
+   "loop": "ship_creak",
+   "volume": 0.06,
+   "shots": [
+    "sail_block_click",
+    "sail_rope_creak",
+    "sail_buckle",
+    "sail_halyard_slap"
+   ],
+   "every": [
+    10,
+    30
+   ],
+   "shot_volume": 0.3,
+   "windows": 0.5,
+   "floor": "wood"
   }
  },
  "tone_by": {
   "_doc": "first found: the plot id, unit:<variant> (a promenade unit), the building type, the plot kind",
   "P-LIBRARY": "reading_room",
-  "P-CLINIC": "hall_quiet",
-  "P-SANATORIUM": "hall_quiet",
+  "P-CLINIC": "clinic_hall",
+  "P-SANATORIUM": "sanatorium_hall",
   "P-HALL": "hall_quiet",
-  "P-CLUB2": "hall_quiet",
-  "P-CLUB3": "hall_quiet",
+  "P-CLUB2": "club_hall",
+  "P-CLUB3": "club_hall",
   "P-STORE": "store_floor",
-  "P-MARKET": "shop_room",
+  "P-MARKET": "market_hall",
   "P-CAFE": "cafe_room",
   "P-WAVE": "shop_room",
   "P-T4H2": "shop_room",
   "P-T2H2": "cafe_room",
   "P-T3H3": "cafe_room",
   "P-T3SPORT": "sport_hall",
-  "P-SCHOOL": "hall_quiet",
+  "P-SCHOOL": "school_hall",
   "P-PIER": "lighthouse_room",
   "P-KIOSK6": "clock_room",
   "P-KIOSK2": "cold_counter",
@@ -3672,13 +4055,23 @@
   "unit:bakery": "kitchen_shop",
   "unit:pasty": "kitchen_shop",
   "unit:fish": "cold_counter",
-  "unit:souvenirs": "shop_room",
+  "unit:souvenirs": "souvenir_room",
   "unit:books": "reading_room",
-  "unit:photo": "shop_room",
-  "unit:barber": "shop_room",
+  "unit:photo": "photo_room",
+  "unit:barber": "barber_room",
   "unit:rental": "shop_room",
   "unit:workshop": "clock_room",
-  "residential": "flat_radio"
+  "residential": "flat_radio",
+  "P-FARLIGHT": "farlight_room",
+  "P-BRIDGEHOUSE": "office_room",
+  "P-KIOSK1": "kiosk_paper",
+  "P-KIOSK3": "kiosk_tobacco",
+  "P-KIOSK4": "kiosk_flowers",
+  "P-KIOSK5": "kiosk_tickets",
+  "P-LIFEGUARD1": "lifeguard_room",
+  "P-LIFEGUARD2": "lifeguard_room",
+  "S-SAIL-SCHOOL": "boathouse",
+  "wall_flat": "wall_flat"
  },
  "sound_alias": {
   "_doc": "an act's sound the soundscape has no pool for -> an existing pool of the same kind (interiors.py writes the alias)",

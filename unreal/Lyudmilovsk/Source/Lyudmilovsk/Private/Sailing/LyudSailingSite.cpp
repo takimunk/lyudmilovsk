@@ -618,7 +618,7 @@ void ULyudSailing::SiteHours()
 		ULyudSoundscapeSubsystem* Scape = Want != 0 ? ULyudSoundscapeSubsystem::Get(this) : nullptr;
 		if (Scape && MastFlags.Num() > 0 && MastFlags[0])
 		{
-			HalyardLoop = Scape->AttachLoop(Want == 2 ? TEXT("sail_halyard_chorus_fresh") : TEXT("sail_halyard_chorus_light"), MastFlags[0], 1.f);
+			HalyardLoop = Scape->AttachLoop(Want == 2 ? TEXT("sail_halyard_chorus_fresh") : TEXT("sail_halyard_chorus_light"), MastFlags[0], 1.f, false, 0.f, 0.02f);
 		}
 	}
 	if (HalyardLoop)
