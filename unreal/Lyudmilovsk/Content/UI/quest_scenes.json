@@ -3208,6 +3208,104 @@
     "ship_senya.gull_thief.1"
    ],
    "diary": "journal.heard.ship_senya_gull_thief"
+  },
+  {
+   "id": "tyoma_stars_slept",
+   "person": "kid_boy",
+   "quest": "fest_perseids",
+   "stages": [
+    "done"
+   ],
+   "within_m": 5,
+   "lines": [
+    "kid_boy.stars_slept.1"
+   ],
+   "note": "Perseids, 12 August, 22:30-02:00 over the beach; Tyoma is in bed by then and at the Sega in the club after school on the days after. Timeless: said whenever the hero passes him after the night.",
+   "diary": "journal.heard.tyoma_stars_slept"
+  },
+  {
+   "id": "vera_sun_green_spot",
+   "person": "girl_a",
+   "quest": "fest_sun_day",
+   "stages": [
+    "done"
+   ],
+   "within_m": 5,
+   "lines": [
+    "girl_a.sun_green_spot.1"
+   ],
+   "note": "Big Sun Day: the zenith on the square at noon, the kites in the afternoon, the sunset from the promenade; Vera codes on the Spectrum in the club. Said on any later visit.",
+   "diary": "journal.heard.vera_sun_green_spot"
+  },
+  {
+   "id": "nao_town_day_wave",
+   "person": "nao",
+   "quest": "fest_city_day",
+   "stages": [
+    "done"
+   ],
+   "within_m": 6,
+   "lines": [
+    "nao.town_day_wave.1"
+   ],
+   "note": "Town Day: the parade along the promenade by day, the fireworks over the pier at night; Nao stands by the club's exit 10-21. Said on the hero's next pass by the door.",
+   "diary": "journal.heard.nao_town_day_wave"
+  },
+  {
+   "id": "stas_sail_next_year",
+   "person": "guy_a",
+   "quest": "fest_sail_opening",
+   "stages": [
+    "done"
+   ],
+   "within_m": 5,
+   "lines": [
+    "guy_a.sail_next_year.1"
+   ],
+   "note": "The sailing season opens (the Luch school's parade of sail from the pier, tea at the boathouse); Stas plays matches in the club from two until night. Said on a later visit.",
+   "diary": "journal.heard.stas_sail_next_year"
+  },
+  {
+   "id": "timur_boats_smell_sea",
+   "person": "guy_b",
+   "quest": "fest_sail_closing",
+   "stages": [
+    "done"
+   ],
+   "within_m": 5,
+   "lines": [
+    "guy_b.boats_smell_sea.1"
+   ],
+   "note": "The sailing season closes (the boats carried into the boathouse, the farewell bonfire); Timur works at the warehouse from half past seven and dozes in his chair in the club. Said on a later visit.",
+   "diary": "journal.heard.timur_boats_smell_sea"
+  },
+  {
+   "id": "nao_town_was_waiting",
+   "person": "nao",
+   "quest": "awakening",
+   "stages": [
+    "done"
+   ],
+   "within_m": 6,
+   "lines": [
+    "nao.town_was_waiting.1"
+   ],
+   "note": "The first quest ends at the upper cable car station; owner_supper's first stage sends the hero back to the club door, where Nao stands 10-21.",
+   "diary": "journal.heard.nao_town_was_waiting"
+  },
+  {
+   "id": "owner_spring_smell",
+   "person": "owner",
+   "quest": "mineral_water",
+   "stages": [
+    "done"
+   ],
+   "within_m": 4,
+   "lines": [
+    "owner.spring_smell.1"
+   ],
+   "note": "The pump room of the Druzhba sanatorium; the owner sits in his booth by the club's entrance from noon till two in the morning and knows people by smell and sound (the braid, the sun on his neck).",
+   "diary": "journal.heard.owner_spring_smell"
   }
  ]
 }

@@ -338,6 +338,9 @@ suite check_save_roundtrip    - python3 tools/check_save_roundtrip.py
 suite check_unused_lines      - python3 tools/check_unused_lines.py
 suite check_item_icons        - python3 tools/check_item_icons.py
 suite check_reward_gates      - python3 tools/check_reward_gates.py
+# every quest walked as a player: endings, steps before/out of order, save/load mid-quest, hints, calendar windows
+# (docs/audits/quest_walk_1222.md)
+suite check_quest_walk        - python3 tools/check_quest_walk.py
 
 # --- the table ----------------------------------------------------------------------------------------------------------
 echo

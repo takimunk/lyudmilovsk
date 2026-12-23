@@ -1379,7 +1379,8 @@
        "event": "do",
        "target": "t1h1_water"
       }
-     ]
+     ],
+     "no_skip": true
     },
     {
      "id": "diary",
@@ -1430,7 +1431,8 @@
        "event": "do",
        "target": "t1h1b_keys"
       }
-     ]
+     ],
+     "no_skip": true
     },
     {
      "id": "listen",

@@ -460,6 +460,11 @@
   "en": "In the morning the kettle has not cooled from the night: the radio amateur must have been drinking it on air until dawn.",
   "ja": "朝、やかんは夜のぬくもりを残している。無線家は夜明けまで交信しながら飲んでいたらしい。"
  },
+ "city.t1h4.kettle.watch": {
+  "ru": "Чай в чайнике настоялся до крепости дёгтя. Пью его у окна и вписываю в журнал Гуннара то, что поймал: время, позывной, слышимость. Чернилами, как он. Где-то за морем станция на прощание отстукивает «73».",
+  "en": "The tea in the kettle has stewed as strong as tar. I drink it by the window and write what I caught into Gunnar's log: the time, the call sign, the signal. In ink, the way he does. Somewhere across the sea a station taps out a parting \"73\".",
+  "ja": "やかんのお茶はタールみたいに濃く出ている。窓辺で飲みながら、捕まえたものをグンナルの記録に書きこむ。時刻、コールサイン、信号の強さ。彼と同じくインクで。海のむこうのどこかで、ある局が別れの「73」を打っている。"
+ },
  "city.coll.okafor_radio.title": {
   "ru": "Станция Гуннара",
   "en": "Gunnar's station",
@@ -833,7 +838,7 @@
  "quest.home_okafor_dx.desc": {
   "ru": "Второй приёмник Гуннара поймал что-то на краю шкалы. На коробке ротатора карандашом: «ДХ — ночью!» Похоже, он оставил мне ночную вахту.",
   "en": "Gunnar's second set caught something at the edge of the scale. Pencilled on the rotator box: \"DX at night!\" It looks like he has left me the night watch.",
-  "ja": "グンナルの二台目の受信機が、目盛りの端で何かを拾った。ローテーターの箱に鉛筆で「DXは夜に！」。夜の当直を任されたらしい。"
+  "ja": "グンナルの二台目の受信機が、目盛りの端で何かを拾った。ローテーターの箱に鉛筆で「DXは夜に！」。夜の当直を僕に任せたらしい。"
  },
  "quest.home_okafor_dx.beam.log": {
   "ru": "Повернуть антенну к дальним станциям. Лучше после десяти вечера.",
@@ -856,9 +861,9 @@
   "ja": "テーブルの書き置きを読む"
  },
  "quest.home_okafor_dx.tea.log": {
-  "ru": "Ночная вахта без чая — не вахта. Чайник Гуннара ещё тёплый.",
-  "en": "A night watch without tea is no watch. Gunnar's kettle is still warm.",
-  "ja": "お茶のない夜の当直は当直ではない。グンナルのやかんは、まだ温かい。"
+  "ru": "Ночная вахта без чая — не вахта.",
+  "en": "A night watch without tea is no watch.",
+  "ja": "お茶のない夜の当直は当直ではない。"
  },
  "quest.home_okafor_dx.tea.obj": {
   "ru": "Налить чаю из чайника Гуннара",
@@ -866,9 +871,9 @@
   "ja": "グンナルのやかんからお茶を注ぐ"
  },
  "quest.home_okafor_dx.done": {
-  "ru": "В журнале новая строчка моим почерком. Утром Гуннар её подчеркнёт и допишет: «Молодец. 73».",
-  "en": "A new line in the log in my handwriting. In the morning Gunnar will underline it and add: \"Well done. 73.\"",
-  "ja": "記録に、僕の字で新しい一行。朝になればグンナルが下線を引き、書き足すだろう。「よくやった。73」。"
+  "ru": "В журнале новая строчка моим почерком: время, позывной, слышимость. Кружку я поставил слева, где ей место. Утром Гуннар подчеркнёт строчку и допишет: «Молодец. 73».",
+  "en": "A new line in the log in my own hand: the time, the call sign, the signal. I put the mug back on the left, where it lives. In the morning Gunnar will underline the line and add: \"Well done. 73.\"",
+  "ja": "記録に、僕の字で新しい一行。時刻、コールサイン、信号の強さ。マグは左の、いつもの場所に戻した。朝になればグンナルが下線を引いて書き足すだろう。「よくやった。73」。"
  },
  "city.coll.okafor_radio.dial": {
   "ru": "Шкала второго приёмника",

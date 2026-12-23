@@ -204,6 +204,11 @@
   "en": "Warm linen smells of powder and iron. I stacked the shirts and matched the socks. One was left without a partner, as usual.",
   "ja": "あたたかい洗濯物は洗剤とアイロンの匂い。シャツを重ねて靴下を組にした。一枚だけ相手がいない、いつも通り。"
  },
+ "city.rcb.fold.sheet": {
+  "ru": "Простыня с крыши пахнет морем и чуть-чуть голубями. Я сложил её вчетверо, потом ещё раз, углом к углу. Нина Павловна зашла за мылом, посмотрела на стопку и сказала: «Ну вот, а говорили, без сушилки нельзя». На краю стола остался свёрток с печеньем.",
+  "en": "The sheet from the roof smells of the sea and a little of pigeons. I folded it in four, then again, corner to corner. Nina Pavlovna came in for soap, looked at the pile and said: \"There, and they said you can't manage without the dryer.\" A twist of biscuits was left on the corner of the table.",
+  "ja": "屋上から取りこんだシーツは海の匂いと、ちょっぴり鳩の匂いがする。四つにたたみ、角と角を合わせてもう一度。石けんを買いに来たニーナ・パヴロヴナが山を見て言った。「ほらね、乾燥機なしじゃ無理だなんて言っていたのに」。机の端にビスケットの包みが残っていた。"
+ },
  "city.rcb.mangle.prompt": {
   "ru": "E — покрутить каток",
   "en": "E — turn the mangle",
@@ -1859,6 +1864,11 @@
   "en": "In a child's hand: \"Noriko's are red!\" And in another, cross one: \"Not mine. Mine are blue. N.\"",
   "ja": "子どもの字で。「赤いのは典子の！」。そして別の、怒った字で。「私のじゃない。私のは青。N」"
  },
+ "city.rcb.slip.pair": {
+  "ru": "Я положил красную варежку на батарею рядом с найдёнышем: правая и левая, одна вязка, даже штопка на большом пальце одинаковая. На бумажке «Чья?» дописал: «Пара здесь». Батарея грела обе сразу.",
+  "en": "I laid the red mitten on the radiator beside the foundling: a right and a left, the same knitting, even the same darn on the thumb. On the \"Whose?\" slip I added: \"The pair is here.\" The radiator warmed them both at once.",
+  "ja": "赤い手袋を暖房の上、拾われた片方の隣に置いた。右と左、同じ編み目、親指の繕いまでそっくり。「誰の？」の紙に書き足した。「対はここに」。暖房がふたつを一度にあたためていた。"
+ },
  "quest.rcb_mitten.title": {
   "ru": "Варежка без пары",
   "en": "The mitten without a partner",
@@ -1883,6 +1893,11 @@
   "ru": "Вторую красную варежку можно поискать в бюро находок на станции или у ворон на берегу. Найду — принесу к батарее.",
   "en": "A second red mitten might turn up in the station's lost and found, or with the crows on the shore. If I find one, I'll bring it to the radiator.",
   "ja": "もう片方の赤い手袋は、駅の遺失物係か、浜のカラスのところで見つかるかもしれない。見つけたら暖房のところへ持っていこう。"
+ },
+ "quest.rcb_mitten.bring.log": {
+  "ru": "Красная варежка у меня. Теперь на второй этаж стеклянной лестницы, к бумажке «Чья?» у батареи.",
+  "en": "I have a red mitten. Now up to the glass stair's second landing, to the \"Whose?\" slip by the radiator.",
+  "ja": "赤い手袋が手に入った。ガラス階段の二階の踊り場、暖房のそばの「誰の？」の紙のところへ。"
  },
  "quest.rcb_mitten.mitten.obj": {
   "ru": "Найти красную варежку",

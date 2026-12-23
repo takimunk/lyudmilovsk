@@ -2093,15 +2093,17 @@ def dumplings_window(B):
 def souvenirs_window(B):
     r = pk.riser(B, -2.75, 0.72, 0.0, 0.0, w=2.2, d=0.5, skirt="fabric_5")
     lo, hi = r["low"], r["high"]
-    pk.model_boat(B, -3.35, hi[1], hi[2], 15.0, hull="CT_PlasterBlue")
+    # (the boats on the street-side low step, the red family on the high step toward the shop: seen from inside, where
+    # the high step hid them)
+    pk.model_boat(B, -3.35, lo[1], lo[2], 15.0, hull="CT_PlasterBlue")
     pk.model_boat(B, -2.25, hi[1], hi[2], -20.0, hull="CT_PlasterRed", L=0.3)
     for k, (u, h, m) in enumerate(((-3.6, 0.2, "CT_PlasterRed"), (-3.42, 0.16, "CT_PlasterYellow"), (-3.28, 0.12, "CT_PlasterGreen"))):
-        pk.matryoshka(B, u, lo[1], lo[2], 0.0, h=h, mat=m)
+        pk.matryoshka(B, u, hi[1], hi[2], 0.0, h=h, mat=m)
     pk.shell_heap(B, -2.6, lo[1], lo[2], 10.0)
     pk.matryoshka(B, -1.95, lo[1], lo[2], -10.0, h=0.18, mat="CT_PlasterBlue")
     # round 11: the red family of three is opened (x_touch_r11.json r11_souvenir_matryoshka; the look point over the big
-    # doll's head, at the high step's front edge, so the hand reaches over the step and takes her by the head)
-    B.thing("souvenir_matryoshka", "machine", (-3.5, lo[1] + 0.05, lo[2] + 0.23), 180.0, what="matryoshka")
+    # doll's head on the high step, so the hand takes her by the head from the shop)
+    B.thing("souvenir_matryoshka", "machine", (-3.5, hi[1] + 0.05, hi[2] + 0.23), 180.0, what="matryoshka")
     _stand_spot(B, "matryoshka", -3.45, 1.15, 0.0)
     pk.card_line(B, -3.9, -1.15, YF + 0.12, 2.28, ["travel_0", "painting_lighthouse", "travel_4", "painting_sea_night",
                                                     "travel_1", "painting_pines", "travel_3"], h=0.13)
