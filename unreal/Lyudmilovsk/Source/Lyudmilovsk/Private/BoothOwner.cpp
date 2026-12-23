@@ -228,6 +228,10 @@ void ABoothOwner::SetAway(bool bInAway)
 		bHourOver = false;
 	}
 	Body->SetVisibility(!bAway, true);
+	// (gone with his screen still up: nothing is left on the ledge for the hand to take on the next visit)
+	bShopHere = false;
+	BoughtHere = 0;
+	TakeSoundIn = -1.f;
 	if (bAway && bTradePrompt)
 	{
 		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
