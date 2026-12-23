@@ -305,6 +305,10 @@ HAIR_CARD_PATCHES = {"afro01": [(0.035, 0.530, 0.130, 0.672)]}
 HAIR_CARD_STRIPS = {"afro01": [(0.0, 0.69, 1.0, 1.0)]}
 
 
+# NEXT: styles whose tile's own low-frequency shading is evened out (share of it taken away), hair_tile_fix
+HAIR_EVEN = {"bob02": 0.85, "bob01": 0.6}
+
+
 def _hair_noise(shape, seed, sx, sy):
     """Zero-mean unit-std noise blurred by gaussian sigmas sx (columns) and sy (rows), in px."""
     r = np.random.default_rng(seed)
@@ -337,6 +341,12 @@ def hair_tile_fix(name, tile):
     sd = float(det[m].std()) / max(mean, 1e-4)
     if sd < 0.22:
         lin = base + det * min(3.0, 0.22 / max(sd, 1e-3))
+    if NEXT and name in HAIR_EVEN:
+        # NEXT: the source's own shading (dark roots on bob02's strips, so a dark seam along the crown parting where
+        # they meet; dark lows in bob01's shell) evened out to the mean over ~1/20 of the tile: the engine shades
+        lo = norm_blur(lin[..., None], m, max(4, w // 20))[0][..., 0]
+        gain = np.clip(mean / np.maximum(lo, 1e-4), 0.7, 2.5)
+        lin = lin * (1 + HAIR_EVEN[name] * (gain - 1))
     # strands and locks
     if curly:
         var = 0.12 * _hair_noise((h, w), seed, 2.5, 2.5) + 0.10 * _hair_noise((h, w), seed + 1, w / 40, w / 40)
@@ -418,6 +428,15 @@ def accessory_tiles(size, tmp):
     # Python may have no Pillow)
     paths = A.make_tiles(A.TILE_DIR)
     out = {}
+    if NEXT:
+        # build 8's finer beard (accessories.beard_tile_next): the same place, its own file (the build's
+        # cache/acc_tiles keep build 7's)
+        from PIL import Image
+        nd = os.path.join(os.path.dirname(A.TILE_DIR), "acc_tiles_next")
+        os.makedirs(nd, exist_ok=True)
+        a = A.beard_tile_next()
+        paths["beard"] = os.path.join(nd, "acc_beard.png")
+        Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(paths["beard"])
     for name, p in sorted(paths.items()):
         tintable = A.TILE_TINTABLE.get(name, True)
         src = load(p, size)

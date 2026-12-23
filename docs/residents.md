@@ -339,15 +339,44 @@ models (build 7) stay byte for byte what they are:
   the budget loop takes them off the clothes (still 24k, three sections). Not fixed: on ~10 % of the coats a flap of
   the wrist lies outside the sleeve near the hem (body through the garment); it needs the forearm pushed inside.
 
+Round 2 (same switch, checked on 80 other residents and 20 of their winter models; the counts are in the previews
+folder residents-winter-1222/next/):
+
+- **bob02** (`hug_hair`, `HAIR_HUG`): its layers of strips stood apart, so in a low sun they cast ribs of shadow over
+  each other (from behind at a distance it read as a knit hat with dark blotches), the side wall's front edge hung as
+  a flat strip in front of the outer eye corner, and the strips' dark roots met in a dark seam along the crown parting.
+  Every hair vertex's height over the body h becomes 3 mm + (h - 3 mm) * keep (keep 0.62 over the crown and back, 0.5
+  low on the sides, 0.22 at the front edge by the face), moved along the direction away from the body smoothed over
+  2.5 cm, so the layers keep their order and only the gaps and the stand-off shrink; the side wall's front edge goes
+  back 3.5 cm behind the front of the eyes, along the temple. `atlases.py --next` evens out the tile's own shading
+  (`HAIR_EVEN`: the dark roots of the strips at the parting).
+- **bob01**: the same (keep 0.8 / 0.32 / 0.15): the flaps that stood off the cheeks like a helmet's, their dark inside
+  a black slab in every 3/4 view, come in along the cheeks, the jaw and the nape. Its front edge is not moved back (the
+  fringe would notch). The slimming try of round 1 creased the shell because it moved each vertex along its own
+  nearest-point normal, which jumps where the jaw meets the neck; the smoothed direction doesn't.
+- **Beards** (accessories.py `NEXT`): the shells' cells (each takes one band of coverage) were 1-1.5 cm, so coverage
+  fell in blocks at the cheek line and the neck, and the tile's thick strands clumped into flakes at the masked alpha.
+  1.35 times the rows and columns (~150-700 more triangles a beard, the budget takes them off the clothes), the tile
+  mapped at 0.26 m instead of 0.36, and `atlases.py --next` packs a finer tile (`beard_tile_next`: thinner strands,
+  closer in tone, each band denser than the coverage asked of it, `BEARD_COVER_FINE`, so a beard's body is a mass of
+  hair and its edges thin out). Light beards: no lighter than 1.25 times the face (was 1.6).
+- **Fishing hat**: `add_accessories` left out `mindfront_fishing_hat_01` (an MPFB garment, not one of accessories.py's
+  kinds): its 4 wearers went bare-headed. Now built (Cloth section, its own tile, the look's accessory tint) and the
+  hair pressed under it like under the other hats. Winter looks drop it anyway.
+- Everything else builds byte for byte as round 1 did (checked: the 14 of the 80 with neither a bob, a beard nor the
+  fishing hat).
+
 To build it: `RES_NEXT=1` (or `--next`) for both `atlases.py` and `build_residents.py`; the sidecars say `build: 8`,
 so a build without the switch rebuilds those models back to 7, and the other way round. Check October first:
 `python3 blender/residents/looks.py` leaves `town_looks.json` unchanged and a default build of any person is the same
 glb as before (BUILD_VERSION 7, same hash and atlas id). A full rebuild is every model (940 x ~6-9 s on four cores,
 about 25-30 minutes, plus ~2 minutes for the atlases) and a re-import of the atlases and all models in Unreal.
+The winter models are built with the same switch (`--looks blender/residents/cache/looks_winter.json --next`, same
+atlases): another 940, another ~25-30 minutes and their own import (`RES_SEASON=winter`). Build 8 needs its atlases
+(`atlases.py --next`): build-8 models on build-7 atlases show the old lids and the old beard tile.
 
-Not fixed (in faults.md): hair shells with hard edges and dark insides (bob01/bob02/short03/braid01), bob02's dark
-crown parting and the side lock by the eye, the beard tile's patchy coverage at any colour, the baseball cap's flat
-brim, the fishing hat dropped for its wearers (`add_accessories`), the wrist through the cuff (above).
+Not fixed (in faults.md): hair shells with hard edges (short03's fringe shelf, braid01, long01), afro01's curl cards,
+the baseball cap's flat brim, the wrist through the cuff (above).
 
 ## Limits and next steps
 

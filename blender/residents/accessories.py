@@ -16,6 +16,7 @@ Runs under Blender (bpy 4.2+ / 5.x), uses numpy + PIL only.
 """
 import math
 import os
+import sys
 
 import numpy as np
 
@@ -25,6 +26,8 @@ KINDS = ["flat_cap", "knit_beanie", "baseball_cap", "sun_hat", "headscarf", "che
 
 PI = math.pi
 N = 512
+# the close-up pass (build 8, docs/residents.md "Close-up pass"): finer beards. Off by default (build 7 unchanged)
+NEXT = os.environ.get("RES_NEXT", "") == "1" or "--next" in sys.argv
 
 
 # ----------------------------------------------------------------------------------------------
@@ -267,14 +270,20 @@ def _t_avoska():
 # gave one hard-edged mask whatever the mapping).
 BEARD_K = 6
 BEARD_COVER = (0.82, 0.64, 0.47, 0.32, 0.19, 0.08)      # alpha coverage of each band
+# NEXT's fine tile: each band denser than the coverage the shells ask of it (the body of a beard reads as a mass of
+# hair, not skin seen through holes, and the sparse bands still thin out the edge)
+BEARD_COVER_FINE = (0.97, 0.84, 0.66, 0.46, 0.28, 0.12)
 BEARD_MARGIN = 5 / 512.0                    # tile units between bands (mip bleed)
 BEARD_P = (1.0 / BEARD_K - 2 * BEARD_MARGIN) / 2   # pattern period: two of them fill a band
 
 
-def _t_beard():
+def _t_beard(fine=False):
     """RGBA: BEARD_K bands of hair strands (greyscale detail, mean ~0.5 over opaque texels; alpha = the strands),
     densest at the bottom of the tile; within a band the pattern repeats every BEARD_P along v and wraps along u.
-    Strands grow downwards (root at higher v), taper to the tip and lean a little either way."""
+    Strands grow downwards (root at higher v), taper to the tip and lean a little either way.
+    fine (NEXT, atlases.py --next): thinner strands, more of them for the same coverage, and closer in tone (the
+    beard's shells also map it smaller, BEARD_TM): the thick 1-2 mm worms of the coarse tile clumped into blobs and
+    flecks at the masked alpha, and its blocky patches read as a beard painted on in flakes."""
     from PIL import Image, ImageDraw
     S = N * 2
     bh = S / BEARD_K
@@ -287,18 +296,18 @@ def _t_beard():
         c_img = Image.new("L", (S, Pp), 0)
         a_img = Image.new("L", (S, Pp), 0)
         dc, da = ImageDraw.Draw(c_img), ImageDraw.Draw(a_img)
-        target = BEARD_COVER[k]
+        target = (BEARD_COVER_FINE if fine else BEARD_COVER)[k]
         n = 0
         while True:
             for _ in range(60):
                 n += 1
                 x0 = r.random() * S
                 y0 = r.random() * Pp                       # root (rows = v upwards here; flipped at the end)
-                ln = Pp * (0.22 + 0.55 * r.random() ** 1.3)
+                ln = Pp * ((0.30 + 0.50 * r.random() ** 1.3) if fine else (0.22 + 0.55 * r.random() ** 1.3))
                 lean = (r.random() - 0.5) * 0.55 * ln
                 wav = (r.random() - 0.5) * 10
-                wd = int(r.integers(2, 5))
-                g = int(np.clip(r.normal(128 + 40 * (ln / Pp - 0.5), 22), 50, 220))
+                wd = int(r.integers(2, 4)) if fine else int(r.integers(2, 5))
+                g = int(np.clip(r.normal(128 + 40 * (ln / Pp - 0.5), 12 if fine else 22), 50, 220))
                 pts = []
                 for j in range(9):
                     t = j / 8.0
@@ -326,6 +335,22 @@ def _t_beard():
     m = alp > 0.5
     col = _fin(col, mask=m, lo=0.05, hi=0.95)
     return np.stack([col, col, col, alp], -1)
+
+
+def beard_tile_next():
+    """NEXT: the beard tile atlases.py --next packs (same place in the Hair atlas, finer strands)."""
+    return _t_beard(fine=True)
+
+
+# NEXT: the beard shells' cells (each takes one band of coverage) were 1-1.5 cm, so the coverage fell in blocks at the
+# cheek line and the neck: 1.35 times as many rows and columns (~150-700 more triangles a beard, the budget takes them
+# off the clothes) and the tile mapped at 0.26 m instead of 0.36 (finer strands)
+BEARD_RES = 1.35 if NEXT else 1.0
+BEARD_TM = 0.26 if NEXT else None
+
+
+def _res(n):
+    return int(round(n * BEARD_RES))
 
 
 def beard_band_uv(k, v_lo):
@@ -1641,7 +1666,7 @@ def _face_shell(F, mb, top_fn, bot_fn, az_max, na, ns, thick, cover, hang=None, 
     P = P0.copy()
     P[..., 0] += np.sin(azs)[None, :] * th
     P[..., 1] -= np.cos(azs)[None, :] * th
-    tm = TILE_M["beard"]
+    tm = BEARD_TM or TILE_M["beard"]
     U = 0.5 + azs * float(np.mean(Rs)) / tm
     Vs = Z / tm
     # per cell: coverage -> band (dithered), or none
@@ -1717,7 +1742,7 @@ def _beard(F, p, kind, full):
                 c = c * (1 - 0.75 * _sm(0.55, 1.0, t) * _sm(0.15, 0.6, e))   # under the jaw: stubble down the neck
                 c = np.minimum(c, 0.62)                    # a short beard is close, the skin shows through
             return c * (1.0 if li == 0 else 0.8)
-        _face_shell(F, mb, top, lambda a, hg=hg: bottom(a, hg), az_max, 28 if full else 24, 8 if full else 7, th,
+        _face_shell(F, mb, top, lambda a, hg=hg: bottom(a, hg), az_max, _res(28 if full else 24), _res(8 if full else 7), th,
                     cover, hang=(0.55 if full else None), seed=seed * 3 + li)
     if full:
         _mustache_into(F, mb, p, layers=2)
@@ -1745,7 +1770,7 @@ def _mustache_into(F, mb, p, layers=2):
 
         def cover(t, e, li=li):
             return (0.25 + 0.75 * _sm(0.0, 0.35, t)) * (1 - 0.95 * _sm(0.45, 1.0, e)) * (1.0 if li == 0 else 0.7)
-        _face_shell(F, mb, top, bot, amax, 16, 5, th, cover, hang=None,
+        _face_shell(F, mb, top, bot, amax, _res(16), _res(5), th, cover, hang=None,
                     weights=lambda P: [W1("head")] * len(P), seed=int(p.get("seed", 0)) * 5 + 11 + li)
 
 

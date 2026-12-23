@@ -52,7 +52,8 @@ BUILD_VERSION = 8 if NEXT else 7   # bump when the build itself changes (forces 
 #                            7: look pass round 2 (open eyes, resting expression, feathered beards, hats on the
 #                            skull, autumn coats and tights for everyone, even hems)
 #                            8 (NEXT only): close-up pass (resting lids, light brows and beards, lower lashes, wrists in
-#                            the cuffs; atlases.py --next: the lids round the eyes)
+#                            the cuffs; atlases.py --next: the lids round the eyes); round 2: bob01/bob02 hug the
+#                            head, finer beards, the fishing hat built (atlases.py --next: bob tiles, beard tile)
 
 MAX_BODY_M = 1.88          # CharacterStandard.h MaxNpcHeight 195 cm with hair, shoes and headroom
 BUDGET = 24000             # docs/characters.md: 24k triangles for an adult (18k for a hi3d child; MakeHuman children
@@ -674,6 +675,9 @@ def build_one(look, data, mats, out_dir):
             sec = set_uvs(p, data, "eyelashes/" + p["res_name"], uniform(nf, LASH_RGB, 1.0))
         elif k == "hair":
             sec = set_uvs(p, data, "hair/" + p["res_name"], uniform(nf, look["hair_rgb"], 1.0))
+        elif k == "clothes" and p.get("kind") == "fishing_hat":
+            t = look.get("accessory_tints", {}).get(p["res_name"])
+            sec = set_uvs(p, data, "clothes/" + p["res_name"], uniform(nf, lin(t) if t else (0.5, 0.5, 0.5), 1.0 if t else 0.0))
         elif k == "clothes":
             sec = set_uvs(p, data, "clothes/" + p["res_name"], garment_tints(p, look, data))
         elif k == "tights":
@@ -730,6 +734,8 @@ def build_one(look, data, mats, out_dir):
     if os.environ.get("RES_DEBUG"):
         print("budget %s: %d -> %d (budget %d)" % (name, total, tris(bm) + sum(tris(p) for p, _ in parts), budget))
     hide_under_layers(parts, body_tree, height, delete=False, covers=covers)   # decimation flattened the covers: again
+    if NEXT:
+        hair_normals(parts)
 
     # face morphs: the body from its own (kept) vertices, the rest from the nearest body vertices
     bco = np.empty(len(bm.data.vertices) * 3)
@@ -1361,11 +1367,14 @@ def shape_hair(parts, body_tree):
                 co[i] = loc + nrm * 0.003
     if hair.get("res_name") in HAIR_SLIM:
         slim_hair(co, body_tree, *HAIR_SLIM[hair["res_name"]])
+    if NEXT and hair.get("res_name") in HAIR_HUG and len(le) and len(re):
+        hug_hair(co, body_tree, HAIR_HUG[hair["res_name"]], ez, ex, ey)
     culled = None
     if hair.get("res_name") in HAIR_ROUND and len(le) and len(re):
         head_c = np.array([0.5 * (le[:, 0].mean() + re[:, 0].mean()), ey + 0.085, ez + 0.025])
         culled = round_hair(hair, co, body_tree, head_c, *HAIR_ROUND[hair["res_name"]])
-    gone = press_under_hat(parts, co)
+    gone = press_under_hat(parts, co, head_c=np.array([0.5 * (le[:, 0].mean() + re[:, 0].mean()), ey + 0.085, ez + 0.025])
+                           if len(le) and len(re) else None)
     if culled is not None and culled.any():
         gone = culled if gone is None else (gone | culled)
     _set_world(hair, co)
@@ -1446,6 +1455,105 @@ def slim_hair(co, body_tree, keep, rough):
                 + 0.5 * math.sin(17.0 * d[0] - 13.0 * d[2] + 0.7) * math.sin(15.0 * d[1] + 1.9))
         k = keep * (1.0 + rough * lump / 1.5)
         co[i] = co[i] - (co[i] - loc) + (co[i] - loc) * 1.0 - nrm * h * (1.0 - k)
+
+
+# NEXT: bobs that stood off the head as a shell of layers (close-up pass round 2): (keep over the crown and back, keep
+# low on the sides (cheeks, jaw, nape), keep at the front edge by the face, how far below the eyes "low" is full (m),
+# how far behind the front of the eyes the side wall's front edge goes (m; None: not moved, bob01's fringe would notch))
+HAIR_HUG = {"bob01": (0.80, 0.32, 0.15, 0.050, None), "bob02": (0.62, 0.50, 0.22, 0.045, 0.035)}
+
+
+def hug_hair(co, body_tree, prm, ez, ex, ey):
+    """NEXT: bob01 stood off the cheeks like a helmet's flaps (its dark inside a black slab in every 3/4 view), bob02's
+    layers stood apart so the strips cast ribs of shadow over each other in a low sun (from behind it read as a knit
+    hat) and its side wall's front edge hung as a flat strip in front of the outer eye corner. Every vertex's height
+    over the body h (nearest point) becomes h0 + (h - h0) * keep: the order of the layers stays (the same keep for all
+    of them at one place), only the gaps between them and the shell's stand-off shrink, the most low on the sides and
+    at the front edge by the face; that front edge also goes back behind the outer eye corner. It moves along the direction away from the body smoothed over 2.5 cm (the nearest
+    point jumps where the jaw meets the neck: moved along it as it is, the shell creased) and never closer than 2 mm."""
+    from mathutils import Vector
+    from mathutils.kdtree import KDTree
+    k_top, k_low, k_front, low_d, tuck = prm
+    n = len(co)
+    h = np.zeros(n)
+    u = np.zeros((n, 3))
+    ok = np.zeros(n, bool)
+    for i in range(n):
+        loc, nrm, _, dist = body_tree.find_nearest(Vector(co[i]), 0.25)
+        if loc is None:
+            continue
+        d = co[i] - np.array(loc)
+        h[i] = float(np.linalg.norm(d))
+        u[i] = d / h[i] if h[i] > 1e-5 else np.array(nrm)
+        ok[i] = True
+    kd = KDTree(n)
+    for i in range(n):
+        kd.insert(co[i], i)
+    kd.balance()
+    us = np.zeros((n, 3))
+    r = 0.025
+    for i in range(n):
+        acc = np.zeros(3)
+        for (_, j, dd) in kd.find_range(co[i], r):
+            if ok[j]:
+                acc += u[j] * (1.0 - dd / r) ** 2
+        us[i] = _unit3(acc) if np.linalg.norm(acc) > 1e-9 else u[i]
+    x, y, z = np.abs(co[:, 0]), co[:, 1], co[:, 2]
+    low = _smooth(ez + 0.015, ez - low_d, z)                      # 0 above the eyes .. 1 low on the sides
+    front = (_smooth(ey + 0.070, ey + 0.025, y) * _smooth(ez + 0.035, ez + 0.005, z)
+             * _smooth(ex - 0.005, ex + 0.020, x))                # the side wall's front edge beside the eyes
+    keep = k_top + (k_low - k_top) * low
+    keep = keep + (np.minimum(keep, k_front) - keep) * front
+    h0 = 0.003
+    hn = np.where(h > h0, h0 + (h - h0) * keep, h)
+    co[ok] = co[ok] - us[ok] * (h - hn)[ok, None]
+    # the side wall's front edge beside the eyes goes back behind the outer eye corner (it lies along the temple)
+    x, y, z = np.abs(co[:, 0]), co[:, 1], co[:, 2]
+    w = 0.0 if tuck is None else (_smooth(ez + 0.040, ez + 0.015, z) * _smooth(ex - 0.005, ex + 0.012, x)
+         * (1 - _smooth(ex + 0.050, ex + 0.075, x)))
+    if tuck is not None:
+        co[:, 1] = y + w * np.maximum(ey + tuck - y, 0.0)
+    for i in np.nonzero(ok)[0]:
+        loc, nrm, _, dist = body_tree.find_nearest(Vector(co[i]), 0.05)
+        if loc is None:
+            continue
+        loc = np.array(loc)
+        d = co[i] - loc
+        if np.linalg.norm(d) < 0.002:
+            co[i] = loc + _unit3(d if np.linalg.norm(d) > 1e-6 else us[i]) * 0.002
+
+
+# NEXT: how far bob02's shading normals lean from their own towards the shell's outward direction (hair_normals;
+# bob01's fringe side went darker with it: not used there)
+HAIR_NORMAL_BLEND = {"bob02": 0.7}
+
+
+def hair_normals(parts):
+    """NEXT: bob02 is layers of strips, each with its own normals, so every strip edge was a step in the
+    shading as well (ribs, in a low sun most). Their shading normals lean towards the outward direction from the
+    head's centre (the shell's, smooth over the whole style), as hair cards are usually shaded; the geometry is
+    unchanged. (Custom normals: they go through the join and the glb as the mesh's normals.)"""
+    hair = next((p for p, k in parts if k == "hair"), None)
+    if hair is None or hair.get("res_name") not in HAIR_NORMAL_BLEND or not len(hair.data.vertices):
+        return
+    t = HAIR_NORMAL_BLEND[hair["res_name"]]
+    me = hair.data
+    n = len(me.vertices)
+    co = np.empty(n * 3)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    vn = np.empty(n * 3)
+    me.vertices.foreach_get("normal", vn)
+    vn = vn.reshape(-1, 3)
+    lo, hi = co.min(0), co.max(0)
+    c = np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2] + 0.62 * (hi[2] - lo[2])])
+    rad = co - c
+    rad /= np.maximum(np.linalg.norm(rad, axis=1, keepdims=True), 1e-9)
+    flip = np.sum(vn * rad, 1) < 0                       # a strip facing in: leans from its outward side
+    vn = np.where(flip[:, None], -vn, vn)
+    nn = (1 - t) * vn + t * rad
+    nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9)
+    me.normals_split_custom_set_from_vertices([tuple(v) for v in nn])
 
 
 # curly volumes that read as a box with a grid on it: (superellipse exponent of the outline, outline lumpiness,
@@ -1586,13 +1694,16 @@ def round_hair(hair, co, body_tree, c, power, rough, card_len, lean):
     return culled
 
 
-def press_under_hat(parts, co):
+def press_under_hat(parts, co, head_c=None):
     """Hair vertices outside the hat (rays from the head centre) go 4 mm inside it; under the rim the hair may stand
     out a little more the further below it is (it comes out from under the hat). -> mask of vertices deep under the
     crown (their faces can go), or None without a hat."""
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
     hat = next((p for p, k in parts if k == "accessory" and p.get("kind") in HAT_KINDS and "head_c" in p.keys()), None)
+    if hat is None and head_c is not None:
+        # NEXT's fishing hat (an MPFB garment): rays from the head centre the eyes give
+        hat = next((p for p, k in parts if k == "clothes" and p.get("kind") == "fishing_hat"), None)
     if hat is None:
         return None
     nh = len(hat.data.vertices)
@@ -1600,7 +1711,7 @@ def press_under_hat(parts, co):
     hat.data.vertices.foreach_get("co", hc)
     hc = world(hat, hc.reshape(-1, 3))
     tree = BVHTree.FromPolygons(hc.tolist(), [tuple(pp.vertices) for pp in hat.data.polygons])
-    c = np.array(hat["head_c"], dtype=np.float64)
+    c = np.array(hat["head_c"] if "head_c" in hat.keys() else head_c, dtype=np.float64)
     deep = np.zeros(len(co), bool)
     up = np.array([0.0, 0.0, 1.0])
     for i in range(len(co)):
@@ -1794,6 +1905,12 @@ def add_accessories(look, bm, arm):
     fit of the body for all); the MakeHuman glasses (glasses:punkduck) are an MPFB asset."""
     acc = [a for a in look.get("accessories", []) if a != "mindfront_fishing_hat_01"]
     out = []
+    if NEXT and "mindfront_fishing_hat_01" in look.get("accessories", []):
+        # NEXT: the fishing hat is an MPFB asset (a garment with its own Cloth tile), not one of accessories.py's
+        # kinds: it was left out, and its 4 wearers went bare-headed. Tinted with the look's accessory tint
+        hat = add(bm, "mindfront_fishing_hat_01", "clothes", "Clothes")
+        hat["kind"] = "fishing_hat"
+        out.append((hat, "clothes"))
     if "glasses:punkduck" in acc:
         acc.remove("glasses:punkduck")
         out.append((add(bm, "punkduck_glasses", "clothes", "Clothes"), "clothes"))
@@ -1860,7 +1977,8 @@ def beard_rgb(look):
     if (h >> 8) % 10 < 3 and rgb.max() > 0.12:          # warmer
         rgb = rgb * np.array([1.08, 0.99, 0.90])
     if NEXT:
-        rgb = light_hair_tint(rgb, look, 0.12, 0.35, 1.6)     # salt and pepper rather than white flecks
+        # salt and pepper rather than white flecks (round 2: no lighter than 1.25 times the face, was 1.6)
+        rgb = light_hair_tint(rgb, look, 0.12, 0.35, 1.25)
     return [float(c) for c in np.clip(rgb, 0, 1)]
 
 
