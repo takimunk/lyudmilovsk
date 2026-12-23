@@ -3819,7 +3819,7 @@ namespace LyudPeople
 			return -1;
 		}
 		int Kid = -1;
-		bool bLittle = false, bTheirsMind = false;
+		bool bLittle = false, bLittleHome = false, bTheirsMind = false;
 		for (const int R : Places[P.Home].Residents)
 		{
 			const FPerson& Q = People[R];
@@ -3833,6 +3833,7 @@ namespace LyudPeople
 				continue;
 			}
 			bLittle |= Q.Age < 12;
+			bLittleHome |= Q.Age < 12 && Q.Place == P.Home && Q.Place >= 0;
 			// (not from the other end of town: the child would be home again before they got there)
 			// (at play, or on the way out to it)
 			if (Kid < 0 && Q.Age < 12 && (Q.State == EState::Doing || Q.State == EState::Going) && Q.Place >= 0 && !Places[Q.Place].bIndoor && Q.Island == P.Island
@@ -3862,7 +3863,7 @@ namespace LyudPeople
 				}
 			}
 		}
-		if (Kid >= 0 || !(P.Age >= 55 || bLittle) || Places[P.Home].HouseI < 0 || KidsAtPlay.empty())
+		if (Kid >= 0 || !(P.Age >= 55 || bLittle) || bLittleHome || Places[P.Home].HouseI < 0 || KidsAtPlay.empty())
 		{
 			return Kid;
 		}
