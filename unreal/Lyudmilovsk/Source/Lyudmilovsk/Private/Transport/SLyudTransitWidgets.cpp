@@ -18,6 +18,7 @@
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
+#include "UI/LyudLeaveKey.h"
 
 namespace LyudTransit
 {
@@ -134,6 +135,8 @@ namespace
 		const FGeometry& G;
 		FSlateWindowElementList& Out;
 		TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+		/** The widget style's tint (its render opacity and its parents'): what a fade around the widget reaches it by. */
+		FLinearColor Tint = FLinearColor::White;
 
 		FPainter(const FGeometry& InG, FSlateWindowElementList& InOut) : G(InG), Out(InOut) {}
 
@@ -144,18 +147,18 @@ namespace
 		void Rect(int32 Layer, const FVector2D& Pos, const FVector2D& Size, const FLinearColor& C, float Radius = 0.f) const
 		{
 			const FSlateRoundedBoxBrush Brush(C, Radius);
-			FSlateDrawElement::MakeBox(Out, Layer, Box(Pos, Size), &Brush, ESlateDrawEffect::None, C);
+			FSlateDrawElement::MakeBox(Out, Layer, Box(Pos, Size), &Brush, ESlateDrawEffect::None, C * Tint);
 		}
 		FVector2D TextSize(const FString& S, const FSlateFontInfo& F) const { return Measure->Measure(S, F); }
 		/** Text with its anchor: Align 0 left, 0.5 centre, 1 right (x); y is the middle. */
 		void Text(int32 Layer, const FString& S, const FVector2D& At, const FSlateFontInfo& F, const FLinearColor& C, float Align = 0.f) const
 		{
 			const FVector2D TS = TextSize(S, F);
-			FSlateDrawElement::MakeText(Out, Layer, Box(At - FVector2D(TS.X * Align, TS.Y * 0.5), TS), S, F, ESlateDrawEffect::None, C);
+			FSlateDrawElement::MakeText(Out, Layer, Box(At - FVector2D(TS.X * Align, TS.Y * 0.5), TS), S, F, ESlateDrawEffect::None, C * Tint);
 		}
 		void Lines(int32 Layer, const TArray<FVector2D>& Pts, const FLinearColor& C, float W) const
 		{
-			FSlateDrawElement::MakeLines(Out, Layer, G.ToPaintGeometry(), Pts, ESlateDrawEffect::None, C, true, W);
+			FSlateDrawElement::MakeLines(Out, Layer, G.ToPaintGeometry(), Pts, ESlateDrawEffect::None, C * Tint, true, W);
 		}
 		void Disc(int32 Layer, const FVector2D& C, float R, const FLinearColor& Fill) const
 		{
@@ -230,6 +233,7 @@ int32 SLyudTransitDiagram::OnPaint(const FPaintArgs& Args, const FGeometry& G, c
 {
 	const FVector2D Size = G.GetLocalSize();
 	FPainter P(G, Out);
+	P.Tint = InWidgetStyle.GetColorAndOpacityTint();     // the transit screen's SLyudFade brings the map in with its panel
 	const float U = Size.Y / 900.f;     // design unit
 	// the ground: cream enamel on the board, warm paper in the screen
 	const FLinearColor Paper = bBoard ? FLinearColor(0.93f, 0.89f, 0.78f) : FLinearColor(0.9f, 0.86f, 0.76f);
@@ -675,6 +679,7 @@ void SLyudTransitScreen::OnPick(int32 Station)
 		if (T->CallCabin(From, Station))
 		{
 			Picked = Station;
+			T->CallHeard();
 		}
 	}
 }
@@ -707,7 +712,7 @@ FText SLyudTransitScreen::Footer() const
 FReply SLyudTransitScreen::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
 {
 	const FKey K = InKeyEvent.GetKey();
-	if (K == EKeys::Escape || K == EKeys::E || K == EKeys::Tab || K == EKeys::M)
+	if (LyudLeave::IsKey(K) || K == EKeys::E || K == EKeys::Tab || K == EKeys::M)
 	{
 		if (ULyudTransportSubsystem* T = Active())
 		{

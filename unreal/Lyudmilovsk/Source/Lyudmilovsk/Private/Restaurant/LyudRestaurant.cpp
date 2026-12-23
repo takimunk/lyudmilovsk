@@ -26,6 +26,8 @@
 #include "HAL/IConsoleManager.h"
 #include "HeroAnimInstance.h"
 #include "HeroCharacter.h"
+#include "Audio/LyudSoundscape.h"
+#include "SitFeelModel.h"
 #include "HeroReachComponent.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
@@ -41,6 +43,7 @@
 #include "Sky/LyudSky.h"
 #include "Sound/SoundBase.h"
 #include "UI/LyudGameScreen.h"
+#include "UI/LyudLeaveKey.h"
 
 namespace LyudRest
 {
@@ -1522,6 +1525,7 @@ bool ALyudRestaurant::SitHero(int32 Seat)
 	const FTransform Local(FRotator(0.f, -S.Yaw, 0.f), FVector(S.At.X * 100.f, -S.At.Y * 100.f, S.At.Z * 100.f));
 	H->SitOn(RootComponent, Local, S.Height * 100.f);
 	H->SetStandUpOffset(StandOffsetFor(Seat));
+	bSeatLandPending = true;
 	// looking at the table: the view turns down to it as he sits (it snapped there)
 	if (APlayerController* PC = LyudRest::Controller(GetWorld()))
 	{
@@ -1919,6 +1923,19 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 			SeatLook.Stop();
 		}
 	}
+	// the chair takes his weight as his hips come down on it (it was silent)
+	if (bSeatLandPending && (HeroSeatIx < 0 || !H->IsSeated()))
+	{
+		bSeatLandPending = false;
+	}
+	else if (bSeatLandPending && LyudSitFeel::Landed(H->GetSitAlpha()))
+	{
+		bSeatLandPending = false;
+		if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+		{
+			Scape->PlayEffect(TEXT("sail_bump_wood"), H->GetActorLocation() - FVector(0.f, 0.f, 40.f), 0.2f);
+		}
+	}
 	// the seat let go of him another way (Space, a step)
 	if (HeroSeatIx >= 0 && !H->IsSeated())
 	{
@@ -1953,7 +1970,7 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 	{
 		// Esc (the game menu opens over everything: the card goes down with it), Tab
 		const ULyudGameMenuSubsystem* GameMenu = World->GetSubsystem<ULyudGameMenuSubsystem>();
-		if (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Tab) || (GameMenu && GameMenu->IsOpen()) || HeroSeatIx < 0)
+		if (LyudLeave::Pressed(PC) || PC->WasInputKeyJustPressed(EKeys::Tab) || (GameMenu && GameMenu->IsOpen()) || HeroSeatIx < 0)
 		{
 			CloseMenu();
 		}

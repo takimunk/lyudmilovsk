@@ -312,8 +312,14 @@ int main(int Argc, char** Argv)
 			{ "bird_habit", "x", "bird_habit" }, { "cup_won", "x", "cup" }, { "beat", "x", "win" }, { "round_done", "t3", "rounds" },
 			{ "winter", "snowball_fight", "snow_play" }, { "winter", "fall", "skate" }, { "winter", "venik", "banya" },
 			{ "winter", "walrus_club", "walrus" }, { "fined", "conductor", "fined" }, { "collection", "x", "collection" },
+			// hide-and-seek in a yard (ULyudYardGames::NoteHeroRound): hidden, found or seeking
+			{ "yard", "hide_won", "yard_hide" }, { "yard", "hide_found", "yard_hide" }, { "yard", "seek", "yard_seek" },
+			{ "yard", "seek_all", "yard_seek" },
 			{ "do", "pu_bakery_cat", "cat" }, { "reach", "beach", "place" }, { "do", "tch_call", "phone_call" }, { "do", "xk1_phone", "phone_call" },
 			{ "do", "xk3_weigh", "fortune" }, { "do", "tch_globe", "fortune" },
+			// the naked-eye sky is not the telescope; a radio amateur's set is not the broadcast radio (docs/audits/quest_walk_m_1222.md)
+			{ "observe", "meteor", "night_sky" }, { "observe", "satellite", "night_sky" }, { "observe", "shower_perseids", "night_sky" },
+			{ "do", "t1h4_dx", "ham" }, { "do", "singh_radio", "ham" }, { "do", "pump_room", "pump_room" },
 			// the weekend fair (docs/weekend_fair.md "In the town"): the tea tent is the fair's, not tea at home
 			{ "stamp", "wfair_rides/chain", "fair_chain" }, { "stamp", "wfair_rides/boats", "fair_boats" },
 			{ "stamp", "wfair_rides/carousel", "fair_carousel" }, { "stamp", "wfair_rides/wheel", "fair_wheel" },
@@ -330,6 +336,14 @@ int main(int Argc, char** Argv)
 		if (M.Data.Match("do", "wf_view") || M.Data.Match("do", "wf_poster") || M.Data.Match("stamp", "records/day_1"))
 		{
 			Fail("the fair's look-out, its poster or another stamp counted as a visit to the fair");
+		}
+		// the W-district homes' things are wf_<home>_<thing> too: a look at the bosun's bed is no day at the fair
+		for (const char* Home : { "wf_bosun_bed", "wf_clocks_longcase", "wf_keeper_log", "wf_fisher_catch" })
+		{
+			if (const FTopic* T = M.Data.Match("do", Home); T && T->Id == "fair")
+			{
+				Fail(std::string(Home) + " (a W-district home) counted as a visit to the fair");
+			}
 		}
 		if (M.Data.Match("do", "mk_catch") || M.Data.Match("do", "pu_fish_catch"))
 		{

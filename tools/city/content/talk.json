@@ -3278,7 +3278,7 @@
    "loop": "station_hall",
    "volume": 0.08,
    "shots": [
-    "cat_purr",
+    "purr",
     "buoy_bell",
     "foghorn_far",
     "ship_horn_far"
@@ -3299,9 +3299,9 @@
    "loop": "station_hall",
    "volume": 0.1,
    "shots": [
-    "radio_static",
+    "morse_beep",
     "radio_tune",
-    "radio_static",
+    "radio_tune",
     "radio_pips",
     "foghorn_far",
     "ship_horn_far",
@@ -3375,6 +3375,7 @@
   "brush_stroke": "venik_swish",
   "chess_piece": "sail_block_click",
   "clock_tick": "sail_stopwatch",
+  "clock_wind": "sail_block_click",
   "dart_thud": "sail_rudder_knock",
   "drawer_slide": "lift_doors",
   "hanger_clink": "rest_clink",

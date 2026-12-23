@@ -11,6 +11,8 @@ ASwingDoor::ASwingDoor()
 	// the club's leaves are steel (the blast door) or heavy partitions: a hatch's sounds, not a flat's wooden door
 	OpenPool = TEXT("hatch_open");
 	ShutPool = TEXT("hatch_close");
+	// (a hatch's sounds are the whole unlatching and swing, from the press: no lever beat of the flat's doors)
+	bLatchBeat = false;
 	Zone = CreateDefaultSubobject<UBoxComponent>(TEXT("Zone"));
 	Zone->SetBoxExtent(FVector(120.f, 150.f, 110.f));
 	Zone->SetCollisionEnabled(ECollisionEnabled::QueryOnly);

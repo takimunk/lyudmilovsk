@@ -4,6 +4,7 @@
 #include "Camera/CameraTypes.h"
 #include "Camera/PlayerCameraManager.h"
 #include "CharacterStandard.h"
+#include "SitFeelModel.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/Engine.h"
@@ -339,7 +340,7 @@ void AHeroCharacter::Tick(float DeltaSeconds)
 	if (Bike && Bike->IsLeading() && Swim && Swim->IsSwimming())
 	{
 		// walked into deep water with a bicycle by the bars: it is let go (the arms kept to its bars through the strokes)
-		Bike->LetGo();
+		Bike->LetGo(true);
 	}
 	if (bSeatHeld && !IsSeated())
 	{
@@ -348,7 +349,7 @@ void AHeroCharacter::Tick(float DeltaSeconds)
 	}
 	if (IsSeated())
 	{
-		SitGlideT = FMath::Min(1.f, SitGlideT + DeltaSeconds / 0.45f);
+		SitGlideT = FMath::Min(1.f, SitGlideT + DeltaSeconds / LyudSitFeel::GlideSeconds);
 		KeepSeated();
 	}
 	else if (bBodyYawHeld)
@@ -360,7 +361,10 @@ void AHeroCharacter::Tick(float DeltaSeconds)
 		TurnBody(DeltaSeconds);
 	}
 	TickStandGlide(DeltaSeconds);
-	SitAlpha = FMath::FInterpConstantTo(SitAlpha, IsSeated() ? 1.f : 0.f, DeltaSeconds, 1.8f);
+	// the hips go down once he has mostly turned to face out of the seat (SitFeelModel.h), not while he is still turning
+	// round; seated already (from one seat onto another) they stay where they are meanwhile
+	const float SitTarget = !IsSeated() ? 0.f : LyudSitFeel::MayLower(SitGlideT) ? 1.f : SitAlpha;
+	SitAlpha = FMath::FInterpConstantTo(SitAlpha, SitTarget, DeltaSeconds, LyudSitFeel::LowerRate);
 	FeedAnimation(DeltaSeconds);
 	// a bicycle moves the body and bends it onto the saddle, pedals and bars (after the animation's state, before it runs)
 	if (Bike)
@@ -532,7 +536,7 @@ void AHeroCharacter::SitOn(USceneComponent* Base, const FTransform& InSeatLocal,
 	// a bicycle led by the bars is stood on its stand first: seated, his arms stayed out on its bars and it stood glued to the seat
 	if (UHeroBikeComponent* LedBike = FindBike(); LedBike && LedBike->IsLeading())
 	{
-		LedBike->LetGo();
+		LedBike->LetGo(true);
 	}
 	// a ladder lets go of him first (a seat taken from the rungs: the climb went on placing the body, and its end dropped him
 	// through the seat with the movement handed back)
@@ -765,12 +769,12 @@ void AHeroCharacter::KeepSeated()
 	FVector At = W.GetLocation() + FVector(0.f, 0.f, Half);
 	if (SitGlideT < 1.f)
 	{
-		// still sitting down: on the way from where he stood, turning round to face out of the seat
-		const float A = FMath::SmoothStep(0.f, 1.f, SitGlideT);
+		// still sitting down: turning round to face out of the seat first, then the step back onto it from where he stood
+		// (SitFeelModel.h: a turn and a slide at once read as being carried onto the seat)
 		const USceneComponent* GlideBase = SeatBase.Get();
 		const FVector GlideFrom = GlideBase ? GlideBase->GetComponentTransform().TransformPosition(SitGlideFrom) : At;
-		At = FMath::Lerp(GlideFrom, At, A);
-		BodyYaw = SitGlideYaw + FMath::FindDeltaAngleDegrees(SitGlideYaw, BodyYaw) * A;
+		At = FMath::Lerp(GlideFrom, At, LyudSitFeel::StepShare(SitGlideT));
+		BodyYaw = SitGlideYaw + FMath::FindDeltaAngleDegrees(SitGlideYaw, BodyYaw) * LyudSitFeel::TurnShare(SitGlideT);
 	}
 	SetActorLocationAndRotation(At, FRotator(0.f, BodyYaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
 }

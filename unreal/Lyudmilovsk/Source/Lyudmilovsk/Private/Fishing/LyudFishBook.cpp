@@ -1,10 +1,12 @@
 #include "Fishing/LyudFishBook.h"
 #include "UI/SLyudFade.h"
 
+#include "Audio/LyudSoundscape.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Fishing/LyudFishing.h"
+#include "FishFeelModel.h"
 #include "FishingModel.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
@@ -27,6 +29,7 @@
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
 #include "World/LyudPrefetch.h"
+#include "UI/LyudLeaveKey.h"
 
 namespace LyudFishBook
 {
@@ -150,6 +153,7 @@ public:
 				]
 			]
 		];
+		bShown = true;
 	}
 
 private:
@@ -158,6 +162,8 @@ private:
 	FOnInt32ValueChanged OnSelected;
 	TSharedPtr<SVerticalBox> List;
 	TSharedPtr<SBox> Right;
+	/** Built and on the screen: later pages fade in (ShowPage). */
+	bool bShown = false;
 
 	const FLyudCatchRecord* Record(int32 C) const
 	{
@@ -177,6 +183,21 @@ private:
 			RebuildRight();
 			return EActiveTimerReturnType::Stop;
 		}));
+	}
+
+	/** The right page's content: a page chosen later comes in softly from the right, as a leaf turned (the first one opens
+	 *  with the book's own fade). */
+	void ShowPage(const TSharedRef<SVerticalBox>& Box)
+	{
+		if (!bShown)
+		{
+			Right->SetContent(SNew(SScrollBox) + SScrollBox::Slot()[Box]);
+			return;
+		}
+		Right->SetContent(SNew(SLyudFade).Duration(LyudFishFeel::BookPageFade).Offset(FVector2f(LyudFishFeel::BookPageShift, 0.f))
+		[
+			SNew(SScrollBox) + SScrollBox::Slot()[Box]
+		]);
 	}
 
 	void RebuildList()
@@ -255,7 +276,7 @@ private:
 		if (!State || State->Journal.Num() == 0)
 		{
 			Box->AddSlot().AutoHeight()[Line(LyudText::Get(TEXT("ui.fishbook.journal_empty")), 17, BookInkFaint, "Italic", 18.f)];
-			Right->SetContent(SNew(SScrollBox) + SScrollBox::Slot()[Box]);
+			ShowPage(Box);
 			return;
 		}
 		// the records: the five heaviest kinds' biggest
@@ -285,7 +306,7 @@ private:
 			Box->AddSlot().AutoHeight()[Line(LyudText::Get(TEXT("ui.fishbook.kitchen"), { FStringFormatArg(State->KitchenSold), FStringFormatArg(State->KitchenRoubles) }),
 				16, BookPencil, "Italic", 16.f)];
 		}
-		Right->SetContent(SNew(SScrollBox) + SScrollBox::Slot()[Box]);
+		ShowPage(Box);
 	}
 
 	void RebuildRight()
@@ -329,7 +350,7 @@ private:
 		{
 			Box->AddSlot().AutoHeight()[Line(LyudText::Get(TEXT("ui.fishbook.not_yet")), 18, BookInkFaint, "Italic", 18.f)];
 		}
-		Right->SetContent(SNew(SScrollBox) + SScrollBox::Slot()[Box]);
+		ShowPage(Box);
 	}
 };
 
@@ -349,8 +370,21 @@ bool ULyudFishBookScreen::IsOwned(const UObject* WorldContext)
 	return Inv && Inv->Count(ItemId) > 0;
 }
 
+void ULyudFishBookScreen::PlayBookSound(const char* Pool) const
+{
+	UWorld* World = GetWorld();
+	const APawn* Pawn = World ? UGameplayStatics::GetPlayerPawn(World, 0) : nullptr;
+	ULyudSoundscapeSubsystem* Sound = Pawn ? ULyudSoundscapeSubsystem::Get(World) : nullptr;
+	if (Sound)
+	{
+		Sound->PlayEffect(FName(Pool), Pawn->GetPawnViewLocation(), LyudFishFeel::BookVolume);
+	}
+}
+
 void ULyudFishBookScreen::Deinitialize()
 {
+	// the level going away shuts the book without a sound
+	bTearingDown = true;
 	Close();
 	Super::Deinitialize();
 }
@@ -392,15 +426,39 @@ void ULyudFishBookScreen::Open(FName Species)
 		const int32 C = LyudFishing::FindCatchable(TCHAR_TO_ANSI(*Species.ToString()));
 		LastRead = C >= 0 ? C : (Species == FName(TEXT("journal")) ? -1 : LastRead);
 	}
-	TWeakObjectPtr<ULyudFishBookScreen> WeakThis(this);
-	Page = SNew(SLyudFishBookPage).UI(UI).Selected(LastRead)
-		.OnSelected_Lambda([WeakThis](int32 C) { if (WeakThis.IsValid()) { WeakThis->LastRead = C; } });
-	Viewport->AddViewportWidgetContent(Page.ToSharedRef(), 65);
+	PutUpPage(*Viewport, UI);
 	OpenedFrame = GFrameCounter;
 	Lock(true);
 	// the book's keys are its own: E under it must not run the town's thing the hero stands at
 	UI->SetExternalScreen(this);
+	// the cover heard as it opens (the book came up in silence)
+	PlayBookSound(LyudFishFeel::BookOpenPool);
 	UE_LOG(LogTemp, Display, TEXT("FISHING book open at %d"), LastRead);
+}
+
+void ULyudFishBookScreen::PutUpPage(UGameViewportClient& Viewport, ULyudInventoryUI* UI)
+{
+	if (Page.IsValid())
+	{
+		Viewport.RemoveViewportWidgetContent(Page.ToSharedRef());
+	}
+	// its words are set as it is built: a change of the language builds it again (Tick)
+	PageLanguage = LyudText::Language();
+	TWeakObjectPtr<ULyudFishBookScreen> WeakThis(this);
+	Page = SNew(SLyudFishBookPage).UI(UI).Selected(LastRead)
+		.OnSelected_Lambda([WeakThis](int32 C)
+		{
+			if (WeakThis.IsValid())
+			{
+				// another fish's page: a leaf turned (it changed in silence)
+				if (C != WeakThis->LastRead)
+				{
+					WeakThis->PlayBookSound(LyudFishFeel::BookPagePool);
+				}
+				WeakThis->LastRead = C;
+			}
+		});
+	Viewport.AddViewportWidgetContent(Page.ToSharedRef(), 65);
 }
 
 void ULyudFishBookScreen::Close()
@@ -417,6 +475,10 @@ void ULyudFishBookScreen::Close()
 		}
 	}
 	Page.Reset();
+	if (!bTearingDown)
+	{
+		PlayBookSound(LyudFishFeel::BookClosePool);
+	}
 	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(GetWorld()))
 	{
 		UI->SetExternalScreen(nullptr);
@@ -478,9 +540,20 @@ void ULyudFishBookScreen::Tick(float DeltaTime)
 	{
 		const ULyudGameScreen* GameScreen = ULyudGameScreen::Get(World);
 		const bool bOther = (Menu && Menu->IsOpen()) || (GameScreen && GameScreen->IsOpen());
-		if (OpenedFrame != GFrameCounter && (bN || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Tab) || bOther || !IsOwned(World)))
+		if (OpenedFrame != GFrameCounter && (bN || LyudLeave::Pressed(PC) || PC->WasInputKeyJustPressed(EKeys::Tab) || bOther || !IsOwned(World)))
 		{
 			Close();
+		}
+		else if (PageLanguage != LyudText::Language())
+		{
+			// the language switched under the open book (the settings over it): its pages again in the new words, at the
+			// same page (they stayed in the old language until it was shut and opened again)
+			UGameViewportClient* Viewport = World->GetGameViewport();
+			ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
+			if (Viewport && UI)
+			{
+				PutUpPage(*Viewport, UI);
+			}
 		}
 		return;
 	}

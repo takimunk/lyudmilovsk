@@ -935,6 +935,86 @@
    "yaw": 180.0
   },
   {
+   "id": "class_aquarium_stand",
+   "kind": "stand",
+   "pos": [
+    -17.6,
+    13.1,
+    0.0
+   ],
+   "yaw": 270.0
+  },
+  {
+   "id": "class_plants_stand",
+   "kind": "stand",
+   "pos": [
+    -17.95,
+    7.2,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "id": "class_desk_marking",
+   "kind": "stand",
+   "pos": [
+    -14.2,
+    13.7,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "id": "hall_honours_e_stand",
+   "kind": "stand",
+   "pos": [
+    6.55,
+    15.0,
+    0.0
+   ],
+   "yaw": 90.0
+  },
+  {
+   "id": "hall_honours_w_stand",
+   "kind": "stand",
+   "pos": [
+    -6.55,
+    14.65,
+    0.0
+   ],
+   "yaw": 270.0
+  },
+  {
+   "id": "hall_bust_stand",
+   "kind": "stand",
+   "pos": [
+    2.33,
+    10.7,
+    0.0
+   ],
+   "yaw": 120.0
+  },
+  {
+   "id": "hall_photos_stand",
+   "kind": "stand",
+   "pos": [
+    -0.85,
+    10.6,
+    0.0
+   ],
+   "yaw": 270.0
+  },
+  {
+   "id": "canteen_kompot_stand",
+   "kind": "stand",
+   "pos": [
+    25.15,
+    25.85,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
    "id": "court_bench_0",
    "kind": "bench",
    "pos": [
@@ -2847,6 +2927,111 @@
    "yaw": 0.0,
    "props": {
     "topic": "dishes"
+   }
+  },
+  {
+   "id": "class_aquarium",
+   "kind": "machine",
+   "pos": [
+    -18.35,
+    13.1,
+    1.05
+   ],
+   "yaw": 90.0,
+   "props": {
+    "what": "aquarium"
+   }
+  },
+  {
+   "id": "class_plants",
+   "kind": "craft",
+   "pos": [
+    -17.95,
+    6.55,
+    0.9
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "watering"
+   }
+  },
+  {
+   "id": "class_lamp",
+   "kind": "machine",
+   "pos": [
+    -13.82,
+    13.16,
+    1.15
+   ],
+   "yaw": 0.0,
+   "props": {
+    "what": "switch",
+    "switch": "1"
+   }
+  },
+  {
+   "id": "hall_honours_e",
+   "kind": "board",
+   "pos": [
+    7.3,
+    15.0,
+    1.85
+   ],
+   "yaw": 270.0,
+   "props": {
+    "topic": "honours"
+   }
+  },
+  {
+   "id": "hall_honours_w",
+   "kind": "board",
+   "pos": [
+    -7.3,
+    14.65,
+    1.75
+   ],
+   "yaw": 90.0,
+   "props": {
+    "topic": "honours"
+   }
+  },
+  {
+   "id": "hall_bust",
+   "kind": "machine",
+   "pos": [
+    2.73,
+    10.93,
+    1.75
+   ],
+   "yaw": 300.0,
+   "props": {
+    "what": "bust"
+   }
+  },
+  {
+   "id": "hall_photos",
+   "kind": "board",
+   "pos": [
+    -1.56,
+    10.6,
+    1.22
+   ],
+   "yaw": 90.0,
+   "props": {
+    "topic": "photos"
+   }
+  },
+  {
+   "id": "canteen_kompot",
+   "kind": "take",
+   "pos": [
+    25.15,
+    25.1,
+    0.87
+   ],
+   "yaw": 0.0,
+   "props": {
+    "item": "diner_kompot"
    }
   }
  ],

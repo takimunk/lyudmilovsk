@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "LyudSave.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "HeroReachComponent.h"
 #include "Templates/PimplPtr.h"
 #include "Tickable.h"
 #include "World/LyudFrontEnd.h"
@@ -450,12 +451,25 @@ private:
 	/** The staff of a counter say hello once a visit (town talk, "counter_hello"). */
 	void Greet(int32 Thing);
 	/** The hero's right hand goes out to the thing he used and back (UHeroReachComponent::TouchToward): a switch pressed with
-	 *  the fingers, a latch, a tap, a door or a drawer taken; only when it is within an arm of him and the hand is free. */
+	 *  the fingers, a latch, a tap, a door or a drawer taken, fingertips along a board's names or on a glass, a bust's nose rubbed
+	 *  a little longer; only when it is within an arm of him and the hand is free. */
 	void TouchThing(int32 Thing);
 	void DrawLabels() const;
 	FVector ThingLocation(int32 Thing) const;
-	/** "+N roubles" for a small job's pay (city.job.paid). */
-	void AnnouncePay(int32 Rubles);
+	/** "+N roubles" for a small job's pay (city.job.paid), counted into his hand: the boss on shift at Thing (the act's
+	 *  needs_staff, drawn within 2.6 m) puts a hand out toward him, his hand goes to meet it, the coins are heard. */
+	void AnnouncePay(int32 Rubles, int32 Thing = -1);
+	/** A small job's pay and new stamps, told once the shift's minutes have passed (after a fade's jump, when the act fades:
+	 *  they were told at the first E, the shift still to come, over the black); the same for what a free act with minutes
+	 *  gives (its items, stamps and quest event) and for a cinema session's stamps and event, held behind its newsreel. The
+	 *  money and the items are given only then: a save in the middle has none of them (the model holds the use and the
+	 *  stamps, HoldRun, and a load takes those back). Dropped on a load. */
+	int32 PendingPay = 0;
+	int32 PendingPayThing = -1;
+	TArray<FString> PendingStamps;
+	TArray<TPair<FName, int32>> PendingGive;
+	TArray<TPair<FName, FString>> PendingEvents;
+	void TellPendingPay();
 	/** A note on the HUD for every stamp got for the first time ("Films at «Рассвет»: 3 of 12"). */
 	void AnnounceStamps(const TArray<FString>& Stamps);
 	/** A save was loaded: its complete sets are looked over at the next tick (a set completed before rewards existed pays then). */
@@ -480,6 +494,7 @@ private:
 	// --- mini-games
 	void BeginGame(int32 Thing, int32 Minutes, bool bSeated, int32 GameAct = -1);
 	void TickGame(AHeroCharacter* Hero, APlayerController* PC, bool bTalk, float DeltaTime);
+	void HoldGameBat(AHeroCharacter* Hero, float DeltaTime);
 	/** The panel's texts (only when a beat, a round or the score changed) and its bar (every frame). */
 	void UpdateGamePanel(bool bTexts);
 	/** The game is over: the result page, the stamp, the prize, the minutes. */
@@ -701,6 +716,11 @@ private:
 	int32 GameBeatShown = -1;
 	FText GameTitle;
 	FText GameOpponent;
+	/** A table-tennis rally: the right hand keeps a bat's grip (the override hold, ours, set every tick of the game, let go in
+	 *  EndGame); the stroke of the last hit has this long left (s); the pose, made once. */
+	bool bGameBat = false;
+	float GameStroke = 0.f;
+	FHeroHoldPose GameBatPose;
 	/** The procedure being played (Def < 0: none; made once), its panel (made once, collapsed between scenes), where the hero
 	 *  stood, whether he sat or lay for it, the frame it began, the beat the panel shows, a cut's dark is down; and for the act's
 	 *  run after it: the flag Run reads (no procedure asked again, no talk chooser), the result's words on top of the act's line,

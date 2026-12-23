@@ -1858,7 +1858,8 @@
        "event": "do",
        "target": "lg_megaphone"
       }
-     ]
+     ],
+     "no_skip": true
     },
     {
      "id": "box",

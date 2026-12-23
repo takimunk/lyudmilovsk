@@ -33,6 +33,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "ProceduralMeshComponent.h"
+#include "UI/LyudLeaveKey.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogLyudCinema, Log, All);
 
@@ -595,7 +596,7 @@ void ULyudCinema::Tick(float DeltaTime)
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	const ULyudGameScreen* GameScreen = ULyudGameScreen::Get(World);
 	// (Tab too: the run holds the screen, so the diary could not open over it and Tab did nothing at all)
-	const bool bKey = PC && GFrameCounter != StartFrame && (PC->WasInputKeyJustPressed(EKeys::E) || PC->WasInputKeyJustPressed(EKeys::Escape)
+	const bool bKey = PC && GFrameCounter != StartFrame && (PC->WasInputKeyJustPressed(EKeys::E) || LyudLeave::Pressed(PC)
 		|| PC->WasInputKeyJustPressed(EKeys::Tab));
 	// (the run's own hold of the screen is not "a screen up": only the game screen or a shop over it)
 	if (!Hero || !PC || bKey || (UI && UI->IsShopOpen()) || (GameScreen && GameScreen->IsOpen()) || (bSeatedRun && !Hero->IsSeated())

@@ -1,4 +1,5 @@
 #include "UI/LyudQuests.h"
+#include "City/LyudCityThings.h"
 #include "People/LyudCircles.h"
 #include "People/LyudTownRumours.h"
 #include "People/LyudFriends.h"
@@ -587,6 +588,16 @@ void ULyudQuests::BeginStage(FLyudQuestProgress& P, const FLyudQuestDef& Def)
 				P.Counts[I] = O.Need;
 			}
 		}
+		// already in the collection: a stamp is told once, when it is new (AnnounceStamps), so one got before the quest asked
+		// (the band's stamp before the summer evening's poster was read) would never come again and the stage wait for ever
+		else if (O.Event == TEXT("stamp") && !O.Target.Contains(TEXT("*")))
+		{
+			const ULyudCityThings* StampThings = ULyudCityThings::Get(GetGameInstance()->GetWorld());
+			if (StampThings && StampThings->HasStamp(O.Target))
+			{
+				P.Counts[I] = O.Need;
+			}
+		}
 	}
 	// Everything this stage asks for is there already (the items in the pocket, the hero in the place): stages only finish
 	// while an event is handled, so without one of its own the stage stood "done but open" until some unrelated event came.
@@ -1050,6 +1061,8 @@ void ULyudQuests::UpdatePosition(const UObject* WorldContext, const FVector& P, 
 			OnChanged.Broadcast();
 		}
 		HandleEvent(TEXT("reach"), Place.Id.ToString(), 1);
+		// the diary's day hears of it too (topics place, lighthouse, brook, cablecar): Notify does that for every other event
+		ULyudDayLog::NoteEvent(WorldContext, TEXT("reach"), Place.Id.ToString(), 1);
 	}
 }
 

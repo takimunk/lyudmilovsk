@@ -36,7 +36,8 @@ canteens (P-T2H2, P-T3H3).
   tidies and keeps the cloakroom. The pupils are the school's own (`school_town`, slots tagged `pupil`): four in five
   of the desks, the canteen's and the court's benches and the class chess are theirs, the rest of the 600 places are
   the classes out of sight (a back slot, as the shell was). A pupil goes to look at the hamster, the microscope, the
-  pendulum, the weather board, the bird feeder, or to the ping-pong table (`look`).
+  pendulum, the weather board, the bird feeder, the classroom's aquarium, or to the ping-pong table (`look`); a teacher
+  also waters the classroom's flower stand and marks exercise books at the desk under the green lamp (`rota`, round 9).
 - **The bridge house.** A clerk at the lobby's desk and one by the radio behind it, the other ten in the offices
   upstairs (back); at 18:00 the guard takes the desk (the same spot, a slot of his own). Clerks water the plants, sort
   the mail, put the swap shelf in order, read the lost-and-found board; the guard walks to the switch and the map.
@@ -50,7 +51,8 @@ canteens (P-T2H2, P-T3H3).
 `tools/town/town_rooms.py` (the last step of `tools/town/town_life.py`; idempotent, `--check`, `--summary`):
 
 1. `--ways` (needs numpy and the buildings' collision glb: `pip install bpy`, then
-   `python3 blender/city/build_city.py -- <types,comma> --no-render`) walks every room on the reach audit's 0.2 m grid
+   `python3 blender/city/build_city.py -- <types,comma> --no-render`; `--ways P-SCHOOL,P-STORE` works out only those rooms
+   and keeps the others' ways as they are, so only their glb is needed) walks every room on the reach audit's 0.2 m grid
    (`tools/city/reach_audit.py`) from the point inside the street door to every spot the room uses, keeping off the
    walls, and writes the tree of ways to `tools/town/rooms_ways.json` (in the building's own frame, committed). Run it
    again when a building's furniture moves; the plain run says so (`the ways are older than the buildings`).

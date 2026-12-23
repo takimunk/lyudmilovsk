@@ -423,6 +423,44 @@
    "like": "basketball",
    "prompt": "city.t3.court.prompt",
    "minutes": 30,
+   "game": {
+    "type": "aim",
+    "title": "city.game.basketball.title",
+    "rounds": 5,
+    "need": 6,
+    "speed": 0.55,
+    "zone": 0.22,
+    "win": [
+     {
+      "k": "city.game.basketball.win.1",
+      "quest": "!t3_fifth.play"
+     },
+     {
+      "k": "city.t3.t3_court.fifth",
+      "quest": "t3_fifth.play"
+     }
+    ],
+    "lose": [
+     {
+      "k": "city.game.basketball.lose.1",
+      "quest": "!t3_fifth.play"
+     },
+     {
+      "k": "city.t3.t3_court.fifth",
+      "quest": "t3_fifth.play"
+     }
+    ],
+    "draw": [
+     {
+      "k": "city.game.basketball.draw.1",
+      "quest": "!t3_fifth.play"
+     },
+     {
+      "k": "city.t3.t3_court.fifth",
+      "quest": "t3_fifth.play"
+     }
+    ]
+   },
    "lines": [
     {
      "k": "city.t3.t3_court.1",
@@ -825,31 +863,42 @@
    "lines": [
     {
      "k": "city.t3.t3_ware.1",
-     "d": "mon"
+     "d": "mon",
+     "quest": "!t3_bowl.take"
     },
     {
      "k": "city.t3.t3_ware.2",
-     "d": "tue"
+     "d": "tue",
+     "quest": "!t3_bowl.take"
     },
     {
      "k": "city.t3.t3_ware.3",
-     "d": "wed"
+     "d": "wed",
+     "quest": "!t3_bowl.take"
     },
     {
      "k": "city.t3.t3_ware.4",
-     "d": "thu"
+     "d": "thu",
+     "quest": "!t3_bowl.take"
     },
     {
      "k": "city.t3.t3_ware.5",
-     "d": "fri"
+     "d": "fri",
+     "quest": "!t3_bowl.take"
     },
     {
      "k": "city.t3.t3_ware.6",
-     "d": "sat"
+     "d": "sat",
+     "quest": "!t3_bowl.take"
     },
     {
      "k": "city.t3.t3_ware.7",
-     "d": "sun"
+     "d": "sun",
+     "quest": "!t3_bowl.take"
+    },
+    {
+     "k": "city.t3.t3_ware.mine",
+     "quest": "t3_bowl.take"
     }
    ]
   },

@@ -56,6 +56,8 @@ for st in man["styles"].values():
     used |= set(re.findall(r"<<([^>]+)>>", st))
 for k in used - master.keys():
     print("assets.json uses unknown key %s" % k); bad += 1
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+from check_item_icons import NO_PICTURE  # noqa: E402
 # every in-game item has an icon: an item.<id>.name key needs an icon_<id> asset (assets.json) with a picture in every language
 for k in master:
     m = re.match(r"item\.(\w+)\.name$", k)
@@ -66,7 +68,8 @@ for k in master:
         print("item %s has no icon asset %s in localization/assets.json" % (m.group(1), icon)); bad += 1
         continue
     for l in langs:
-        if l == "ru" and not os.path.exists(os.path.join(ROOT, "textures", "localized", "ru", icon + ".jpg")):
+        # (a paid picture owed or pinned: tools/check_item_icons.py's NO_PICTURE, each with its reason)
+        if l == "ru" and m.group(1) not in NO_PICTURE and not os.path.exists(os.path.join(ROOT, "textures", "localized", "ru", icon + ".jpg")):
             print("item %s: icon picture textures/localized/ru/%s.jpg is missing (python3 tools/gen_localized.py %s)" % (m.group(1), icon, icon)); bad += 1
 
 

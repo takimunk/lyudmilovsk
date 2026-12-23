@@ -53,6 +53,9 @@ public:
 	void AddEdible(USceneComponent* Part, const FVector& Anchor);
 	/** What is left of it (1 whole .. 0); false if it has no edible parts (the caller scales the whole thing instead). */
 	bool SetLeft(float Left);
+	/** A drink in an open glass: its level (1 full .. 0 drunk), going down from the top in the holder; false when the look
+	 *  shows no liquid (a lidded cup, a pack). */
+	bool SetLevel(float Level);
 
 private:
 	UStaticMeshComponent* Part(UStaticMesh* Mesh, const FVector& Loc, const FVector& Size, const FLinearColor& Color);
@@ -69,4 +72,8 @@ private:
 	TArray<TObjectPtr<USceneComponent>> Edible;
 	TArray<FTransform> EdibleBase;
 	FVector EatAnchor = FVector::ZeroVector;
+	/** An open glass's drink (the Glass look) and its full pose. */
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> Liquid;
+	FTransform LiquidBase;
 };

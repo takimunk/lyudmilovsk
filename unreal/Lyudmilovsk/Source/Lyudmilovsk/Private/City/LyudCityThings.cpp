@@ -63,6 +63,7 @@
 #include "Weather/LyudWeather.h"
 #include "World/LyudCityBuilding.h"
 #include <atomic>
+#include "UI/LyudLeaveKey.h"
 #if __has_include("Dev/LyudDev.h")
 #include "Dev/LyudDev.h"
 #define LYUD_CITY_THINGS_DEV 1
@@ -123,6 +124,9 @@ namespace LyudCityThingsImpl
 	constexpr float LiftFadeIn = 0.5f;
 	constexpr double LiftHold = 0.35;
 	constexpr double LiftSeconds = 20.0;
+	/** A table-tennis rally: the bat's stroke at a hit (s) and how far it pushes forward (cm). */
+	constexpr float BatStroke = 0.3f;
+	constexpr float BatPush = 16.f;
 
 	FString Str(const std::string& S)
 	{
@@ -278,7 +282,7 @@ namespace LyudCityThingsImpl
 	/** Esc or Tab: the keys that leave a page, a show, a game or a chooser (the diary's Tab does not open over them). */
 	bool LeavePressed(const APlayerController* PC)
 	{
-		return PC && (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Tab));
+		return PC && (LyudLeave::Pressed(PC) || PC->WasInputKeyJustPressed(EKeys::Tab));
 	}
 
 	bool OtherScreenUp(const UObject* WorldContext)
@@ -546,8 +550,10 @@ void ULyudCityThings::OnGameSaving_Implementation()
 	SavedSleepPaidAct = SavedSleepPaid > 0 ? (bSleeping ? SleepFadePaidAct : SleepPaidAct) : -1;
 	const bool bGameNotBegun = Playing.IsValid() && Playing->Def >= 0 && Playing->BeatSerial == 0 && !Playing->bOver;
 	SavedGamePaid = bGameNotBegun ? FMath::Max(GamePaid, 0) : 0;
-	// a free game (a job's shift) too: its try of the day was counted at the start, the load gives it back
-	SavedGamePaidAct = bGameNotBegun ? GamePaidAct : -1;
+	// a free game (a job's shift) too: its try of the day was counted at the start, the load gives it back (begun as well:
+	// its pay and stamps come only at its end, which the load does not have, so the day's shift is not lost)
+	const bool bFreeGameNotOver = Playing.IsValid() && Playing->Def >= 0 && !Playing->bOver && GamePaid <= 0;
+	SavedGamePaidAct = bGameNotBegun || bFreeGameNotOver ? GamePaidAct : -1;
 	// the cinema's newsreel with the session held behind it: the load has neither, the ticket and the day's use come back
 	SavedShowPaid = bShowHeld ? FMath::Max(HeldPaid, 0) : 0;
 	SavedShowPaidAct = bShowHeld && HeldPaid > 0 ? HeldPaidAct : -1;
@@ -1135,7 +1141,7 @@ void ULyudCityThings::TickLie(AHeroCharacter* Hero, APlayerController* PC, bool 
 	}
 	const bool bSettled = FadeMinutes == 0 && !bFadingIn && JumpLeft <= 0.0;
 	if (bSettled && !Page && GFrameCounter != PageFrame
-		&& ((!bTalk && PC->WasInputKeyJustPressed(EKeys::E)) || PC->WasInputKeyJustPressed(EKeys::Escape)))
+		&& ((!bTalk && PC->WasInputKeyJustPressed(EKeys::E)) || LyudLeave::Pressed(PC)))
 	{
 		EndLie(true);
 	}
@@ -1339,21 +1345,50 @@ void ULyudCityThings::TouchThing(int32 Thing)
 	// how the fingers close by what it is: a switch is pressed with them nearly straight, a latch, a tap or a handle is taken
 	const std::string What = T.Prop("what");
 	float TouchCurl = 0.45f;
-	if (What == "switch")
+	if (What == "switch" || What == "hood_dryer")
 	{
-		TouchCurl = 0.12f;
+		TouchCurl = 0.12f;     // (round 11: the barber's hood dryer is a toggle on its column)
 	}
-	else if (What == "window" || What == "vent" || What == "balcony_door" || What == "tap" || What == "kettle")
+	else if (What == "window" || What == "vent" || What == "balcony_door" || What == "tap" || What == "kettle" || What == "bicycle"
+		|| What == "watering" || What == "samovar" || What == "bubliki" || What == "ladder")
 	{
-		TouchCurl = 0.62f;
+		TouchCurl = 0.62f;     // (a bicycle's grip, a watering can's handle; round 11: a samovar's tap key, a ring of the
+		                       // bubliki's string, a library ladder's rail)
 	}
-	else if (What == "photo" || What == "note")
+	else if (What == "photo" || What == "note" || What == "aquarium" || What == "seed_drawer")
 	{
-		TouchCurl = 0.7f;
+		TouchCurl = 0.7f;      // (a pinch of the fish food; round 11: a seed drawer's brass pull)
+	}
+	else if (T.Kind == "board" && T.Prop("topic") == "newspapers")
+	{
+		TouchCurl = 0.62f;     // (round 11: the library's newspaper taken by its wooden pole)
+	}
+	else if (T.Kind == "take" && T.Prop("item") == "diner_kompot")
+	{
+		TouchCurl = 0.62f;     // (round 10: the school canteen's jug, its handle taken to pour)
+	}
+	// round 10: fingertips, the hand nearly open: a finger along the names of an honour board or under a print, a finger on
+	// the cake counter's glass over the torte, the bust's nose rubbed (held a little longer: three rubs, they say)
+	float TouchSeconds = 0.55f;
+	const std::string Topic = T.Prop("topic");
+	if (What == "cakes" || What == "cake_stand" || (T.Kind == "board" && (Topic == "honours" || Topic == "photos" || Topic == "still_life"))
+		|| (T.Kind == "shelf" && Topic == "new_books"))
+	{
+		TouchCurl = 0.28f;     // (round 11: the café's window cake, the apple of a still life nudged, a finger along new covers)
+	}
+	else if (What == "matryoshka")
+	{
+		TouchCurl = 0.5f;
+		TouchSeconds = 0.8f;      // (round 11: the big doll taken by the head and twisted open)
+	}
+	else if (What == "bust")
+	{
+		TouchCurl = 0.25f;
+		TouchSeconds = 0.8f;      // (the act's minute holds his moves for most of it: he is not walked off mid-rub)
 	}
 	if (UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero))
 	{
-		Reach->TouchToward(ThingLocation(Thing), TouchCurl, 0.55f, this);
+		Reach->TouchToward(ThingLocation(Thing), TouchCurl, TouchSeconds, this);
 	}
 }
 
@@ -1465,6 +1500,18 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 		Refuse(LyudText::Get(TEXT("city.act.no_money"), { FStringFormatArg(O.Price) }));
 		return;
 	}
+	// a free act whose minutes this run passes itself (a fade's jump or a step's, below), and a small job's shift: what it
+	// gives comes when the minutes have passed (TellPendingPay), its use and stamps held in the model meanwhile, so a save in
+	// the middle keeps none of it (a bought one is had at the till: not held)
+	const bool bHoldTillDone = O.Price <= 0 && (O.Pay > 0 || (O.Minutes > 0 && !O.bClosed && !O.bSleep && O.Game < 0
+		&& O.Shop.empty() && O.Open.empty() && O.Screen.empty() && O.Text < 0 && !Model->IsLift(Thing)));
+	// a show's stamps and event wait for its first minutes (a cinema's session: for the feature, past the newsreel)
+	const bool bHoldShow = !bHoldTillDone && !O.Screen.empty() && O.Game < 0;
+	if (bHoldTillDone || bHoldShow)
+	{
+		// (a paid session's use comes back by SavedShowPaidAct: only its stamps here)
+		Model->HoldRun(bHoldShow && O.Price > 0 ? -1 : O.Act, Now.Day, O.NewStamps);
+	}
 	bool bGiven = false;
 	FName GivenItem;
 	for (const std::pair<std::string, int>& G : O.Give)
@@ -1472,7 +1519,14 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 		const FName Item = LyudCityThingsImpl::Name(G.first);
 		if (Inv && ULyudInventory::FindDef(Item))
 		{
-			Inv->Add(Item, G.second);
+			if (bHoldTillDone)
+			{
+				PendingGive.Add(TPair<FName, int32>(Item, G.second));
+			}
+			else
+			{
+				Inv->Add(Item, G.second);
+			}
 			bGiven = true;
 			GivenItem = GivenItem.IsNone() ? Item : GivenItem;
 		}
@@ -1493,7 +1547,7 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 			if (Staff && !Staff->IsHidden() && FVector::Dist2D(Staff->GetActorLocation(), GiveTo->GetActorLocation()) < 260.0)
 			{
 				Staff->ReachToward(GiveTo->GetActorLocation(), 1.1f);
-				// and the thing itself in that hand, for his hand to take (only the look: it is in his bag already)
+				// and the thing itself in that hand, for his hand to take (only the look: it is in his bag, or goes in with the minutes)
 				if (ULyudHandOff* HandOff = ULyudHandOff::Get(this))
 				{
 					HandOff->NpcGives(Staff, GivenItem);
@@ -1504,8 +1558,10 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 	}
 	if (O.Pay > 0 && Inv)
 	{
-		Inv->Earn(O.Pay);
-		AnnouncePay(O.Pay);
+		// earned and told once the shift is over (TellPendingPay from the tick: after a fade's black, after the minutes have
+		// passed), not at the first E with the work still to come
+		PendingPay += O.Pay;
+		PendingPayThing = Thing;
 	}
 	const FVector At = ThingLocation(Thing);
 	if (!O.Sound.empty())
@@ -1523,10 +1579,22 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 		{
 			Fresh.Add(LyudCityThingsImpl::Str(Stamp));
 		}
-		AnnounceStamps(Fresh);
+		if (O.Pay > 0 || bHoldTillDone || bHoldShow)
+		{
+			// a job's stamp in the work book with its pay, when the shift is done
+			PendingStamps.Append(Fresh);
+		}
+		else
+		{
+			AnnounceStamps(Fresh);
+		}
 	}
 	// (a mini-game's act is told when the game is played out: a small job's shift counted at the first E, before a scoop)
-	if (O.Game < 0)
+	if (O.Game < 0 && (bHoldTillDone || bHoldShow))
+	{
+		PendingEvents.Add(TPair<FName, FString>(LyudCityThingsImpl::Name(O.Event), LyudCityThingsImpl::Str(O.Target)));
+	}
+	else if (O.Game < 0)
 	{
 		ULyudQuests::Notify(this, LyudCityThingsImpl::Name(O.Event), LyudCityThingsImpl::Str(O.Target));
 	}
@@ -1938,6 +2006,14 @@ void ULyudCityThings::Tick(float DeltaTime)
 				{
 					Model->Uncount(LoadedShowPaidAct, LyudCityThingsImpl::When(World).Day);
 				}
+				// and what the till gave with the ticket (the stub) goes back with it: the load has no session
+				if (LoadedShowPaidAct >= 0 && LoadedShowPaidAct < (int32)Model->Acts.size())
+				{
+					for (const std::pair<std::string, int>& Stub : Model->Acts[(size_t)LoadedShowPaidAct].Give)
+					{
+						LoadedInv->Remove(LyudCityThingsImpl::Name(Stub.first), Stub.second);
+					}
+				}
 			}
 			UE_LOG(LogLyudCity, Display, TEXT("CityThings: loaded mid-choice: %d for the bed, %d for the game, %d for the cinema back"), LoadedSleepPaid,
 				LoadedGamePaid, LoadedShowPaid);
@@ -1976,6 +2052,12 @@ void ULyudCityThings::Tick(float DeltaTime)
 		}
 	}
 	TickJump(DeltaTime);
+	// a job's shift done (the black lifting, the minutes passed): its pay counted into his hand, its stamp
+	if ((PendingPay > 0 || PendingStamps.Num() > 0 || PendingGive.Num() > 0 || PendingEvents.Num() > 0 || Model->HasHeldRuns())
+		&& FadeMinutes == 0 && !bFadingIn && JumpLeft <= 0.0 && !bShowHeld)
+	{
+		TellPendingPay();
+	}
 	// whatever this frame opened or shut, the screen's hold follows it before the tick is out
 	SyncScreenHold();
 	ON_SCOPE_EXIT { SyncScreenHold(); };
@@ -2220,12 +2302,97 @@ void ULyudCityThings::Tick(float DeltaTime)
 
 // --- collections
 
-void ULyudCityThings::AnnouncePay(int32 Rubles)
+void ULyudCityThings::AnnouncePay(int32 Rubles, int32 Thing)
 {
 	UE_LOG(LogLyudCity, Display, TEXT("CityThings: earned %d roubles"), Rubles);
 	if (ULyudGameScreen* Screen = ULyudGameScreen::Get(this))
 	{
 		Screen->Toast(LyudText::Get(TEXT("city.job.paid"), { FStringFormatArg(Rubles) }));
+	}
+	// counted into his hand: the boss on shift by him holds the money out, his hand meets it, the coins are heard (it was a
+	// toast and silence)
+	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+	if (!Hero || !Model)
+	{
+		return;
+	}
+	const FVector HeroAt = Hero->GetActorLocation();
+	ANpcBody* Boss = nullptr;
+	const LyudCity::FAct* PayAct = Thing >= 0 && Thing < (int32)Model->Things.size() ? Model->ActOf(Thing) : nullptr;
+	const UPeopleLifeSubsystem* PayLife = PayAct && !PayAct->NeedsStaff.empty() ? UPeopleLifeSubsystem::Get(this) : nullptr;
+	if (PayLife)
+	{
+		const FName Role = PayAct->NeedsStaff == "*" ? FName() : LyudCityThingsImpl::Name(PayAct->NeedsStaff);
+		for (const int32 Person : PayLife->StaffOnShift(LyudCityThingsImpl::Name(Model->Things[(size_t)Thing].Plot), Role))
+		{
+			ANpcBody* Staff = Cast<ANpcBody>(PayLife->GetShownBody(Person));
+			if (Staff && !Staff->IsHidden() && FVector::Dist2D(Staff->GetActorLocation(), HeroAt) < 260.0)
+			{
+				Boss = Staff;
+				break;
+			}
+		}
+	}
+	FVector Hand = HeroAt + Hero->GetActorForwardVector() * 45.f + FVector(0.f, 0.f, 15.f);
+	if (Boss)
+	{
+		Boss->ReachToward(HeroAt, 1.2f);
+		// his hand halfway to hers, no farther than a forearm out
+		const FVector To = (Boss->GetActorLocation() - HeroAt).GetSafeNormal2D();
+		Hand = HeroAt + To * FMath::Min(55.0, FVector::Dist2D(Boss->GetActorLocation(), HeroAt) * 0.5) + FVector(0.f, 0.f, 15.f);
+		if (UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero))
+		{
+			if (!Reach->IsBusy() && !Hero->IsHandTaken())
+			{
+				Reach->TouchToward(Hand, 0.55f, 0.8f, this, 80.f);
+			}
+		}
+	}
+	if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Sound->PlayEffect(TEXT("rest_coins"), Hand, 0.45f);
+	}
+}
+
+void ULyudCityThings::TellPendingPay()
+{
+	const int32 Rubles = PendingPay;
+	const int32 Thing = PendingPayThing;
+	PendingPay = 0;
+	PendingPayThing = -1;
+	// the minutes have passed: what the run counted and stamped is had now (a save from here on keeps it)
+	if (Model)
+	{
+		Model->RunsDone();
+	}
+	ULyudInventory* PendingInv = ULyudInventory::Get(this);
+	if (PendingInv)
+	{
+		for (const TPair<FName, int32>& Owed : PendingGive)
+		{
+			PendingInv->Add(Owed.Key, Owed.Value);
+		}
+	}
+	PendingGive.Reset();
+	if (Rubles > 0 && PendingInv)
+	{
+		PendingInv->Earn(Rubles);
+		AnnouncePay(Rubles, Thing);
+	}
+	if (PendingStamps.Num() > 0)
+	{
+		const TArray<FString> Stamps = MoveTemp(PendingStamps);
+		PendingStamps.Reset();
+		AnnounceStamps(Stamps);
+	}
+	if (PendingEvents.Num() > 0)
+	{
+		const TArray<TPair<FName, FString>> Told = MoveTemp(PendingEvents);
+		PendingEvents.Reset();
+		for (const TPair<FName, FString>& Done : Told)
+		{
+			ULyudQuests::Notify(this, Done.Key, Done.Value);
+		}
 	}
 }
 
@@ -2810,6 +2977,9 @@ void ULyudCityThings::BeginGame(int32 Thing, int32 Minutes, bool bSeated, int32 
 	GameBeatShown = -1;
 	const LyudCity::FGameDef* D = Model->GameDef(Playing->Def);
 	const LyudCity::FRegular* R = Model->RegularOf(*Playing);
+	// a table-tennis rally: the right hand takes a bat's grip (kept by TickGame, let go by EndGame)
+	bGameBat = D->Type == LyudCity::EGameType::Rally && Model->Things[(size_t)Thing].Prop("what") == "table_tennis";
+	GameStroke = 0.f;
 	const FText Title = LyudText::Get(LyudCityThingsImpl::Str(D->Title));
 	GameOpponent = R ? LyudText::Get(LyudCityThingsImpl::Str(R->Name)) : FText::GetEmpty();
 	GameTitle = R ? LyudText::Get(TEXT("city.game.title_vs"), { FStringFormatArg(Title.ToString()), FStringFormatArg(GameOpponent.ToString()) }) : Title;
@@ -2908,8 +3078,13 @@ void ULyudCityThings::TickGame(AHeroCharacter* Hero, APlayerController* PC, bool
 		{
 			Sound->PlayEffect(LyudCityThingsImpl::Name(Pool), ThingLocation(G.Thing));
 		}
+		if (bGameBat && (G.Beat == LyudCity::EGameBeat::Hit || G.Beat == LyudCity::EGameBeat::Bull))
+		{
+			GameStroke = LyudCityThingsImpl::BatStroke;     // the bat goes forward to meet the ball
+		}
 		UE_LOG(LogLyudCity, Display, TEXT("CityThings: game beat %s %d:%d round %d"), UTF8_TO_TCHAR(LyudCity::GameBeatName(G.Beat)), G.Score, G.OppScore, G.Round);
 	}
+	HoldGameBat(Hero, DeltaTime);
 	// the language switched mid-game: the keys and the texts again in the new words (no beat, so no sound)
 	const bool bRelang = LyudText::Language() != GameLang;
 	if (bRelang)
@@ -2937,6 +3112,40 @@ void ULyudCityThings::TickGame(AHeroCharacter* Hero, APlayerController* PC, bool
 	{
 		FinishGame();
 	}
+}
+
+void ULyudCityThings::HoldGameBat(AHeroCharacter* Hero, float DeltaTime)
+{
+	UHeroReachComponent* Reach = bGameBat && Hero ? UHeroReachComponent::Get(Hero) : nullptr;
+	if (!Reach)
+	{
+		return;
+	}
+	// the hand already has something (a bun, a bottle, a cigarette riding on its bone would be swung as the bat), another
+	// system holds it (the camera raised) or the bars or the rungs have it: no grip, the rally is played without it
+	const ULyudHandUse* InHand = ULyudHandUse::Get(this);
+	if (Hero->IsHandTaken() || (InHand && InHand->IsHolding()) || (Reach->HasOverrideHold() && !Reach->OverrideIsFrom(this)))
+	{
+		Reach->ClearOverrideHold(this);
+		return;
+	}
+	// a shake-hands grip held low before him, the bat's face toward the table; a hit pushes it forward and up and back
+	// (0 -> 1 -> 0 over the stroke). The pose and its handle are made once; only the place changes (nothing allocated).
+	GameStroke = FMath::Max(0.f, GameStroke - DeltaTime);
+	const float Swing = FMath::Sin(PI * GameStroke / LyudCityThingsImpl::BatStroke);
+	if (GameBatPose.Shape.IsEmpty())
+	{
+		GameBatPose.FingerDir = FVector(0.45f, 0.f, -0.89f);
+		GameBatPose.PalmNormal = FVector(0.f, -1.f, 0.f);
+		GameBatPose.Curl = 0.72f;
+		GameBatPose.OuterCurl = 0.85f;
+		GameBatPose.PitchFollow = 0.3f;
+		GameBatPose.BlendTime = 0.25f;
+		// the handle in the fist (palm frame: X the fingers, Z out of the palm, Y along the grip)
+		GameBatPose.Shape.AddCapsule(FVector(0.f, 0.f, 1.6f), FVector(0.f, 1.f, 0.f), 5.f, 1.3f);
+	}
+	GameBatPose.Pos = FVector(44.f + LyudCityThingsImpl::BatPush * Swing, 20.f - 6.f * Swing, -40.f + 6.f * Swing);
+	Reach->SetOverrideHold(GameBatPose, this, EHeroHoldPriority::Grip);
 }
 
 void ULyudCityThings::UpdateGamePanel(bool bTexts)
@@ -3079,7 +3288,7 @@ void ULyudCityThings::FinishGame()
 		if (End.Pay > 0)
 		{
 			Inv->Earn(End.Pay);
-			AnnouncePay(End.Pay);
+			AnnouncePay(End.Pay, Thing);
 		}
 	}
 	if (!End.NewStamps.empty())
@@ -3168,6 +3377,15 @@ void ULyudCityThings::EndGame(bool bFinished)
 	if (GamePanel.IsValid())
 	{
 		GamePanel->SetVisibility(EVisibility::Collapsed);
+	}
+	if (bGameBat)
+	{
+		bGameBat = false;
+		GameStroke = 0.f;
+		if (UHeroReachComponent* Reach = UHeroReachComponent::GetForPlayer(this))
+		{
+			Reach->ClearOverrideHold(this);
+		}
 	}
 	GameBeatShown = -1;
 	GamePaid = 0;
@@ -3407,7 +3625,7 @@ void ULyudCityThings::TickProcedure(AHeroCharacter* Hero, APlayerController* PC,
 		Note(LyudText::Get(TEXT("city.proc.walked")));
 		return;
 	}
-	if (GFrameCounter != ProcFrame && PC->WasInputKeyJustPressed(EKeys::Escape))
+	if (GFrameCounter != ProcFrame && LyudLeave::Pressed(PC))
 	{
 		EndProcedure(false);
 		Note(LyudText::Get(TEXT("city.proc.walked")));
@@ -4011,6 +4229,12 @@ void ULyudCityThings::ResetHeroState()
 	SleepPaid = 0;
 	GamePaidAct = -1;
 	GamePaid = 0;
+	// a job's pay not told yet: the loaded purse has its own money
+	PendingPay = 0;
+	PendingPayThing = -1;
+	PendingStamps.Reset();
+	PendingGive.Reset();
+	PendingEvents.Reset();
 	EndGame(false);
 	// a procedure's bed is let go below with the other seats (EndLie(false), then up where the save had him): EndProcedure's
 	// own EndLie(true) would stand him up beside the sanatorium's bed after a load elsewhere

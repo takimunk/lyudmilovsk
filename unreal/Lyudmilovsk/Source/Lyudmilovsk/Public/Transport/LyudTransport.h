@@ -103,6 +103,9 @@ public:
 
 	/** The player asks for a trip from station From to To (the call panel, the diagram). False if there is no way. */
 	UFUNCTION(BlueprintCallable, Category = "Transport") bool CallCabin(int32 From, int32 To);
+	/** The diagram's pick was taken (SLyudTransitScreen::OnPick): the panel answers with a soft ding (a trip changed aboard:
+	 *  a click), where the hand pressed it. */
+	void CallHeard();
 	/** Seconds till the next cabin of Line stops at Station (-1 none); bCalled: one is on its way (else: if called now). */
 	UFUNCTION(BlueprintCallable, Category = "Transport") float WaitAt(int32 Station, int32 Line, bool& bCalled) const;
 	/** The station the player stands at (its platform, lift or foot), -1 none. */
@@ -207,6 +210,12 @@ private:
 	TArray<float> CabinUndriven;
 	/** The depot slot each cabin was last put in (-1: not parked there): a parked cabin is placed once, not every frame. */
 	TArray<int32> CabinParked;
+	/** Each cabin's door as last seen (-1 not yet) and the way it last moved (+1 opening, -1 shutting): its sound is played
+	 *  as a leaf sets off, whoever moved it (an arrival, a hand at the door, the departure, a body in the doorway). */
+	TArray<float> CabinDoorWas;
+	TArray<int8> CabinDoorWay;
+	/** The call panel the hand last pressed (E there), for the pick's ding; zero: none (the club's board, aboard). */
+	FVector CallPanelAt = FVector::ZeroVector;
 	TSharedPtr<SLyudTransitScreen> Screen;
 	int32 ScreenStation = -1;
 	int32 RidingCabin = -1;

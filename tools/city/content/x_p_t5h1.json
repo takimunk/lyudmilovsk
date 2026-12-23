@@ -206,7 +206,8 @@
        "event": "do",
        "target": "t5h1_cassette"
       }
-     ]
+     ],
+     "no_skip": true
     },
     {
      "id": "back",

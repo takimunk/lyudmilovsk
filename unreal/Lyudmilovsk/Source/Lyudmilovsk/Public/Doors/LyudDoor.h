@@ -16,6 +16,7 @@ class UStaticMeshComponent;
 class ALyudDoorBase;
 class APawn;
 class APlayerController;
+class AHeroCharacter;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FLyudDoorEvent, ALyudDoorBase*, Door, AActor*, By);
 
@@ -87,6 +88,12 @@ public:
 	FName ShutPool = TEXT("sail_bump_wood");
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Door|Sound")
 	FName LockedPool = TEXT("sail_rudder_knock");
+
+	/** A latched door (DoorFeelModel.h): opened from shut, its lever turns down first and the leaf waits for the latch's
+	 *  click; locked, the lever stops half way and the rattle lands there; shut, the latch catches with the leaf's knock.
+	 *  Off for a door whose open sound is the whole unlatching and swing (the club's hatches). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Door|Use")
+	bool bLatchBeat = true;
 
 	/** Starts to open / to close (By: who did it, may be null). */
 	UPROPERTY(BlueprintAssignable, Category = "Door")
@@ -180,6 +187,15 @@ public:
 	/** Where a hand coming from From takes the door (world): its handle on From's side; by default the doorway's middle at
 	 *  handle height on that side. */
 	virtual FVector GetHandleLocation(const FVector& From) const;
+	/** The lever's grip (world) for a hand coming from From: the middle of the lever bar as it is turned now, the leaf's face
+	 *  toward From (out of it) and the lever's up. False: the door has no lever of its own (TakeHandle reaches toward
+	 *  GetHandleLocation instead). */
+	virtual bool GetLeverGrip(const FVector& From, FVector& OutAt, FVector& OutFace, FVector& OutUp) const { return false; }
+
+	/** The hero's hand takes the handle for the E he just pressed (Toggle first): it turns the lever with it and rides the
+	 *  leaf into the swing a moment (pushed or pulled), then lets go; nothing when the handle is beyond his arm or the hand
+	 *  is not free. bShutting: E shut it (no lever turn, a shorter push). */
+	void TakeHandle(AHeroCharacter* Hero, bool bShutting);
 
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
@@ -194,6 +210,11 @@ protected:
 
 	/** Called once at BeginPlay before the start pose is applied (subclasses record the leaves' rest poses). */
 	virtual void PrepareLeaves() {}
+	/** Pose the lever(s): 0 up .. 1 turned fully down. */
+	virtual void ApplyLeverTurn(float Turn01) {}
+	/** How far the leaves may open now (eased share of the open angle, 0..1) with a body of Radius at BodyWorld in the
+	 *  way of their swing (LyudDoorFeel::OpenCap); 1: not in the way. */
+	virtual float GetOpenCapFor(const FVector& BodyWorld, float Radius) const { return 1.f; }
 
 	bool SetOpen(bool bInOpen, AActor* By, bool bForPassage);
 	void SetLeavesBlockPawns(bool bBlock);
@@ -202,8 +223,24 @@ protected:
 	/** Sound if it is set, else a take of Pool (at Volume) from the soundscape. */
 	void PlayOr(USoundBase* Sound, FName Pool, float Volume) const;
 	void UpdateTick();
+	/** The lever's motion, the hand on the handle, the leaf held by the player's body (Tick). */
+	void TickLever(float DeltaSeconds);
+	void TickHand(float DeltaSeconds);
+	bool GripHandle();
+	float PlayerOpenCap() const;
 
 	float Openness = 0.f;
+	/** Seconds since the lever began to turn (below 0: at rest); whether it is a locked door's try. */
+	float LeverClock = -1.f;
+	bool bLeverLocked = false;
+	/** Opening from shut: the leaf waits for the latch (its click lands at LyudDoorFeel::LatchSeconds). */
+	bool bLatchWait = false;
+	/** A locked try: the rattle still to land on the lever's stop. */
+	bool bLockedRattle = false;
+	/** The hero whose hand is on the handle, for how long since E, and how long it stays. */
+	TWeakObjectPtr<AHeroCharacter> HandHero;
+	float HandClock = -1.f;
+	float HandFor = 0.f;
 
 private:
 	UPROPERTY(SaveGame)
@@ -355,16 +392,21 @@ public:
 	virtual FBox GetDoorwayLocalBox() const override;
 	virtual FBox GetSweepLocalBox() const override;
 	virtual FVector GetHandleLocation(const FVector& From) const override;
+	virtual bool GetLeverGrip(const FVector& From, FVector& OutAt, FVector& OutFace, FVector& OutUp) const override;
 
 protected:
 	virtual void ApplyOpenness(float InOpenness) override;
 	virtual void GetLeafPrimitives(TArray<UPrimitiveComponent*>& Out) const override;
+	virtual void ApplyLeverTurn(float Turn01) override;
+	virtual float GetOpenCapFor(const FVector& BodyWorld, float Radius) const override;
 
 private:
 	int32 NumLeaves() const;
 	/** The clear and hole sizes, the lining's inside and the leaf width from the numbers above. */
 	void ComputeSizes();
 	void ApplyLooks();
+	/** The hinge-side sign of leaf A and B (+1: its hinge at +Y), as Rebuild lays them. */
+	float LeafYSign(bool bLeafB) const;
 
 	/** Inner width / height of the lining. */
 	float InnerW = 0.f;

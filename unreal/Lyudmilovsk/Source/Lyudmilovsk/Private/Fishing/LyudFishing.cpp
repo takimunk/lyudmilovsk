@@ -11,6 +11,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "FishFeelModel.h"
 #include "FishingModel.h"
 #include "FishingPlaces.h"
 #include "Fishing/LyudRowBoat.h"
@@ -236,6 +237,9 @@ void ULyudFishingState::Reset()
 	bBoatSaved = false;
 	bBoatAboard = false;
 	BoatPaidDay = -1;
+	// (a save from before the mooring was kept must find it zero, not the game left's: the load then waits for the depth map)
+	BoatPos = BoatMooring = BoatLanding = FVector::ZeroVector;
+	BoatYaw = 0.f;
 	Total = 0;
 	Cooked = 0;
 	Journal.Reset();
@@ -676,6 +680,11 @@ void ULyudFishing::SetBait(FName Item)
 	}
 	State->Bait = Item;
 	State->bBaited = false;
+	// the bait tin's lid as the rig is changed (it changed in silence)
+	if (const APawn* Hero = UGameplayStatics::GetPlayerPawn(this, 0))
+	{
+		Sound(FName(LyudFishFeel::BaitPool), Hero->GetActorLocation(), LyudFishFeel::BaitVolume);
+	}
 	if (Session)
 	{
 		// the hook is bare now: SyncBait puts the new bait on from the pocket
@@ -950,6 +959,14 @@ void ULyudFishing::Kitchens(float DeltaTime, APawn* Hero, APlayerController* PC)
 	{
 		return;
 	}
+	// a sale's beat: the paper as the catch leaves the hand, then the coins into the palm (LyudFishFeel::StepSale)
+	const LyudFishFeel::ESale SaleCue = LyudFishFeel::StepSale(KitchenSaleT, DeltaTime);
+	if (SaleCue != LyudFishFeel::ESale::None)
+	{
+		const bool bWrap = SaleCue == LyudFishFeel::ESale::Wrap;
+		Sound(FName(bWrap ? LyudFishFeel::SaleWrapPool : LyudFishFeel::SaleCoinsPool), Hero->GetActorLocation() + Hero->GetActorForwardVector() * 40.f,
+			bWrap ? LyudFishFeel::SaleWrapVolume : LyudFishFeel::SaleCoinsVolume);
+	}
 	// which kitchen door the hero stands at (looked for four times a second)
 	KitchenIn -= DeltaTime;
 	if (KitchenIn <= 0.f)
@@ -987,6 +1004,20 @@ void ULyudFishing::Kitchens(float DeltaTime, APawn* Hero, APlayerController* PC)
 	{
 		const int32 Got = N > 0 ? State->SellToKitchen(this, K.Id, K.PerDay) : 0;
 		const int32 VegGot = Veg > 0 ? Cooking->SellVeg() : 0;
+		if (Got > 0 || VegGot > 0)
+		{
+			// the catch handed over: the right hand out at the chest, palm up (when nothing is in it: the rod keeps it), the
+			// paper heard as it leaves, the coins a moment later; it was a line of text alone. The touch's owner is the
+			// door's (the state's, as its line): the rod's override is this subsystem's and must refuse it
+			KitchenSaleT = 0.f;
+			AHeroCharacter* Seller = Cast<AHeroCharacter>(Hero);
+			if (UHeroReachComponent* SaleReach = Seller ? UHeroReachComponent::Get(Seller) : nullptr)
+			{
+				const FRotator SaleYaw(0.f, PC->GetControlRotation().Yaw, 0.f);
+				SaleReach->Touch(Seller->EyeLocation() + SaleYaw.RotateVector(FVector(44.f, 10.f, -42.f)), SaleYaw.Vector(), FVector::UpVector, 0.35f,
+					LyudFishFeel::SaleHandSeconds, State);
+			}
+		}
 		// each line names its own count and its own roubles (the fish line once said N fish for the fish's and the
 		// vegetables' money together); with both, the vegetables' line is told as a toast
 		UI->SetPrompt(State, N > 0 ? LyudText::Get(TEXT("ui.fish.kitchen_sold"), { FStringFormatArg(N), FStringFormatArg(Got) })
@@ -1165,6 +1196,13 @@ void ULyudFishing::HandleEvents(int32 From)
 	for (int32 I = FMath::Max(From, 0); I < int32(Events.size()); I++)
 	{
 		const LyudF::EEvent E = Events[I];
+		// what an event adds to the sounds below: the strike's whip at the tip, a fish slipping the hook out there
+		// (LyudFishFeel::ExtraCue; tools/longsim plays every event of a session against it)
+		const LyudFishFeel::FCue Extra = LyudFishFeel::ExtraCue(E);
+		if (Extra.Pool && (Extra.At != LyudFishFeel::EAt::Tip || R))
+		{
+			Sound(FName(Extra.Pool), Extra.At == LyudFishFeel::EAt::Tip ? R->Tip() : EndPos, Extra.Volume);
+		}
 		switch (E)
 		{
 		case LyudF::EEvent::CastStart:

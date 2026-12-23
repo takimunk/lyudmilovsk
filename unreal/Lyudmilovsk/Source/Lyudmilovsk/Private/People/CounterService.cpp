@@ -341,8 +341,11 @@ void ULyudCounterService::TickShop(AHeroCharacter* Hero, float /*DeltaTime*/)
 				{
 					HandOff->ShowChange(Body, CoinsAt, Note - Spent);
 				}
-				// the money heard on the counter: the change put down, or the exact sum counted out
-				if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+				// the money heard on the counter: the exact sum counted out now; the change is heard coin by coin as the server
+				// puts it down (ULyudHandOff), not here 1.6 s before any coin is there
+				const bool bChangeShown = HandOff && Note > Spent && bCoinsAt;
+				ULyudSoundscapeSubsystem* Sound = bChangeShown ? nullptr : ULyudSoundscapeSubsystem::Get(this);
+				if (Sound)
 				{
 					Sound->PlayEffect(TEXT("rest_coins"), bCoinsAt ? CoinsAt : Body->GetActorLocation() + FVector(0.0, 0.0, 100.0), 0.5f);
 				}

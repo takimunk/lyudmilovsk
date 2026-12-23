@@ -7,6 +7,7 @@
 #include "Books/LyudReading.h"
 #include "Books/ReadingModel.h"
 #include "Books/SLyudBook.h"
+#include "RideFeelModel.h"
 #include "City/LyudBenchSit.h"
 #include "City/LyudCityThings.h"
 #include "City/LyudPublicSpaces.h"
@@ -34,6 +35,7 @@
 #include "Serialization/JsonSerializer.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
+#include "UI/LyudLeaveKey.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogLyudBooks, Log, All);
 
@@ -511,6 +513,20 @@ void ULyudBookScreen::Initialize(FSubsystemCollectionBase& Collection)
 			{
 				Self->OpenCatalog(true);
 			}
+			else if (Self.IsValid() && Screen == TEXT("books_home"))
+			{
+				// the shelf of his room (docs/hero_room.md): the books he has on loan (one opens at its bookmark, several
+				// show his list); none: a word that the library lends them
+				const ULyudBooks* Lent = ULyudBooks::Get(Self.Get());
+				if (Lent && Lent->Borrowed().Num() > 0)
+				{
+					Self->OpenReader(FString());
+				}
+				else if (ULyudGameScreen* Toaster = ULyudGameScreen::Get(Self.Get()))
+				{
+					Toaster->Toast(LyudText::Get(TEXT("city.myroom.books.none")));
+				}
+			}
 		});
 	}
 }
@@ -518,6 +534,7 @@ void ULyudBookScreen::Initialize(FSubsystemCollectionBase& Collection)
 void ULyudBookScreen::Deinitialize()
 {
 	Close();
+	DropLeaving();
 	if (BookHands.IsValid())
 	{
 		BookHands->Release(GetWorld(), this);
@@ -558,6 +575,8 @@ void ULyudBookScreen::Show(TSharedRef<SWidget> Widget)
 	{
 		Viewport->RemoveViewportWidgetContent(Page.ToSharedRef());
 	}
+	// (a book shut a moment ago and still fading: gone at once under the new page)
+	DropLeaving();
 	Page = Widget;
 	Viewport->AddViewportWidgetContent(Widget, 66);
 	OpenedFrame = GFrameCounter;
@@ -685,7 +704,21 @@ void ULyudBookScreen::Close()
 	{
 		if (UGameViewportClient* Viewport = World->GetGameViewport())
 		{
-			Viewport->RemoveViewportWidgetContent(Page.ToSharedRef());
+			if (Reader.IsValid())
+			{
+				// the open book's page fades out while the book goes down from the hands (it went in one frame, the book
+				// still up under it); it takes no clicks meanwhile, and Tick takes it off once it has gone
+				DropLeaving();
+				Reader->BeginClose();
+				Reader->SetVisibility(EVisibility::HitTestInvisible);
+				LeavingPage = Page;
+				LeavingReader = Reader;
+				LeavingFor = 0.6f;
+			}
+			else
+			{
+				Viewport->RemoveViewportWidgetContent(Page.ToSharedRef());
+			}
 		}
 		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(World))
 		{
@@ -700,6 +733,29 @@ void ULyudBookScreen::Close()
 	Reader.Reset();
 	CatalogPage.Reset();
 	Lock(false);
+}
+
+void ULyudBookScreen::DeskSound(bool bTaken)
+{
+	// (stamp_thump's own stand-in, a wooden knock, played by its pool: the town's acts name it, the soundscape has no pool of it)
+	LyudBooksImpl::PlayBookSound(this, TEXT("sail_rudder_knock"));
+	DeskSoundNext = bTaken ? FName(TEXT("diary_take")) : FName(TEXT("diary_close"));
+	DeskSoundIn = 0.35f;
+}
+
+void ULyudBookScreen::DropLeaving()
+{
+	if (LeavingPage.IsValid())
+	{
+		UWorld* World = GetWorld();
+		if (UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr)
+		{
+			Viewport->RemoveViewportWidgetContent(LeavingPage.ToSharedRef());
+		}
+	}
+	LeavingPage.Reset();
+	LeavingReader.Reset();
+	LeavingFor = 0.f;
 }
 
 void ULyudBookScreen::Turn(int32 Spreads)
@@ -740,7 +796,7 @@ void ULyudBookScreen::HoldBook(float DeltaTime)
 	// the diary taking the hand (it holds its own book at the same priority) or the hands on the bars or the rungs: no book
 	const bool bDiary = GameScreen && GameScreen->IsOpen();
 	const bool bWant = Reader.IsValid() && Hero && !Hero->IsHandTaken() && !bDiary;
-	BookUp = bDiary || !Hero ? 0.f : FMath::FInterpConstantTo(BookUp, bWant ? 1.f : 0.f, DeltaTime, bWant ? 3.f : 2.6f);
+	BookUp = bDiary || !Hero ? 0.f : FMath::FInterpConstantTo(BookUp, bWant ? 1.f : 0.f, DeltaTime, bWant ? LyudRideFeel::BookUpRate : LyudRideFeel::BookDownRate);
 	if (BookUp <= 0.f)
 	{
 		if (BookHands.IsValid())
@@ -849,6 +905,23 @@ void ULyudBookScreen::Tick(float DeltaTime)
 		}
 	}
 	HoldBook(DeltaTime);
+	if (DeskSoundIn > 0.f)
+	{
+		DeskSoundIn -= DeltaTime;
+		if (DeskSoundIn <= 0.f && !DeskSoundNext.IsNone())
+		{
+			LyudBooksImpl::PlayBookSound(this, DeskSoundNext);
+			DeskSoundNext = NAME_None;
+		}
+	}
+	if (LeavingPage.IsValid())
+	{
+		LeavingFor -= DeltaTime;
+		if (!LeavingReader.IsValid() || LeavingReader->IsGone() || LeavingFor <= 0.f)
+		{
+			DropLeaving();
+		}
+	}
 	if (!IsOpen() || OpenedFrame == GFrameCounter)
 	{
 		return;
@@ -859,7 +932,7 @@ void ULyudBookScreen::Tick(float DeltaTime)
 		return;  // the pause menu is over us: wait under it
 	}
 	const ULyudGameScreen* GameScreen = ULyudGameScreen::Get(World);
-	if ((GameScreen && GameScreen->IsOpen()) || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Tab))
+	if ((GameScreen && GameScreen->IsOpen()) || LyudLeave::Pressed(PC) || PC->WasInputKeyJustPressed(EKeys::Tab))
 	{
 		Close();
 		return;

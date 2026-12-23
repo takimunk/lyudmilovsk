@@ -134,27 +134,38 @@
      "h": [
       7,
       10
-     ]
+     ],
+     "quest": "!unit_herring.ask"
     },
     {
      "k": "city.pu.pu_fish_chat.2",
      "h": [
       10,
       15
-     ]
+     ],
+     "quest": "!unit_herring.ask"
     },
     {
      "k": "city.pu.pu_fish_chat.3",
-     "d": "sat"
+     "d": "sat",
+     "quest": "!unit_herring.ask"
     },
     {
      "k": "city.pu.pu_fish_chat.4",
      "h": [
       7,
       15
-     ]
+     ],
+     "quest": "!unit_herring.ask"
     },
-    "city.pu.pu_fish_chat.5"
+    {
+     "k": "city.pu.pu_fish_chat.5",
+     "quest": "!unit_herring.ask"
+    },
+    {
+     "k": "city.pu.pu_fish_chat.shrimp",
+     "quest": "unit_herring.ask"
+    }
    ],
    "needs_staff": "fishmonger",
    "closed": "city.pu.closed.fish.*"
@@ -488,20 +499,30 @@
      "h": [
       10,
       14
-     ]
+     ],
+     "quest": "!prom_postcard.rack"
     },
     {
      "k": "city.pu.pu_souvenir_chat.2",
      "h": [
       16,
       20
-     ]
+     ],
+     "quest": "!prom_postcard.rack"
     },
     {
      "k": "city.pu.pu_souvenir_chat.3",
-     "d": "sat-sun"
+     "d": "sat-sun",
+     "quest": "!prom_postcard.rack"
     },
-    "city.pu.pu_souvenir_chat.4"
+    {
+     "k": "city.pu.pu_souvenir_chat.4",
+     "quest": "!prom_postcard.rack"
+    },
+    {
+     "k": "city.pu.pu_souvenir_chat.card",
+     "quest": "prom_postcard.rack"
+    }
    ],
    "needs_staff": "seller",
    "closed": "city.pu.closed.souvenirs.*"
@@ -804,27 +825,38 @@
      "h": [
       14,
       17
-     ]
+     ],
+     "quest": "!prom_recount.back"
     },
     {
      "k": "city.pu.pu_beer_chat.2",
      "h": [
       17,
       22
-     ]
+     ],
+     "quest": "!prom_recount.back"
     },
     {
      "k": "city.pu.pu_beer_chat.3",
      "h": [
       22,
       24
-     ]
+     ],
+     "quest": "!prom_recount.back"
     },
     {
      "k": "city.pu.pu_beer_chat.4",
-     "d": "fri"
+     "d": "fri",
+     "quest": "!prom_recount.back"
     },
-    "city.pu.pu_beer_chat.5"
+    {
+     "k": "city.pu.pu_beer_chat.5",
+     "quest": "!prom_recount.back"
+    },
+    {
+     "k": "city.pu.pu_beer_chat.roach",
+     "quest": "prom_recount.back"
+    }
    ],
    "needs_staff": "bartender",
    "closed": "city.pu.closed.beer.*"

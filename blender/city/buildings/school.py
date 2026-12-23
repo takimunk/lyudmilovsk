@@ -1132,10 +1132,20 @@ def _r4(B):
     # nature corner: the aquarium under the world map, a stepped flower stand at the window end of the west wall
     kit.aquarium(B, -18.6 + 0.21, 13.1, 0.0, 90.0, w=0.9, seed=3)
     sk.plant_stand(B, -17.95, 6.3, 0.0, 180.0, w=0.74, steps=3, seed=5)        # before the west window
+    # round 9: the corner answers (tools/city/content/x_p_school.json): the fish fed, the stand watered; the pupils look
+    # at the fish, the teacher waters the stand (tools/town/town_rooms.py chores)
+    B.thing("class_aquarium", "machine", (-18.35, 13.1, 1.05), 90.0, what="aquarium")
+    B.spot("class_aquarium_stand", "stand", (-17.6, 13.1, 0.0), 270.0)
+    B.thing("class_plants", "craft", (-17.95, 6.55, 0.9), 180.0, what="watering")
+    B.spot("class_plants_stand", "stand", (-17.95, 7.2, 0.0), 0.0)
     # the teacher's desk: flowers, the green lamp lit warm
     kit.vase(B, -13.08, 13.14, 0.91, 0.0, mat="CT_TileWhite", seed=6)
     kit.lamp_green(B, -13.82, 13.16, 0.91, 200.0)
     B.lamp((-13.8, 13.0, 1.3), lumens=320, colour="#FFC27A", kind="public", radius=4.0, fixture=False)
+    # round 9: its pull switch (1 m: only this lamp, not the ceiling's) and the exercise books under it; the teacher marks
+    # them at the desk between lessons (the "rota" chore)
+    B.thing("class_lamp", "machine", (-13.82, 13.16, 1.15), 0.0, what="switch", switch="1")
+    B.spot("class_desk_marking", "stand", (-14.2, 13.7, 0.0), 0.0)
     # the pupils' things on the desks (the visit trace puts its own books on three others)
     for r, c, s in ((0, 1, 0.28), (1, 0, -0.28), (2, 1, -0.28), (2, 2, 0.28), (3, 0, 0.28), (1, 1, 0.28), (3, 2, -0.28)):
         cx, y = (-16.0, -13.1, -10.2)[c], (7.6, 8.9, 10.2, 11.5)[r]
@@ -1166,6 +1176,18 @@ def _r4(B):
     sk.palm_tub(B, 1.6, 11.95, 0.0, 0.0, h=2.1, seed=2)
     sk.photo_screen(B, -1.6, 10.6, 0.0, 90.0, w=1.5, h=1.15, zb=0.65, mat="CT_PlasterGreen", seed=8,
                     front=("travel_1", "poster_cons_3"), back=("travel_4",))
+    # round 10: the hall's pieces answer (tools/city/content/x_p_school.json): the honour boards read (the look point at
+    # the lower row of portraits, in reach), the bust's nose rubbed for luck (the point at the nose: plinth 1.15 m, the
+    # head 1.6..1.9, facing yaw 300), the photo screen's prints looked at (its +x face); pupils stop at the bust and the
+    # screen, the director goes round the boards (tools/town/town_rooms.py chores)
+    B.thing("hall_honours_e", "board", (7.3, 15.0, 1.85), 270.0, topic="honours")        # (the old concert poster at 14.5)
+    B.spot("hall_honours_e_stand", "stand", (6.55, 15.0, 0.0), 90.0)
+    B.thing("hall_honours_w", "board", (-7.3, 14.65, 1.75), 90.0, topic="honours")
+    B.spot("hall_honours_w_stand", "stand", (-6.55, 14.65, 0.0), 270.0)
+    B.thing("hall_bust", "machine", (2.73, 10.93, 1.75), 300.0, what="bust")
+    B.spot("hall_bust_stand", "stand", (2.33, 10.7, 0.0), 120.0)
+    B.thing("hall_photos", "board", (-1.56, 10.6, 1.22), 90.0, topic="photos")
+    B.spot("hall_photos_stand", "stand", (-0.85, 10.6, 0.0), 270.0)
     ck.bunting(B, (-7.3, 9.6, 3.25), (7.3, 9.6, 3.25), sag=0.4, n=22, seed=3)
     for x in (-4.0, 0.0, 4.0):                                       # plaster roses over the hall's globes
         for y in (8.8, 13.2):
@@ -1207,6 +1229,10 @@ def _r4(B):
     sk.oilcloth(B, 25.0, 24.9, t["top"], 0.0, w=1.1, d=1.1, cell="fabric_3")
     sk.apples(B, 24.85, 24.8, t["top"] + 0.004, 0.0, n=7, seed=2)
     sk.kompot(B, 25.15, 25.1, t["top"] + 0.004, 200.0, n=2)
+    # round 10: a glass of kompot poured from the jug at lunch (x_p_school.json school_kompot); pupils drink theirs at the
+    # table's north side by the jug (the "tea" chore)
+    B.thing("canteen_kompot", "take", (25.15, 25.1, t["top"] + 0.12), 0.0, item="diner_kompot")
+    B.spot("canteen_kompot_stand", "stand", (25.15, 25.85, 0.0), 0.0)
     for x in (22.5, 27.6):
         sk.palm_tub(B, x, 24.9, 0.0, 30.0 * (x > 25), seed=int(x))
     kit.picture(B, 27.4, 15.76, 0.0, 180.0, name="painting_still_life", w=0.9, zc=2.05)      # over the tiles, by the palm

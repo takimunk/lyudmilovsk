@@ -23,6 +23,8 @@ Places for the hero's own things (things with `place`; ULyudHeroRoom puts what h
     frame_1..3  nails for something framed (the diploma, a big print)
     shelf_1..6  the open shelves; top_1..2 the wall shelf (cups, records, books, finds)
     pot         the flower pot (a plant that grows)
+Things that answer a touch (round 9, docs/hero_room.md): desk_lamp (the green lamp's switch), home_books (the run of his
+books on the upper shelf), ship_bell (the brass bell on them), guitar (his guitar in the corner).
 Requests: none.
 """
 import math
@@ -174,6 +176,8 @@ def build(B):
     B.thing("record_player", "machine", (dx + 0.38, dy + 0.06, 0.85), 0.0, what="record_player")
     kit.books_stack(B, dx - 0.5, dy + 0.12, 0.75, 20.0, n=3, seed=5)
     kit.table_lamp(B, dx - 0.52, dy - 0.12, 0.75, 0.0, shade="CT_PlasterGreen")
+    # round 9: its push switch on the base is a thing of its own (ULyudHeroRoom: the desk lamp on and off, saved)
+    B.thing("desk_lamp", "machine", (dx - 0.52, dy - 0.12, 0.9), 0.0, what="desk_lamp")
     # the evening's main light: the green desk lamp's pool on the desk (was the bedside lamp's 180 lm)
     B.lamp((dx - 0.52, dy - 0.12, 0.75 + 0.33), lumens=400, colour="#FFC98F", kind="public", radius=4.5, fixture=False)
     hk.desk_things(B, dx - 0.18, dy - 0.04, 0.75, 4.0)
@@ -211,6 +215,9 @@ def build(B):
     hk.whelk(B, sx, sy, 1.26, 150.0)
     # the shelves carried up the wall: his books, records, a ship's bell, the suitcase he came with
     hk.upper_shelves(B, sx, Y0, 180.0, w=1.3, z0=1.26, tops=(1.7, 2.06))
+    # round 9: the run of his books (opens the books he has at home) and the little ship's bell on the flat ones (rung)
+    B.thing("home_books", "shelf", (sx + 0.25, Y0 + 0.12, 1.82), 180.0, what="home_books")
+    B.thing("ship_bell", "machine", (sx - 0.5, Y0 + 0.12, 1.86), 180.0, what="hand_bell")
     _basket(B, -1.25, Y0 + 0.36)
     hk.toy_ball(B, -1.1, Y0 + 0.42, 0.12)
     hk.water_bowl(B, -1.77, Y0 + 0.24)
@@ -237,6 +244,7 @@ def build(B):
     hk.scallop(B, X1 - 0.07, 1.28, 1.2, 250.0, mat="CT_PlasterPink")
     kit.poster(B, X0, 1.05, 0.0, 90.0, name="poster_sun_2", w=0.62, zc=1.56)
     hk.guitar(B, X0, 1.12, 90.0)                       # his guitar, leaning in the corner by the bed's foot
+    B.thing("guitar", "play", (X0 + 0.25, 1.12, 0.6), 90.0, what="home_guitar")      # round 9: taken up and played
     B.thing("coast_map", "board", (X1 - 0.02, 1.55, 1.55), 270.0, topic="home_map")
 
     # ---- the kitchen corner on the right wall, past the map: a small table, the hot plate (the cooking's own act

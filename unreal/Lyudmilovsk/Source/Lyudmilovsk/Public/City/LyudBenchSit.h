@@ -65,6 +65,8 @@ private:
 	FRotator SitViewFrom = FRotator::ZeroRotator;
 	FRotator SitViewTo = FRotator::ZeroRotator;
 	float SitViewT = -1.f;
+	/** The slats still to take his weight: their creak lands as his hips meet the cushion (LyudSitFeel::Landed), not on E. */
+	bool bLandPending = false;
 	/** What the prompt says now (0 none, 1 sit, 2 read, 3 how to get up): the prompt is set only when it changes. */
 	int32 PromptShown = 0;
 	/** The language the prompt was last written in (a switch writes it again). */

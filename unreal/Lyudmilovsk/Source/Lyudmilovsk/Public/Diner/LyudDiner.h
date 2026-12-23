@@ -213,6 +213,8 @@ private:
 	int32 HeroSeat = -1;
 	/** The view turning to the counter or the table as he sits (SitHero starts it, TickSeats runs it). */
 	FLyudLookEase SeatLook;
+	/** The seat still to take his weight: its knock lands as his hips meet it (LyudSitFeel::Landed), not on E. */
+	bool bSeatLandPending = false;
 	float SeatPollIn = 0.f;
 	float StandPromptFor = 0.f;
 	int32 SeatLooked = -1;

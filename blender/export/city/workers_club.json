@@ -443,6 +443,26 @@
    "yaw": 270.0
   },
   {
+   "id": "foyer_honours_stand",
+   "kind": "stand",
+   "pos": [
+    15.95,
+    11.45,
+    0.0
+   ],
+   "yaw": 180.0
+  },
+  {
+   "id": "photo_screen_stand",
+   "kind": "stand",
+   "pos": [
+    11.7,
+    9.3,
+    0.0
+   ],
+   "yaw": 180.0
+  },
+  {
    "id": "seat1",
    "kind": "seat",
    "pos": [
@@ -4808,6 +4828,32 @@
    "props": {
     "what": "cinema",
     "height": 0.45
+   }
+  },
+  {
+   "id": "foyer_honours",
+   "kind": "board",
+   "pos": [
+    15.7,
+    12.15,
+    1.9
+   ],
+   "yaw": 0.0,
+   "props": {
+    "topic": "honours"
+   }
+  },
+  {
+   "id": "photo_screen",
+   "kind": "board",
+   "pos": [
+    11.7,
+    9.97,
+    1.3
+   ],
+   "yaw": 0.0,
+   "props": {
+    "topic": "photos"
    }
   },
   {

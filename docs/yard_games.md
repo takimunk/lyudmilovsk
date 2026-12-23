@@ -58,7 +58,7 @@ A game lasts its length (minutes) unless the children's life calls them away: a 
 activity changes leaves the game (`Leave`); a game below its minimum ends (`End`, «Меня домой зовут!»). Each child has a
 role and an act (stand, walk, run, hop, jump, turn, count, crouch, clap, kick, reach, cheer, point, look); the engine
 turns acts into poses and gestures. Events (`Start`, `Join`, `Leave`, `Roles`, `Found`, `Saved`, `Tagged`, `Goal`, `Miss`,
-`Swap`, `RoundEnd`, `End`) drive the shouts and the hero's toasts.
+`Swap`, `RoundEnd`, `End`, `Go`: the seeker's call as the count ends) drive the shouts (a hider home free calls `line.yard.saved`) and the hero's toasts.
 
 ## The hero
 
@@ -67,9 +67,13 @@ In hide-and-seek only:
 - Within the area (radius + 8 m) a prompt «E — попроситься в прятки». E joins: as a hider while the seeker counts
   («Тебя взяли в прятки…»), or from the next round. The hero hides anywhere; the seeker looks at the hero's real position
   and sees the hero if near enough or in the open. Found: «Тебя нашли!»; never found: «этот кон твой!».
-- When the hero is first found, the hero seeks next: count at the wall (15 s, counter on screen), then «E — Туки-туки!»
+- When the hero is first found, the hero seeks next: count at the wall (15 s, counter on screen, his right hand up over his eyes: `HoldCountingHand`, a hold of priority Offer), then «E — Туки-туки!»
   near a hider finds them. Time out: the rest come out and somebody else (or the hero, if nobody was found) seeks.
-- Walking away (catch radius + 12 m) leaves the game.
+- Walking away (catch radius + 12 m) leaves the game. A load or a new game takes him out of it quietly (`ForgetHero`: the
+  games are not saved).
+- A round played stays (`NoteHeroRound`, at its `RoundEnd`): `ULyudQuests::Notify("yard", hide_won | hide_found | seek |
+  seek_all)` writes the diary's day (topics `yard_hide`, `yard_seek`, tools/daylog/content.py) and reaches the rumours and
+  circles; every child of the round knows him a little better (`ULyudFriends::OnCircle`, once a day each).
 
 ## Engine side (`Public/People/LyudYardGames.h`, `Private/People/LyudYardGames.cpp`)
 
@@ -85,7 +89,8 @@ In hide-and-seek only:
   layer (`SetGesture`: counting hands on the face at the wall, clapping, pointing, the turners' circling hands, reaching
   for a tag). A child whose game is no longer drawn walks back for up to 4 s and is handed back.
 - Props: the rope is a pool of 36 cylinder segments along the turning arc, the ball one sphere per football game drawn
-  (spun by its speed), goal bags as 12 small meshes. Moving parts are out of distance fields and Lumen; nothing instanced is
+  (spun by its speed; a kick, a save or the field's edge turning it at once is heard there, `sail_bump_plastic` as the
+  town's `ball_bounce` stands in, within 40 m), goal bags as 12 small meshes. Moving parts are out of distance fields and Lumen; nothing instanced is
   rebuilt per frame.
 
 Developer mode (F7 › Actions, group «Дворовые игры»): hide-and-seek by the hero, football by the hero, three games by the

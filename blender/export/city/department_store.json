@@ -601,6 +601,66 @@
     4.9
    ],
    "yaw": 270.0
+  },
+  {
+   "id": "f1_pingpong_a",
+   "kind": "stand",
+   "pos": [
+    -19.35,
+    21.95,
+    4.9
+   ],
+   "yaw": 90.0
+  },
+  {
+   "id": "f1_pingpong_b",
+   "kind": "stand",
+   "pos": [
+    -15.85,
+    21.95,
+    4.9
+   ],
+   "yaw": 270.0
+  },
+  {
+   "id": "f1_bike_look",
+   "kind": "stand",
+   "pos": [
+    -15.6,
+    23.45,
+    4.9
+   ],
+   "yaw": 225.0
+  },
+  {
+   "id": "f1_tent_look",
+   "kind": "stand",
+   "pos": [
+    -17.45,
+    23.75,
+    4.9
+   ],
+   "yaw": 270.0
+  },
+  {
+   "id": "f1_cakes_look",
+   "kind": "stand",
+   "pos": [
+    20.3,
+    7.95,
+    4.9
+   ],
+   "yaw": 90.0
+  },
+  {
+   "id": "f1_cakes_work",
+   "kind": "work",
+   "pos": [
+    21.95,
+    7.95,
+    4.9
+   ],
+   "yaw": 270.0
   }
  ],
  "lamps": [
@@ -2181,6 +2241,58 @@
    "yaw": 0.0,
    "props": {
     "topic": "staff"
+   }
+  },
+  {
+   "id": "f1_pingpong",
+   "kind": "play",
+   "pos": [
+    -17.6,
+    21.95,
+    5.72
+   ],
+   "yaw": 0.0,
+   "props": {
+    "what": "table_tennis"
+   }
+  },
+  {
+   "id": "f1_show_bike",
+   "kind": "machine",
+   "pos": [
+    -16.45,
+    24.4,
+    5.9
+   ],
+   "yaw": 300.0,
+   "props": {
+    "what": "bicycle"
+   }
+  },
+  {
+   "id": "f1_tent",
+   "kind": "bed",
+   "pos": [
+    -19.235,
+    24.285,
+    5.0
+   ],
+   "yaw": 90.0,
+   "props": {
+    "height": 0.1
+   }
+  },
+  {
+   "id": "f1_cakes",
+   "kind": "machine",
+   "pos": [
+    20.95,
+    7.95,
+    5.95
+   ],
+   "yaw": 270.0,
+   "props": {
+    "what": "cakes"
    }
   }
  ],

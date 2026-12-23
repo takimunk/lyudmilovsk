@@ -287,6 +287,26 @@
   },
   {
    "event": "observe",
+   "target": "meteor",
+   "topic": "night_sky"
+  },
+  {
+   "event": "observe",
+   "target": "satellite",
+   "topic": "night_sky"
+  },
+  {
+   "event": "observe",
+   "target": "shower*",
+   "topic": "night_sky"
+  },
+  {
+   "event": "observe",
+   "target": "conjunction",
+   "topic": "night_sky"
+  },
+  {
+   "event": "observe",
    "target": "jupiter_*",
    "topic": "jupiter"
   },
@@ -391,6 +411,16 @@
    "topic": "banya"
   },
   {
+   "event": "yard",
+   "target": "hide_*",
+   "topic": "yard_hide"
+  },
+  {
+   "event": "yard",
+   "target": "seek*",
+   "topic": "yard_seek"
+  },
+  {
    "event": "winter",
    "target": "swim",
    "topic": "walrus"
@@ -452,12 +482,53 @@
   },
   {
    "event": "do",
-   "target": "wf_*",
-   "topic": "fair",
-   "except": [
-    "wf_view",
-    "wf_poster"
-   ]
+   "target": "wf_apple_watch",
+   "topic": "fair"
+  },
+  {
+   "event": "do",
+   "target": "wf_boats",
+   "topic": "fair"
+  },
+  {
+   "event": "do",
+   "target": "wf_cans",
+   "topic": "fair"
+  },
+  {
+   "event": "do",
+   "target": "wf_chain",
+   "topic": "fair"
+  },
+  {
+   "event": "do",
+   "target": "wf_cotton_watch",
+   "topic": "fair"
+  },
+  {
+   "event": "do",
+   "target": "wf_luck",
+   "topic": "fair"
+  },
+  {
+   "event": "do",
+   "target": "wf_organ",
+   "topic": "fair"
+  },
+  {
+   "event": "do",
+   "target": "wf_photo_board",
+   "topic": "fair"
+  },
+  {
+   "event": "do",
+   "target": "wf_rings",
+   "topic": "fair"
+  },
+  {
+   "event": "do",
+   "target": "wf_table",
+   "topic": "fair"
   },
   {
    "event": "do",
@@ -496,8 +567,7 @@
    "except": [
     "mk_catch",
     "pu_fish_catch",
-    "look_catalogue",
-    "do_catalogue"
+    "look_catalogue"
    ]
   },
   {
@@ -608,6 +678,31 @@
    "event": "do",
    "target": "jukebox_*",
    "topic": "records"
+  },
+  {
+   "event": "do",
+   "target": "t1h4_dx",
+   "topic": "ham"
+  },
+  {
+   "event": "do",
+   "target": "cap3_tune",
+   "topic": "ham"
+  },
+  {
+   "event": "do",
+   "target": "singh_radio",
+   "topic": "ham"
+  },
+  {
+   "event": "do",
+   "target": "okafor_radio",
+   "topic": "ham"
+  },
+  {
+   "event": "do",
+   "target": "pump_room",
+   "topic": "pump_room"
   },
   {
    "event": "do",
@@ -827,6 +922,17 @@
    "plain": 3
   },
   {
+   "id": "night_sky",
+   "rank": 62,
+   "slot": "",
+   "doodle": "",
+   "once": false,
+   "filler": false,
+   "one": 0,
+   "many": 0,
+   "plain": 3
+  },
+  {
    "id": "corvid_gift",
    "rank": 58,
    "slot": "",
@@ -972,6 +1078,28 @@
   {
    "id": "records",
    "rank": 40,
+   "slot": "",
+   "doodle": "",
+   "once": false,
+   "filler": false,
+   "one": 0,
+   "many": 0,
+   "plain": 3
+  },
+  {
+   "id": "ham",
+   "rank": 45,
+   "slot": "",
+   "doodle": "",
+   "once": false,
+   "filler": false,
+   "one": 0,
+   "many": 0,
+   "plain": 3
+  },
+  {
+   "id": "pump_room",
+   "rank": 45,
    "slot": "",
    "doodle": "",
    "once": false,
@@ -1213,6 +1341,28 @@
   },
   {
    "id": "snow_play",
+   "rank": 56,
+   "slot": "",
+   "doodle": "",
+   "once": false,
+   "filler": false,
+   "one": 0,
+   "many": 0,
+   "plain": 3
+  },
+  {
+   "id": "yard_hide",
+   "rank": 56,
+   "slot": "",
+   "doodle": "",
+   "once": false,
+   "filler": false,
+   "one": 0,
+   "many": 0,
+   "plain": 3
+  },
+  {
+   "id": "yard_seek",
    "rank": 56,
    "slot": "",
    "doodle": "",

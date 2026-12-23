@@ -3,6 +3,7 @@
 #include "LyudStr.h"
 
 #include "GardenModel.h"
+#include "GardenBeatsModel.h"
 #include "../People/MiniJson.h"
 #include "../People/PeopleManners.h"
 #include "../Weather/WeatherModel.h"
@@ -42,6 +43,7 @@
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
 #include "Weather/LyudWeather.h"
+#include "UI/LyudLeaveKey.h"
 #if __has_include("Dev/LyudDev.h")
 #include "Dev/LyudDev.h"
 #define LYUD_GARDEN_DEV 1
@@ -132,6 +134,9 @@ void ULyudGarden::OnWorldBeginPlay(UWorld& InWorld)
 			FairDay = -1;
 			Harvested.Reset();
 			SeedsGiven.Reset();
+			bFilmEasing = false;
+			bJarTold = false;
+			ThenAt = -1.0;
 			ShowCells();
 		});
 	}
@@ -335,7 +340,11 @@ void ULyudGarden::OnGameLoaded_Implementation()
 			SeedsGiven.Add(KV.Key.RightChop(8), FCString::Atoi(*KV.Value));
 		}
 	}
-	// the bed grows on from where it was saved to now (in the weather of the days between)
+	// the bed grows on from where it was saved to now (in the weather of the days between); the film and the jar as saved
+	// (not eased into place, not told again from before the load's own telling)
+	bFilmEasing = false;
+	bJarTold = false;
+	ThenAt = -1.0;
 	StepModel();
 	ShowCells();
 	// the plants too, at once: the hero may stand at the bed, and the next step is up to ten seconds away
@@ -459,10 +468,11 @@ void ULyudGarden::Tick(float DeltaTime)
 			const float T = float(Real - BendFrom);
 			const float Down = FMath::Clamp(T / 0.3f, 0.f, 1.f);
 			FHeroHoldPose BendPose;
-			BendPose.Pos = FVector(40.f + 4.f * FMath::Sin(T * 11.f) * Down, 6.f, -40.f - 22.f * Down);
+			// (the job's own: a spade's push, a can held still over the rows, fingers in the soil)
+			BendPose.Pos = FVector(40.f + BendWork * FMath::Sin(T * 11.f) * Down, 6.f, -40.f - BendDown * Down);
 			BendPose.FingerDir = FVector(0.7f, 0.f, -0.7f);
 			BendPose.PalmNormal = FVector(0.f, -0.25f, -1.f);
-			BendPose.Curl = 0.6f;
+			BendPose.Curl = BendCurl;
 			BendPose.PitchFollow = 0.f;
 			BendPose.BlendTime = 0.2f;
 			BentReach->SetOverrideHold(BendPose, this, EHeroHoldPriority::Offer);
@@ -475,6 +485,22 @@ void ULyudGarden::Tick(float DeltaTime)
 			}
 			bBendHand = false;
 		}
+	}
+	// the job's second sound (the soil patted over the seeds, the money after the scales)
+	if (ThenAt >= 0.0 && Real >= ThenAt)
+	{
+		ThenAt = -1.0;
+		if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+		{
+			Scape->PlayEffect(ThenPool, ThenWhere, ThenVolume);
+		}
+	}
+	// the film going down over its hoops, or rolled up (only while it moves)
+	if (bFilmEasing && Model)
+	{
+		FilmDown = LyudGardenBeats::FilmStep(FilmDown, Model->Bed.bCovered, DeltaTime);
+		bFilmEasing = FilmDown != (Model->Bed.bCovered ? 1.f : 0.f);
+		ShowFilm();
 	}
 	if (Real >= StepClock)
 	{
@@ -501,16 +527,12 @@ void ULyudGarden::Tick(float DeltaTime)
 			ShowPlants(bNear);
 		}
 		TickNeighbour(1.f);
-		// a jar of jam waits on the bench by the shed
-		if (JamJars > 0 && Props.Contains(TEXT("bench")) && FVector::Dist2D(Hero->GetActorLocation(), Props[TEXT("bench")]) < 600.0)
+		// a jar of jam waits on the bench by the shed: seen standing there (told once he is by it), taken with E (EPrompt::Jar)
+		ShowJar();
+		if (JamJars > 0 && !bJarTold && FVector::Dist2D(Hero->GetActorLocation(), JarAt) < LyudGardenBeats::JarSeenCm)
 		{
-			if (ULyudInventory* Inv = ULyudInventory::Get(this))
-			{
-				Inv->Add(TEXT("jam_strawberry"), JamJars);
-				Toast(LyudText::Get(TEXT("garden.toast.jam_ready"), { FStringFormatArg(LyudText::Get(TEXT("npc.") + NeighbourKey + TEXT(".name")).ToString()) }));
-				Note(TEXT("garden.diary.jam"));
-				JamJars = 0;
-			}
+			bJarTold = true;
+			Toast(LyudText::Get(TEXT("garden.toast.jam_ready"), { FStringFormatArg(LyudText::Get(TEXT("npc.") + NeighbourKey + TEXT(".name")).ToString()) }));
 		}
 	}
 	if (NeighbourBody)
@@ -570,7 +592,7 @@ UMaterialInstanceDynamic* ULyudGarden::Mat(const FLinearColor& Colour)
 	return M;
 }
 
-UStaticMeshComponent* ULyudGarden::AddBox(const FVector& At, const FVector& HalfCm, float Yaw, const FLinearColor& Colour, bool bCollide)
+UStaticMeshComponent* ULyudGarden::AddBox(const FVector& At, const FVector& HalfCm, float Yaw, const FLinearColor& Colour, bool bCollide, bool bMovable)
 {
 	// weak: a raw static outlives a world reload, and the engine cube can be collected in between
 	static TWeakObjectPtr<UStaticMesh> CubeRef;
@@ -585,7 +607,8 @@ UStaticMeshComponent* ULyudGarden::AddBox(const FVector& At, const FVector& Half
 	}
 	UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(Site, NAME_None, RF_Transient | RF_DuplicateTransient);
 	C->SetStaticMesh(Cube);
-	C->SetMobility(EComponentMobility::Static);
+	// (the film moves when it is pulled down or rolled up: the rest stands)
+	C->SetMobility(bMovable ? EComponentMobility::Movable : EComponentMobility::Static);
 	C->SetupAttachment(Site->GetRootComponent());
 	// the engine cube is 100 cm
 	C->SetWorldTransform(FTransform(FRotator(0.f, Yaw, 0.f), At, HalfCm / 50.0));
@@ -705,7 +728,10 @@ void ULyudGarden::BuildSite()
 				CellSoil.Add(AddBox(C + FVector(0, 0, SoilTop * 0.5f), FVector(CellSize.X * 50.f - 1.f, CellSize.Y * 50.f - 1.f, SoilTop * 0.5f), P.Yaw, Earth, false));
 			}
 			// the film over hoops: a low tunnel, down on cold nights
-			Film = AddBox(P.At + FVector(0, 0, BedHeight + 30.f), FVector(BX + 4.f, BY + 4.f, 30.f), P.Yaw, FLinearColor(0.85f, 0.9f, 0.92f), false);
+			FilmAt = P.At + FVector(0, 0, BedHeight + 30.f);
+			FilmHalf = FVector(BX + 4.f, BY + 4.f, 30.f);
+			FilmYaw = P.Yaw;
+			Film = AddBox(FilmAt, FilmHalf, P.Yaw, FLinearColor(0.85f, 0.9f, 0.92f), false, true);
 			if (Film)
 			{
 				if (UMaterialInterface* Clear = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Academgorodok/Materials/M_Academ_GlassClear.M_Academ_GlassClear")))
@@ -747,6 +773,20 @@ void ULyudGarden::BuildSite()
 		const FVector Side = FRotator(0.f, Yaw, 0.f).RotateVector(FVector(0.f, 60.f, 0.f));
 		AddBox(*At + Side + FVector(0, 0, 21.f), FVector(15.f, 3.f, 21.f), Yaw, Wood, true);
 		AddBox(*At - Side + FVector(0, 0, 21.f), FVector(15.f, 3.f, 21.f), Yaw, Wood, true);
+		// the neighbour's jar of jam, at the bench's end when there is one: red through the glass, the lid tied with gauze
+		JarAt = *At + Side * 0.6f + FVector(0, 0, 47.f + 7.f);
+		JarGlass = AddCylinder(JarAt, 5.f, 7.f, FLinearColor(0.42f, 0.03f, 0.06f));
+		JarLid = AddCylinder(JarAt + FVector(0, 0, 7.5f), 5.4f, 1.f, FLinearColor(0.82f, 0.8f, 0.74f));
+		for (UStaticMeshComponent* J : { JarGlass.Get(), JarLid.Get() })
+		{
+			if (J)
+			{
+				J->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				J->SetCastShadow(false);
+				J->SetVisibility(false);
+			}
+		}
+		bJarShown = false;
 	}
 	CellLook.Init(255, CellSoil.Num());
 	const int32 Slots = Beds.Num() * (int32)Model->Bed.Cells.size();
@@ -778,6 +818,10 @@ void ULyudGarden::ClearSite()
 	}
 	CellSoil.Reset();
 	Film = nullptr;
+	FilmShown = -1.f;
+	JarGlass = nullptr;
+	JarLid = nullptr;
+	bJarShown = false;
 }
 
 void ULyudGarden::ShowCells()
@@ -803,9 +847,59 @@ void ULyudGarden::ShowCells()
 		Col = FMath::Lerp(Col, Weeds, Weedy / 3.f * 0.85f);
 		CellSoil[I]->SetMaterial(0, Mat(Col));
 	}
-	if (Film)
+	// (while it is being pulled down or rolled up the tick has it)
+	if (Film && !bFilmEasing)
 	{
-		Film->SetVisibility(Model->Bed.bCovered);
+		FilmDown = Model->Bed.bCovered ? 1.f : 0.f;
+		ShowFilm();
+	}
+	ShowJar();
+}
+
+void ULyudGarden::ShowFilm()
+{
+	if (!Film)
+	{
+		return;
+	}
+	// (the same as last shown: nothing moved, nothing to send)
+	if (FilmDown == FilmShown)
+	{
+		return;
+	}
+	FilmShown = FilmDown;
+	const bool bShow = FilmDown > 0.01f;
+	if (Film->IsVisible() != bShow)
+	{
+		Film->SetVisibility(bShow);
+	}
+	if (!bShow)
+	{
+		return;
+	}
+	// pulled along the hoops from its roll at the bed's far end: as long as it has come, a little lower while it is still
+	// coming (the roll's height, not the tunnel's)
+	const float Cover = LyudGardenBeats::FilmCover(FilmDown);
+	const FRotator R(0.f, FilmYaw, 0.f);
+	const FVector Half(FilmHalf.X, FilmHalf.Y * Cover, FilmHalf.Z * (0.35f + 0.65f * Cover));
+	const FVector At = FilmAt + R.RotateVector(FVector(0.f, FilmHalf.Y * (1.f - Cover), -(FilmHalf.Z - Half.Z)));
+	Film->SetWorldTransform(FTransform(R, At, Half / 50.0));
+}
+
+void ULyudGarden::ShowJar()
+{
+	const bool bShow = JamJars > 0;
+	if (bShow == bJarShown)
+	{
+		return;
+	}
+	bJarShown = bShow;
+	for (UStaticMeshComponent* J : { JarGlass.Get(), JarLid.Get() })
+	{
+		if (J)
+		{
+			J->SetVisibility(bShow);
+		}
 	}
 }
 
@@ -1059,6 +1153,12 @@ void ULyudGarden::TickPrompt(APlayerController* PC)
 			return;
 		}
 	}
+	// the neighbour's jar of jam on the bench
+	if (JamJars > 0 && bJarShown && InView(JarAt, PropReach))
+	{
+		SetPrompt(EPrompt::Jar, LyudText::Get(TEXT("garden.prompt.jar")));
+		return;
+	}
 	// the board at the gate, the barrel
 	if (const FVector* Board = Props.Find(TEXT("board")))
 	{
@@ -1199,7 +1299,10 @@ void ULyudGarden::Act(APlayerController* PC)
 			if (Inv && Inv->Spend(Model->Data.R.Rent))
 			{
 				Model->Rent(NowHours());
-				Work(TEXT("rest_coins"), 0.5f, false);
+				// the money across, his name in the committee's book on the board
+				const FVector* RentBoard = Props.Find(TEXT("board"));
+				const FVector Book = RentBoard ? *RentBoard + FVector(0, 0, 140) : FVector::ZeroVector;
+				Beat((uint8)LyudGardenBeats::EJob::Rent, RentBoard ? &Book : nullptr);
 				Toast(LyudText::Get(TEXT("garden.toast.rented")));
 				Note(TEXT("garden.diary.rented"));
 				ULyudQuests::Notify(this, TEXT("do"), TEXT("garden_rent"));
@@ -1212,14 +1315,20 @@ void ULyudGarden::Act(APlayerController* PC)
 		}
 		else
 		{
-			OpenSow(-1);     // the notice, read on the page
+			// the notice, read on the page: his hand to its paper, the page heard
+			if (const FVector* BoardAt = Props.Find(TEXT("board")))
+			{
+				const FVector Notice = *BoardAt + FVector(0, 0, 140);
+				Beat((uint8)LyudGardenBeats::EJob::Read, &Notice);
+			}
+			OpenSow(-1);
 		}
 		break;
 	case EPrompt::Barrel:
 		if (Inv && Inv->Count(TEXT("watering_can")) > 0 && PromptText.ToString() == LyudText::Get(TEXT("garden.prompt.fill")).ToString())
 		{
 			Model->Fill();
-			Work(TEXT("rest_pour"), 0.6f, true);
+			Beat((uint8)LyudGardenBeats::EJob::Fill);
 			Toast(LyudText::Get(TEXT("garden.toast.filled")));
 		}
 		break;
@@ -1228,6 +1337,19 @@ void ULyudGarden::Act(APlayerController* PC)
 		{
 			Model->JamQuality = FMath::Clamp(Model->LastQuality("strawberries"), 1, 3);
 			Model->JamAt = NowHours();
+			// handed across: his hand out to her with the bag, hers out for it
+			if (NeighbourBody)
+			{
+				if (const APawn* Giver = UGameplayStatics::GetPlayerPawn(this, 0))
+				{
+					// (his hand halfway to hers, no farther than a forearm out from him, at the waist)
+					const FVector From = Giver->GetActorLocation();
+					const FVector To = NeighbourBody->GetActorLocation() - From;
+					const FVector Her = From + To.GetSafeNormal2D() * FMath::Min(55.0, To.Size2D() * 0.5) + FVector(0, 0, 10);
+					Beat((uint8)LyudGardenBeats::EJob::JamGiven, &Her);
+					NeighbourBody->ReachToward(From, 1.2f);
+				}
+			}
 			Toast(LyudText::Get(TEXT("garden.toast.jam_given"), { FStringFormatArg(NeighbourName.ToString()) }));
 			NeighbourSay(Pick(TEXT("line.garden.jam.ask"), 2, LastAdvice, (uint32)Today()));
 		}
@@ -1249,6 +1371,10 @@ void ULyudGarden::Act(APlayerController* PC)
 			Inv->Remove(TEXT("jam_strawberry"));
 			ContestDay = Today() + (ContestWeekday - Weekday);
 			ContestQuality = FMath::Clamp(Model->JamJarQuality, 1, 3);
+			{
+				const FVector Table = MarketAt + FVector(0, 0, 60);
+				Beat((uint8)LyudGardenBeats::EJob::Contest, &Table);
+			}
 			Toast(LyudText::Get(TEXT("garden.toast.contest_entered")));
 			ULyudQuests::Notify(this, TEXT("do"), TEXT("garden_contest"));
 			break;
@@ -1281,9 +1407,11 @@ void ULyudGarden::Act(APlayerController* PC)
 				}
 			}
 			Inv->Earn(Roubles);
-			// weighed on the scales, then paid
-			Work(TEXT("rest_tray"), 0.5f, false);
-			Work(TEXT("rest_coins"), 0.5f, false);
+			// weighed on the scales (his hand to the pan), then paid a moment later (they were heard at once, over each other)
+			{
+				const FVector Pan = MarketAt + FVector(0, 0, 60);
+				Beat((uint8)LyudGardenBeats::EJob::Sell, &Pan);
+			}
 			Toast(LyudText::Get(TEXT("garden.toast.sold"), { FStringFormatArg(Roubles) }));
 			ULyudQuests::Notify(this, TEXT("do"), TEXT("garden_sell"));
 			if (bFair)
@@ -1310,6 +1438,19 @@ void ULyudGarden::Act(APlayerController* PC)
 			ActCell(PromptCell);
 		}
 		break;
+	case EPrompt::Jar:
+		if (Inv && JamJars > 0)
+		{
+			// taken off the bench by hand (it went into his pocket from six metres off, with nothing on the bench)
+			const FVector Jar = JarAt;
+			Beat((uint8)LyudGardenBeats::EJob::JarTaken, &Jar);
+			Inv->Add(TEXT("jam_strawberry"), JamJars);
+			Note(TEXT("garden.diary.jam"));
+			JamJars = 0;
+			bJarTold = false;
+			ShowJar();
+		}
+		break;
 	default:
 		break;
 	}
@@ -1334,7 +1475,7 @@ void ULyudGarden::ActCell(int32 Cell)
 	case LyudGarden::ENeed::Dig:
 		if (Inv->Count(TEXT("spade")) > 0 && Model->Dig(Cell))
 		{
-			Work(TEXT("sail_bump_wood"), 0.6f, true);    // the spade into the soil
+			Beat((uint8)LyudGardenBeats::EJob::Dig);    // the spade into the soil, the spadeful turned
 			Toast(LyudText::Get(TEXT("garden.toast.dug")));
 			bDone = true;
 		}
@@ -1347,7 +1488,7 @@ void ULyudGarden::ActCell(int32 Cell)
 		{
 			// the can's rest goes on the other thirsty cells
 			Model->WaterAll();
-			Work(TEXT("rest_pour"), 0.6f, true);
+			Beat((uint8)LyudGardenBeats::EJob::Water);
 			Toast(LyudText::Get(TEXT("garden.toast.watered")));
 			bDone = true;
 		}
@@ -1355,27 +1496,29 @@ void ULyudGarden::ActCell(int32 Cell)
 	case LyudGarden::ENeed::Weed:
 		if (Model->Weed(Cell))
 		{
-			Work(TEXT("food_wrap"), 0.4f, true);         // pulled up, a rustle of leaves
+			Beat((uint8)LyudGardenBeats::EJob::Weed);         // pulled up, a rustle of leaves
 			Toast(LyudText::Get(TEXT("garden.toast.weeded")));
 			bDone = true;
 		}
 		break;
 	case LyudGarden::ENeed::Cover:
 		Model->SetCover(true);
-		Work(TEXT("sail_sail_roll"), 0.55f, true);       // the fleece spread over the bed
+		bFilmEasing = true;                              // pulled down over the hoops, not there at once
+		Beat((uint8)LyudGardenBeats::EJob::Cover);
 		Toast(LyudText::Get(TEXT("garden.toast.covered")));
 		bDone = true;
 		break;
 	case LyudGarden::ENeed::Uncover:
 		Model->SetCover(false);
-		Work(TEXT("sail_sail_roll"), 0.55f, true);
+		bFilmEasing = true;
+		Beat((uint8)LyudGardenBeats::EJob::Uncover);
 		Toast(LyudText::Get(TEXT("garden.toast.uncovered")));
 		bDone = true;
 		break;
 	case LyudGarden::ENeed::Clear:
 		if (Model->Clear(Cell))
 		{
-			Work(TEXT("food_wrap"), 0.45f, true);
+			Beat((uint8)LyudGardenBeats::EJob::Clear);
 			Toast(LyudText::Get(TEXT("garden.toast.cleared")));
 			bDone = true;
 		}
@@ -1387,7 +1530,7 @@ void ULyudGarden::ActCell(int32 Cell)
 		{
 			const FName Item(*LyudStr::Str(H.Item));
 			Inv->Add(Item, H.Count);
-			Work(TEXT("food_wrap"), 0.35f, true);
+			Beat((uint8)LyudGardenBeats::EJob::Pick);
 			Toast(LyudText::Get(TEXT("garden.toast.picked"), { FStringFormatArg(ULyudInventory::ItemName(Item).ToString()), FStringFormatArg(H.Count) }));
 			// (Inv->Add reports "get" itself: a second one here counted every harvest twice in the diary's day and the quests)
 			ULyudQuests::Notify(this, TEXT("do"), TEXT("garden_pick"));
@@ -1407,7 +1550,7 @@ void ULyudGarden::ActCell(int32 Cell)
 	default:
 		if (Inv->Count(TEXT("garden_compost")) > 0 && Model->Compost(Cell) && Inv->Remove(TEXT("garden_compost")))
 		{
-			Work(TEXT("food_wrap"), 0.4f, true);
+			Beat((uint8)LyudGardenBeats::EJob::Compost);
 			Toast(LyudText::Get(TEXT("garden.toast.compost")));
 			bDone = true;
 		}
@@ -1509,7 +1652,7 @@ void ULyudGarden::TickSow(APlayerController* PC)
 		return;
 	}
 	// Tab (the diary, which does not open over the page) leaves it at once, as the letters' page does
-	if (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::SpaceBar) || PC->WasInputKeyJustPressed(EKeys::Tab)
+	if (LyudLeave::Pressed(PC) || PC->WasInputKeyJustPressed(EKeys::SpaceBar) || PC->WasInputKeyJustPressed(EKeys::Tab)
 		|| (SowCell < 0 && PC->WasInputKeyJustPressed(EKeys::E)))
 	{
 		CloseSow();
@@ -1528,7 +1671,7 @@ void ULyudGarden::TickSow(APlayerController* PC)
 		if (Inv && Inv->Count(Item) > 0 && Model->Sow(Cell, LyudStr::Std(Item.ToString()), NowHours()) && Inv->Remove(Item))
 		{
 			const FString Crop = LyudText::Get(TEXT("garden.crop.") + LyudStr::Str(Model->Bed.Cells[(size_t)Cell].Crop)).ToString();
-			Work(TEXT("food_wrap"), 0.45f, true);        // the seed packet, the seeds into the row
+			Beat((uint8)LyudGardenBeats::EJob::Sow);        // the seed packet, the seeds into the row, the soil patted over
 			Toast(LyudText::Get(TEXT("garden.toast.sown"), { FStringFormatArg(Crop) }));
 			// (Inv->Remove reported "use" already: not a second time)
 			ShowCells();
@@ -1575,26 +1718,53 @@ void ULyudGarden::OwnJam(int32 Quality)
 	}
 }
 
-void ULyudGarden::Work(FName Pool, float Volume, bool bBend)
+void ULyudGarden::Beat(uint8 Job, const FVector* Toward)
 {
 	UWorld* World = GetWorld();
 	AHeroCharacter* Hero = World ? Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0)) : nullptr;
-	if (!Hero)
+	if (!Hero || Job >= (uint8)LyudGardenBeats::EJob::Count)
 	{
 		return;
 	}
-	const FVector Hands = Hero->GetActorLocation() + Hero->GetActorForwardVector() * 45.f - FVector(0.f, 0.f, 60.f);
+	const LyudGardenBeats::FBeat B = LyudGardenBeats::Of((LyudGardenBeats::EJob)Job);
+	const bool bBend = B.Bend > 0.f;
+	const FVector Hands = Toward ? *Toward
+		: Hero->GetActorLocation() + Hero->GetActorForwardVector() * 45.f - FVector(0.f, 0.f, bBend ? 60.f : 20.f);
+	const double Now = World->GetTimeSeconds();
 	if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
 	{
-		Scape->PlayEffect(Pool, Hands, Volume);
+		if (B.First.Pool)
+		{
+			Scape->PlayEffect(FName(B.First.Pool), Hands, B.First.Volume);
+		}
+	}
+	// the second sound a moment later (a press again before it came: the new job's own)
+	ThenAt = -1.0;
+	if (B.Then.Pool)
+	{
+		ThenPool = FName(B.Then.Pool);
+		ThenAt = Now + B.Then.At;
+		ThenVolume = B.Then.Volume;
+		ThenWhere = Hands;
+	}
+	// the hand out to the scales, the neighbour, the jar, the notice (only when it is free and within an arm)
+	if (B.bReach && Toward && !Hero->IsHandTaken())
+	{
+		if (UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero))
+		{
+			Reach->TouchToward(*Toward, B.Curl, 0.8f, this, 80.f);
+		}
 	}
 	// (the reach's own crouch: the body down to the bed and up again, as at a spring's water)
 	if (bBend && !Hero->IsSeated() && !Hero->IsHandTaken())
 	{
 		Hero->SetReachCrouch(0.75f);
 		Bender = Hero;
-		BendFrom = World->GetTimeSeconds();
-		BendUntil = BendFrom + 0.9;
+		BendFrom = Now;
+		BendUntil = BendFrom + B.Bend;
+		BendDown = B.HandDown;
+		BendWork = B.HandWork;
+		BendCurl = B.Curl;
 		const UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero);
 		bBendHand = Reach && !(Reach->HasOverrideHold() && !Reach->OverrideIsFrom(this));
 	}
@@ -1681,8 +1851,22 @@ void ULyudGarden::TickNeighbour(float DeltaTime)
 		LastAdvice.Reset();
 		NeighbourSay(Pick(TEXT("line.garden.hello"), 3, LastAdvice, (uint32)Today()));
 	}
+	else if (bWant && NeighbourBody)
+	{
+		NeighbourStayClock = 0.f;
+	}
 	else if (!bWant && NeighbourBody)
 	{
+		// her hours over (or the rain come) while he is looking at her from close by: she stays at her bed until he looks
+		// away or walks off (she was gone between two frames in front of him), for two minutes at most
+		const APawn* Watcher = UGameplayStatics::GetPlayerPawn(this, 0);
+		NeighbourStayClock += DeltaTime;
+		if (bNear && Watcher && NeighbourStayClock < 120.f && NeighbourBody->WasRecentlyRendered(0.25f)
+			&& FVector::DistSquared2D(Watcher->GetActorLocation(), NeighbourBody->GetActorLocation()) < FMath::Square(2500.0))
+		{
+			return;
+		}
+		NeighbourStayClock = 0.f;
 		NeighbourBody->Destroy();
 		NeighbourBody = nullptr;
 		Life->SetPresentedExternally(NeighbourId, false);
