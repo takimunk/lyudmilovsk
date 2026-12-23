@@ -386,12 +386,12 @@
    "pos": [
     -0.911,
     10.575,
-    5.9
+    5.7
    ],
-   "lumens": 320,
-   "colour": "#FFCF9A",
+   "lumens": 360,
+   "colour": "#FFE0B8",
    "kind": "public",
-   "radius": 6.0
+   "radius": 5.0
   },
   {
    "pos": [
@@ -408,10 +408,10 @@
    "pos": [
     -3.515,
     14.667,
-    5.57
+    5.68
    ],
-   "lumens": 470,
-   "colour": "#FFC285",
+   "lumens": 540,
+   "colour": "#FFE4C0",
    "kind": "public",
    "radius": 5.5
   }
@@ -4455,7 +4455,7 @@
  ],
  "tris": {
   "shell": 4586,
-  "detail": 30478,
+  "detail": 28977,
   "windows": 524,
   "dress": 3016
  }
