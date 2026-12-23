@@ -515,8 +515,9 @@ def main():
     ticket = next(g["price"] for g in x["shops"]["wfair_tickets"]["goods"] if g["item"] == "fair_ticket")
     rings = src_acts["wf_rings"]["game"]
     en_num = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight"}
-    # (the paper prints money in its own style, "4 руб." / "4 rub." / "4ルーブル" (f98107d7); the price is what is checked)
-    facts = [("paper.wfair.fri.3", "en", ("A ride ticket is %d rub." % ticket, "A ride ticket is %d ₽" % ticket)),
+    # (the paper prints money in its own style, "4 руб." / "4 roubles" / "4ルーブル": f98107d7, then 0e4e2bd2 spelt the
+    # English out in the paper's prose as its other articles do; the price is what is checked)
+    facts = [("paper.wfair.fri.3", "en", ("A ride ticket is %d roubles" % ticket, "A ride ticket is %d rub." % ticket)),
              ("paper.wfair.fri.3", "ru", ("%d руб." % ticket, "%d ₽" % ticket)),
              ("paper.wfair.fri.3", "ja", ("%dルーブル" % ticket,)),
              ("paper.wfair.fri.1", "en", ("%s rings, %s points" % (en_num.get(rings["rounds"]), en_num.get(rings["need"])),))]
