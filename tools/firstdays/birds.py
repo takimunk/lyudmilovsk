@@ -12,7 +12,7 @@ days with the player stood at those places, crouching with the palm out when bir
 come; it decides who notices the feed, who comes, whose trust grows, who eats from the palm, how much feed goes and so how
 much money (the feed's purse is the bird pass's: bags bought until there are 15 handfuls, at most three a seller).
 
-    python3 tools/firstdays/firstdays.py --player birds [--check]          the suite's row (~4 min: the bird life, 3 days)
+    python3 tools/firstdays/firstdays.py --player birds [--check]          the suite's row (~4 min: the bird life, 3 days; --check adds ~2 min: the first eat over 1000 seeds)
     python3 tools/firstdays/firstdays.py --player birds:SavesForFeeder     the player who keeps the start money for the feeder
     python3 tools/firstdays/birds.py [--check] [--feeder]                  the same, without the driver's hour table
 
@@ -42,11 +42,30 @@ SHY = {"SongThrush", "Fieldfare", "Waxwing", "WhiteWagtail", "GreyHeron", "Cormo
 # today's balance, locked (module doc; docs/audits/first_days_birds_1222.md "Checks" has the run each came from)
 LOCK = {
     "day1_species_come_min": 2,        # day 1: at least this many species come to the feed (club door, beach)
-    "first_palm_s_min": 20,            # the first bird on the palm needs at least this much palm time (s) ...
-    "first_palm_s_max": 600,           # ... and comes within this much (a still, crouched player)
+    "first_palm_s_max": 600,           # the first bird on the palm comes within this much palm time (s; a still, crouched player)
     "friends_max": 60,                 # three days give at most this many friends
     "handfuls_per_day_max": 45,        # feed used in a day at most (a handful a bird on the palm, one a throw)
     "shy_on_palm": 0,                  # shy species never eat from the palm in three days
+}
+
+# The first bird on the palm, over a FIXED set of the bird life's seeds (not one seed). Why: the palm time to the first eat
+# is bimodal over seeds. When a trusting bird is already waiting at the club door, it eats after ~10-20 s of palm; else the
+# first eat comes after ~40-50 s. Seeds 1-3000 (measured 2026-12-23):
+# before PR #281 min 4 s, median 45 s, 21.9% under 20 s; after #281 min 4 s, median 44 s, 24.2% under 20 s. The old lock
+# (first eat >= 20 s on the single seed 20261024) passed or failed on which mode that one seed landed in, not on the
+# balance: on batch11 the seed lands in the fast mode and the row failed, though the distribution barely moved. The rule it guards (Dima): feeding must not get
+# too easy, i.e. the palm still needs trust built up. So the lock is on the distribution: the median stays in the slow mode
+# and the fast mode stays a minority. Seeds 1..FIRST_EAT_SEEDS (fixed, run in parallel, results in seed order: the same every
+# run), each stopped at its first eat or after FIRST_EAT_CAP s of palm (enough: both limits sit under the cap), ~2 min on 4
+# cores. On batch11: min 8, p10 14, median 44 s, 24.2% under 20 s (the same as over 1-3000; smaller sets swing 24.8-26%).
+# The fraction's margin is thin on purpose: #281 already moved it 21.9 -> 24.2%, and the next step towards easy feeding
+# should be a decision, not a drift. Feeding made easier, e.g. trust gained twice as fast (BirdSim.cpp's palm trust rate
+# 0.05 -> 0.10, a local trial): median 24 s, 39.4% under 20 s, both limits fail.
+FIRST_EAT_SEEDS = 1000                 # seeds 1..N, in order
+FIRST_EAT_CAP = 60                     # a seed's run stops after this much palm with no eat (counts as >= 60 s: over the median)
+FIRST_EAT_LOCK = {
+    "median_s_min": 40,                # median palm time to the first eat, at least (s)
+    "under_20s_frac_max": 0.25,        # fraction of seeds whose first eat comes under 20 s of palm, below this
 }
 
 
@@ -234,7 +253,10 @@ class Player:
         print(report(self.birds(g)), file=out)
 
     def check(self, g):
-        return checks(self.birds(g))
+        bad = checks(self.birds(g))
+        summary, more = first_eat_checks(first_eat_sweep(os.path.join(OUT, "birds_plan_%s.txt" % self.name)))
+        print(summary)
+        return bad + more
 
 
 class SavesForFeeder(Player):
@@ -272,6 +294,36 @@ def run_sim(text, name):
     return res
 
 
+def first_eat_sweep(plan, seeds=range(1, FIRST_EAT_SEEDS + 1)):
+    """Palm s to the first eat for each seed (birds_days --first-only), FIRST_EAT_CAP where none ate within it. Seed order."""
+    import concurrent.futures as cf
+    exe = build()
+
+    def one(seed):
+        out = subprocess.run([exe, "--seed", str(seed), "--first-only", "--palm-cap", str(FIRST_EAT_CAP), plan],
+                             cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()[0]
+        return float(FIRST_EAT_CAP if out.endswith("+") or out == "-1" else out)   # -1: none ate in three days
+    with cf.ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as ex:
+        return list(ex.map(one, seeds))
+
+
+def first_eat_checks(vals):
+    """The first-eat lock over the seed set (FIRST_EAT_LOCK). Returns (summary line, problems)."""
+    v = sorted(vals)
+    n = len(v)
+    med = v[n // 2]
+    fast = sum(1 for x in v if x < 20) / n
+    summary = "first eat over seeds 1..%d: min %g, p10 %g, median %g s, %d seeds >= %d s (cap); under 20 s %.1f%% (%d seeds)" % (
+        n, v[0], v[n // 10], med, sum(1 for x in v if x >= FIRST_EAT_CAP), FIRST_EAT_CAP, 100 * fast, sum(1 for x in v if x < 20))
+    bad = []
+    if med < FIRST_EAT_LOCK["median_s_min"]:
+        bad.append("first eat over seeds 1..%d: median %g s of palm (locked: at least %d)" % (n, med, FIRST_EAT_LOCK["median_s_min"]))
+    if fast >= FIRST_EAT_LOCK["under_20s_frac_max"]:
+        bad.append("first eat over seeds 1..%d: %.1f%% of seeds under 20 s of palm (locked: below %.0f%%)" % (
+            n, 100 * fast, 100 * FIRST_EAT_LOCK["under_20s_frac_max"]))
+    return summary, bad
+
+
 def discoverability():
     """Does a bird-only player meet a word for each thing they need? Key lists (en; the same keys are in ru and ja)."""
     s = strings("en")
@@ -303,7 +355,6 @@ def checks(res):
     want(len(d1["came"]) >= LOCK["day1_species_come_min"], "day 1: %d species came to the feed (locked: at least %d)" % (len(d1["came"]), LOCK["day1_species_come_min"]))
     p = res["palm_s_to_first"]
     want(p >= 0, "no bird ever ate from the palm in three days")
-    want(p < 0 or p >= LOCK["first_palm_s_min"], "the first bird ate after only %d s of palm (locked: at least %d)" % (p, LOCK["first_palm_s_min"]))
     want(p < 0 or p <= LOCK["first_palm_s_max"], "the first bird needed %d s of palm (locked: at most %d)" % (p, LOCK["first_palm_s_max"]))
     want(res["friends"] <= LOCK["friends_max"], "%d friends in three days (locked: at most %d)" % (res["friends"], LOCK["friends_max"]))
     for x in res["days"]:
@@ -365,7 +416,7 @@ def main(argv):
     res = player.birds(g)
     print(report(res))
     if "--check" in argv:
-        bad = checks(res)
+        bad = player.check(g)
         for b in bad:
             print("FAIL " + b)
         print("first days (%s): %s" % (player.name, "all ok" if not bad else "%d problems" % len(bad)))
