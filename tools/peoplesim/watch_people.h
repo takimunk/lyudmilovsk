@@ -1,10 +1,11 @@
-// tools/peoplesim/run.sh watch [weekday [from hours]]: what somebody who stands about where the player is most sees the townsfolk
+// tools/peoplesim/run.sh watch [weekday|date [from hours]] (a date, 2027-01-15: that day's weather and conditions, as the soak): what somebody who stands about where the player is most sees the townsfolk
 // do (docs/audits/people-alive/varied.md). The town as the game loads it (alive_people.h's AliveLoad), one day (Wednesday 07:00
 // for 15 h unless the arguments say: weekday 0 Monday), the manners updated for whoever is in view as the game does for its
 // drawn bodies. Four views: Sun Square (S-SQUARE, its audience), the promenade, the streets (the shop fronts, the kiosks and
 // stalls, the kerbs), the stations and halts. Within 30 m of one of a view's places is in it. Every 10 s, of those in view:
 //   - what they do: the activities of those at something, the share of the commonest, and how many different ones
-//   - standing for nothing: at something, still, no manner, nothing looked at, nobody with them (the share, by activity)
+//   - standing for nothing: at something, still, no manner, nothing looked at, nobody with them (the share, by activity;
+//     a kite flown is not: the kites' own system draws it in the hands; nor the sun watched within an hour of its setting or rising)
 //   - all at one thing: the most of those at something in one view at one activity in one sample (10 or more at something)
 //   - the same again: starts of one activity in one view by one person in the day (3 or more)
 //   - the manners seen (the share of each)
@@ -39,18 +40,63 @@ static int WatchViewOf(const std::vector<FWatchView>& Views, const V3& P)
 
 static int Watch(int Argc, char** Argv)
 {
-	const int Weekday = Argc > 0 ? std::atoi(Argv[0]) : 2;
+	// a date (2027-01-15) instead of a weekday: that day's weather, the street's, the winter's and the festivals' conditions
+	// as run.sh soak plays them (SoakPeople::FSoak), the first snow fired in the winter
+	const bool bDate = Argc > 0 && std::strchr(Argv[0], '-') != nullptr;
+	const int Weekday = Argc > 0 && !bDate ? std::atoi(Argv[0]) : 2;
 	const float From = Argc > 1 ? (float)std::atof(Argv[1]) : 7.f;
 	const float Hours = Argc > 2 ? (float)std::atof(Argv[2]) : 15.f;
-	FWorld W;
-	LyudPeople::FManners Manners;
-	AliveLoad(W, Manners);
+	std::unique_ptr<SoakPeople::FSoak> Soak;
+	std::unique_ptr<FWorld> OwnW;
+	std::unique_ptr<LyudPeople::FManners> OwnM;
 	FClock C = FClock::At(Weekday, From - 0.5f);
-	C.Set(W);
-	W.TempC = 16.f;
-	W.Resettle();
+	if (bDate)
+	{
+		Soak = std::make_unique<SoakPeople::FSoak>();
+		if (!Soak->Load())
+		{
+			return 1;
+		}
+		SoakPeople::FSoakSpan Sp{ 2027, 1, 15, From - 0.5f, Hours };
+		std::sscanf(Argv[0], "%d-%d-%d", &Sp.Y, &Sp.M, &Sp.D);
+		Soak->Wx.Season = SoakPeople::Season(Sp.M);
+		if (Soak->Wx.Season == 0)
+		{
+			LyudFest::FDate D;
+			D.Y = Sp.Y;
+			D.M = Sp.M;
+			D.D = Sp.D;
+			Soak->Cal.Fire("first_snow", D);
+		}
+		Soak->Jump(Sp);
+	}
+	else
+	{
+		OwnW = std::make_unique<FWorld>();
+		OwnM = std::make_unique<LyudPeople::FManners>();
+		AliveLoad(*OwnW, *OwnM);
+		C.Set(*OwnW);
+		OwnW->TempC = 16.f;
+		OwnW->Resettle();
+	}
+	FWorld& W = bDate ? Soak->W : *OwnW;
+	LyudPeople::FManners& Manners = bDate ? Soak->Manners : *OwnM;
+	int Ticks = 0;
 	auto StepBy = [&](float Dt)
 	{
+		if (bDate)
+		{
+			if (Ticks++ % 2 == 0)
+			{
+				Soak->SetWorld();
+			}
+			const double Was = W.Time;
+			Soak->Seconds += Dt;
+			Soak->SetClock();
+			W.Time = Was;
+			W.Step(Dt);
+			return;
+		}
 		const double Was = W.Time;
 		C.Seconds += Dt;
 		C.Set(W);
@@ -183,7 +229,11 @@ static int Watch(int Argc, char** Argv)
 			V.Acts[A]++;
 			const LyudPeople::FMannerState* MS = Manners.StateOf(I);
 			V.Manner[MS ? LyudPeople::MannerName(MS->Cur) : "-"]++;
-			const bool bStill = (P.Pose == EPose::Stand || P.Pose == EPose::Look || IsSeated(P.Pose)) && P.Partner < 0 && P.Huddle < 0 && P.Path.empty();
+			// (a kite flown is drawn in the hands by the kites' own system, ULyudKiteFlying: never standing for nothing)
+			const bool bStill = (P.Pose == EPose::Stand || P.Pose == EPose::Look || IsSeated(P.Pose)) && P.Partner < 0 && P.Huddle < 0 && P.Path.empty()
+				&& A.compare(0, 8, "fly_kite") != 0
+				// (and whoever came out for the sun going down or coming up looks at it while it is low)
+				&& !((A == "sun_watch" || A == "watch_sunrise" || A == "prom_sunset_bench") && (std::fabs(W.Hour - W.Sunset) < 1.f || std::fabs(W.Hour - W.Sunrise) < 1.f));
 			if (bStill && (!MS || (MS->Cur == LyudPeople::EManner::None && MS->LookAt == -2)))
 			{
 				V.Blank++;
@@ -235,7 +285,15 @@ static int Watch(int Argc, char** Argv)
 		return S;
 	};
 	static const char* Days[] = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
-	std::printf("watch %s %05.2f for %.0f h\n", Days[Weekday % 7], From, Hours);
+	if (bDate)
+	{
+		std::printf("watch %s (%s) %05.2f for %.0f h, %.0f C at the end%s\n", Argv[0], Days[W.Weekday % 7], From, Hours, W.TempC, W.bRain ? ", rain" : "");
+	}
+	else
+	{
+		std::printf("watch %s %05.2f for %.0f h\n", Days[Weekday % 7], From, Hours);
+	}
+	std::printf("  looks at what goes on in front (people-watching): %d\n", Manners.Watched);
 	for (const FWatchView& V : Views)
 	{
 		std::vector<std::pair<int, std::string>> Rep;

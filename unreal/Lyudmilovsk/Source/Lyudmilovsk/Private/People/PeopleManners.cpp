@@ -893,7 +893,8 @@ namespace LyudPeople
 		{
 			return 0.f;
 		}
-		if (D.bLead && (P.Circle < 0 || P.Circle >= (int)W.Circles.size() || W.Circles[(size_t)P.Circle].People.empty() || W.Circles[(size_t)P.Circle].People[0] != P.Id))
+		// (the lead's thing is a circle's: its first; out of a circle (the busker on the square) whoever does it alone)
+		if (D.bLead && P.Activity >= 0 && P.Activity < (int)W.Activities.size() && W.Activities[(size_t)P.Activity].bCircle && (P.Circle < 0 || P.Circle >= (int)W.Circles.size() || W.Circles[(size_t)P.Circle].People.empty() || W.Circles[(size_t)P.Circle].People[0] != P.Id))
 		{
 			return 0.f;
 		}
@@ -1459,6 +1460,95 @@ namespace LyudPeople
 
 	void FManners::Passing(const FWorld& W, const int* Shown, int NumShown, const FMannerNow& Now)
 	{
+		// people-watching: whoever stands or sits out of doors at nothing in particular looks at what goes on in front of
+		// them: somebody at a show (a busker, chess, a painter, the pigeons fed: an activity that "draws") most, a child at
+		// play, else whoever walks by within a few metres; the curious more often and longer (a third
+		// of those on Sun Square stood looking at nothing at all, peoplesim watch)
+		for (int J = 0; J < NumShown; J++)
+		{
+			const int B = Shown[J];
+			if (B < 0 || B >= (int)States.size())
+			{
+				continue;
+			}
+			FMannerState& SB = States[B];
+			const FPerson& PB = W.People[B];
+			if (SB.LookAt != -2 || SB.Cur != EManner::None || Now.Clock < SB.LookCool || PB.State != EState::Doing || PB.bIndoors
+				|| PB.Activity < 0 || PB.Pose == EPose::Walk || PB.Pose == EPose::Read || PB.Pose == EPose::Eat || PB.Pose == EPose::Computer
+				|| PB.Pose == EPose::Sleep || PB.Pose == EPose::Work || PB.Pose == EPose::Shovel || !PB.Path.empty())
+			{
+				continue;
+			}
+			// (at work too while nobody comes: the vendor at the stall, the ice-cream seller watch the street go by)
+			const float Cur = Personas[B].Curiosity;
+			int Best = -1;
+			float BestW = 0.f;
+			bool bShow = false;
+			for (int I = 0; I < NumShown; I++)
+			{
+				const int A = Shown[I];
+				if (A == B || A < 0 || A >= (int)W.People.size() || A == PB.Partner)
+				{
+					continue;
+				}
+				const FPerson& PA = W.People[A];
+				const V3 To = PA.Pos - PB.Pos;
+				// (down off the promenade's wall too: the beach below, a few metres lower)
+				if (std::fabs(To.X) > 18.f || std::fabs(To.Y) > 18.f || std::fabs(To.Z) > 6.f || PA.bIndoors || !Mannered(PA))
+				{
+					continue;
+				}
+				const float D = To.Len2D();
+				// (the one sharing the bench, side by side: a word about the weather, a look at what they read)
+				const bool bBenchMate = IsSeated(PB.Pose) && IsSeated(PA.Pose) && PA.Place == PB.Place && D < 1.3f && PA.State == EState::Doing;
+				if (!bBenchMate && (D < 1.2f || D > 18.f || OffFacing(PB, PA.Pos) > 75.f))
+				{
+					continue;
+				}
+				// a show; a child running about; whoever walks by (nearer: further off a walker is the street's, not a sight);
+				// out on the sand, whoever is at something there (a game of ball, the paddlers, a castle built)
+				const bool bDoing = PA.State == EState::Doing && PA.Activity >= 0;
+				const bool bDraws = bDoing && W.Activities[(size_t)PA.Activity].Draws > 0.f;
+				// (and somebody near at something with their hands: the kite flown, the line cast, a cone eaten)
+				const bool bBusy = bDoing && A < (int)States.size() && States[A].Cur != EManner::None && PA.Pose != EPose::Sit;
+				float Wt = bBenchMate ? 0.7f : bDraws ? 3.f + 2.f * W.Activities[(size_t)PA.Activity].Draws
+					: (PA.bChild && PA.Pose == EPose::Walk ? 1.6f
+						: (bBusy && D < 12.f ? 1.f : (PA.Pose == EPose::Walk && D < (IsSeated(PB.Pose) ? 18.f : 13.f) ? 0.8f : (bDoing && To.Z < -1.5f ? 0.9f : 0.f))));
+				Wt *= 1.f - D / 20.f;
+				if (Wt > BestW)
+				{
+					BestW = Wt;
+					Best = A;
+					bShow = bDraws;
+				}
+			}
+			if (Best < 0)
+			{
+				SB.LookCool = Now.Clock + 2.f + 3.f * Rand(SB.Rng);
+				continue;
+			}
+			// (one look after another while there is something to see, the curious hardly a breath between: a square is
+			// watched, not glanced at)
+			if (Rand(SB.Rng) < (bShow ? 0.55f : 0.35f) + 0.4f * Cur)
+			{
+				SB.LookAt = Best;
+				SB.LookUntil = Now.Clock + (bShow ? 6.f + 14.f * Cur + 6.f * Rand(SB.Rng) : 2.5f + 4.f * Cur + 1.5f * Rand(SB.Rng));
+				SB.LookCool = SB.LookUntil + (bShow ? 2.f + 4.f * Rand(SB.Rng) : (1.5f + 4.f * Rand(SB.Rng)) * (1.3f - 0.6f * Cur));
+				SB.bTurn = bShow && (PB.Pose == EPose::Stand || PB.Pose == EPose::Look) && OffFacing(PB, W.People[(size_t)Best].Pos) > 40.f;
+				Watched++;
+				// to a guitar played: a sway now and then, the warm clap when the song is done
+				const FPerson& PS = W.People[(size_t)Best];
+				if (bShow && PS.Activity >= 0 && W.Activities[(size_t)PS.Activity].Id.compare(0, 4, "busk") == 0 && PB.Pose != EPose::Sit)
+				{
+					const bool bClap = Rand(SB.Rng) < 0.25f + 0.3f * Personas[B].Warmth;
+					React(B, bClap ? EManner::Clap : EManner::Sway, Now.Clock + 0.5f + 2.f * Rand(SB.Rng), bClap ? 3.f + 2.f * Rand(SB.Rng) : 8.f + 10.f * Rand(SB.Rng));
+				}
+			}
+			else
+			{
+				SB.LookCool = Now.Clock + 3.f + 5.f * Rand(SB.Rng);
+			}
+		}
 		for (int I = 0; I < NumShown; I++)
 		{
 			const int A = Shown[I];

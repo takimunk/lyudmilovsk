@@ -3873,11 +3873,29 @@ namespace LyudPeople
 		const int House = Places[P.Home].HouseI;
 		const bool bMinding = P.Activity == MindAct && P.State != EState::Idle;
 		const V3 MyAt = bMinding && P.State == EState::Going && P.Reserved >= 0 ? Slots[(size_t)P.Reserved].Pos : P.Pos;
+		// who of the house is free for it: at home with nothing on (no guests over, not about to go out to a plan, a date, an
+		// outing, a circle), or already out of doors near the yard at something of their own; never from a visit or a plan
+		// (a grandmother left her friends at the tea table to stand by a neighbour's boy, review of #300)
+		bool bFreeHere = bMinding;
+		if (!bFreeHere)
+		{
+			const bool bPlanOn = P.PlanAct >= 0 && Hour > P.PlanHour - 1.f && Hour < P.PlanHour + 2.5f;
+			const bool bOnPlan = P.Activity >= 0 && (P.Activity == P.PlanAct || Activities[(size_t)P.Activity].bPlan || Activities[(size_t)P.Activity].bVisit);
+			const bool bAtHome = P.Place == P.Home && P.State != EState::Going;
+			const bool bOutNear = P.Place >= 0 && !Places[(size_t)P.Place].bIndoor && P.State == EState::Doing && P.Activity >= 0
+				&& Activities[(size_t)P.Activity].bFree;
+			bFreeHere = !bPlanOn && !bOnPlan && !AppointmentNear(P, 0.6f, false) && (bAtHome || bOutNear);
+		}
+		if (!bFreeHere)
+		{
+			return -1;
+		}
 		int Other = -1;
 		for (const int K : KidsAtPlay)
 		{
 			const FPerson& Q = People[(size_t)K];
-			if (Q.Home < 0 || Places[(size_t)Q.Home].HouseI != House || Q.Island != P.Island || (Q.Pos - P.Pos).Len2D() > 300.f
+			// (from out of doors only a child near enough to see: across the yard, not from the far end of the street)
+			if (Q.Home < 0 || Places[(size_t)Q.Home].HouseI != House || Q.Island != P.Island || (Q.Pos - P.Pos).Len2D() > (bMinding || P.Place == P.Home ? 300.f : 60.f)
 				|| (Q.Activity != PlayActs[0] && Q.Activity != PlayActs[1]) || Q.Household == P.Household)
 			{
 				continue;
@@ -4237,9 +4255,21 @@ namespace LyudPeople
 				const float Brolly = P.bUmbrella && Rain < 0.5f && (A.bWander || A.Pose == EPose::Stand || A.Pose == EPose::Look) ? 0.45f : 1.f;
 				Score -= (0.9f + 0.8f * Rain) * (1.f - 0.35f * P.NatureLove) * Brolly;
 			}
+			// (sitting or standing about out of doors in the frost: a cold bench at -9 C held a third of the street, peoplesim
+			// watch 2027-01-20; the cafes, the club, the reading room and home are where the winter sits. On the move a brisk
+			// walk stays, less of it the harder the frost)
 			if (TempC < 2.f && (IsSeated(A.Pose) || A.Pose == EPose::Look))
 			{
-				Score -= std::min(0.8f, (2.f - TempC) * 0.06f);
+				Score -= std::min(1.6f, (2.f - TempC) * 0.12f);
+			}
+			else if (TempC < 2.f && A.bTalk && (A.Pose == EPose::Stand || A.Pose == EPose::Talk))
+			{
+				// (a word on the corner, short in the frost: not half an hour on the pavement at -13 C)
+				Score -= std::min(0.9f, (2.f - TempC) * 0.07f);
+			}
+			else if (TempC < -2.f && A.bWander && A.Pace <= 1.f)
+			{
+				Score -= std::min(0.7f, (-2.f - TempC) * 0.05f);
 			}
 			if (TempC > 20.f && bSunUp && !bRain)
 			{
@@ -8046,6 +8076,25 @@ namespace LyudPeople
 							P.Pose = EPose::Look;
 							P.Yaw = bSunUp && Rand(P.Rng) < 0.5f ? SunYaw + StandTurnOf(P, P.Slot, false) : Slots[P.Slot].Yaw + StandTurnOf(P, P.Slot);
 							P.WanderAt = Time + A.PauseMin + (A.PauseMax - A.PauseMin) * Rand(P.Rng);
+							// a stop on a walk is for something: by a busker, a game of chess, a painter, whoever feeds the pigeons
+							// they turn to it and stay to see it (a while longer). (Two thirds of those standing for nothing on Sun
+							// Square were a stroll's stops, peoplesim watch; shorter stops with nothing to see put more walkers through
+							// each other, run.sh spacing, so those stay as they were)
+							if (A.Pace <= 1.f && !P.bChild)
+							{
+								const int Sh = ShowNear(P.Pos, 15.f);
+								if (Sh >= 0 && Sh != P.Id)
+								{
+									P.Yaw = PeopleSimYawTo(P.Pos, People[(size_t)Sh].Pos);
+									P.WanderAt += 0.5 * (A.PauseMax - A.PauseMin) * (0.5 + P.Curiosity);
+								}
+								// in the frost nobody stands long: a look round, then on to keep warm
+								if (TempC < 0.f && P.Place >= 0 && !Roofed(P.Place))
+								{
+									P.WanderAt = Time + (P.WanderAt - Time) * std::max(0.35, 1.0 + TempC * 0.08);
+								}
+
+							}
 						}
 						else if (P.Partner >= 0)
 						{

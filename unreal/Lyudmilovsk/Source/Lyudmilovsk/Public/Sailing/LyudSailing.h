@@ -65,6 +65,10 @@ public:
 	virtual ~ULyudSailing() override;
 
 	static ULyudSailing* Get(const UObject* WorldContext);
+	/** The fleet's boats and the coach's launch (whatever is out: hidden ones are on the slip), for whoever looks at them
+	 *  from the shore (UPeopleLifeSubsystem::RefreshSeaSights). */
+	const TArray<TObjectPtr<ALyudDinghy>>& GetDinghies() const { return Dinghies; }
+	ALyudSailLaunch* GetLaunch() const { return LaunchBoat; }
 
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
 	virtual void Deinitialize() override;

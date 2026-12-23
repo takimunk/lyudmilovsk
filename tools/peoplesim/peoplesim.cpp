@@ -1799,7 +1799,9 @@ static int Town()
 	{
 		Aton.Report("Wednesday-Thursday");
 		CHECK(Aton.Islands == 0, "the Aton coast's places are on the town's side of the walk grid (%d cut off)", Aton.Islands);
-		CHECK(Aton.Min["walk_aton"] > 60 && Aton.Min["sit_belvedere"] > 20, "people walk the shoulder trail and sit at the belvedere (%.0f, %.0f person-minutes)",
+		// (a sit there at its shortest is 15 minutes, activities.json: one of them is the row met; on a cool weekday one or
+		// two of the walkers sit, so a bar of more than 20 failed on a single 20-minute sit, #328)
+		CHECK(Aton.Min["walk_aton"] > 60 && Aton.Min["sit_belvedere"] >= 15, "people walk the shoulder trail and sit at the belvedere (%.0f, %.0f person-minutes)",
 			Aton.Min["walk_aton"], Aton.Min["sit_belvedere"]);
 		CHECK(Aton.OffTrail == 0, "... and keep to the trail (%d person-minutes over 15 m off it; farthest %.1f m)", Aton.OffTrail, Aton.Farthest);
 		CHECK(Aton.Min["mend_nets"] > 30 && Aton.LateNets == 0, "old fishermen mend nets by the boat shed in the morning (%.0f person-minutes, %d after 13:00)",
@@ -2200,10 +2202,10 @@ static int Day(int Argc, char** Argv, const char* TraceKey, bool bSummary = fals
 #include "bench_people.h"
 #include "spacing_people.h"
 #include "alive_people.h"
-#include "watch_people.h"
 #include "unique_people.h"
 #include "soakflow_people.h"
 #include "soak_people.h"
+#include "watch_people.h"
 
 int main(int Argc, char** Argv)
 {
