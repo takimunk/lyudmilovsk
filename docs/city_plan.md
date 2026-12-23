@@ -83,18 +83,24 @@ import_world.py draws only within `LAMP_DRAW_M` (220 m): a view over the town dr
 boxes did; their lenses glow at any distance. The landscape's ramp behind each wall
 starts 1.1 m behind the face (`RAMP_START`), so no 1 m landscape cell that touches the face lifts the ground in front.
 
-**At eye level** (round 9, `city_mesh.lane_detail`): along every dwelling and blank bay the lane has a footway of
-precast flags (`FOOTWAY_W` 2 m, flags 1 m long in two rows laid half a flag apart, their top `FOOTWAY_TOP` 2.5 cm over
-the asphalt, which shows in the 18 mm joints), a narrow edging stone on the lane's side and a turned-in end where a
-stair comes down; a few flags are sunk at one end, cracked across or lifted and never relaid (the tar shows). On the
-flats' face: the yellow gas main at 2.85 m on clips (it rises out of the ground with a stop valve at the start of
-each run of flats) and a riser with a tap into each flat beside its door; a downpipe from a hopper under the coping
-to a shoe and a splash block on three bays in four (alternating ends); window bars with a rising-sun fan on the
-ground-floor window of one shut flat in three; a precast doorstep under every shut door. Every lamp pole carries its
-painted number plate, a third of them a feeder box, a third a conduit up the side. All of it lives in the
-`City_Lamps_*` chunks (drawn within `LAMP_DRAW_M`, the same three materials as the lamps: City_Concrete, City_Door,
-City_Door_Ochre; the lamp's collar is painted steel now): no new mesh, actor or draw; a bay in a chunk without a lamp
-gets none of it.
+**At eye level** (round 9, instanced since round 10: `tools/street_kit.py`): along every lane bay the lane has a
+footway of precast flags (`FOOTWAY_W` 2 m, two rows of ~1 m flags laid half a flag apart, their top `FOOTWAY_TOP`
+2.5 cm over the asphalt; M_CityProp's slabs pattern draws the joints, each flag's tone, the odd crack and moss in the
+joints) with a narrow edging stone on the lane's side, closed where a stair comes down. On the flats' face: the
+yellow gas main at 2.85 m on clips (it comes up out of the footway into a tee with a stop valve at the start of each
+run of flats) and a riser with a tap into each flat beside its door; a downpipe from a hopper under the coping to a
+shoe and a splash block on three bays in four (alternating ends); window bars with a rising-sun fan on the
+ground-floor window of one shut flat in three; a precast doorstep under every shut door. Lamp poles carry their
+painted number plate and a feeder box (a third) or a conduit up the side.
+
+Every lane bay is the same 7.5 m dwelling bay, so this is seven small kit meshes (bay, bay_open, gas_rise, downpipe,
+grille, lamp_box, lamp_conduit: 26..116 triangles each) placed as 1275 instances: street_kit.py writes them, vertex
+arrays and instances, to `Content/City/street_kit.json`; ALyudPublicSpaces builds them at play like the city kit's
+props (one instanced set per kit on M_CityProp, draw distance 150 m for the bays, 90 m for the pipes, 70 m for bars
+and lamp fittings; no collision, no distance fields; `lyud.City.StreetKit 0` leaves them out at the next start).
+Round 9 had copied all of it per bay into the `City_Lamps_*` chunks (41k -> 168k triangles, ~6 MB with their
+complex collision); the chunks are back to the lamps alone (41,310 triangles, two materials: the collar is painted
+steel). Rerun `python3 tools/street_kit.py` after a change to the plan's lane bays or lamps (`--check` tells).
 
 ## The axis
 

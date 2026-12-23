@@ -387,8 +387,8 @@ def _street_lamp(mesh, o, a, n, z):
         ring, c = _ring(o, a, n, 0.0, s0, zz, r, 8)
         rs.append(ring)
         cs.append(c)
-    # the collar painted the bracket's steel grey (round 9: the lamp chunks keep three materials with the lane's
-    # wall-foot detail in them, lane_detail)
+    # the collar painted the bracket's steel grey (round 9; since round 10 the lamp chunks have two materials, one
+    # draw fewer each than the old dark-concrete collar gave them)
     _smooth_loft(steel, rs, cs, 2.0, caps=(False, True))
     # the bracket: up out of the pole's top, a quarter bend toward the wall, then a gentle run down to the head
     pts = [(s0, z + H - 0.6), (s0, z + H - 0.2)]
@@ -463,15 +463,14 @@ def lanes(mesh):
 def lane_lamps(mesh):
     """The street lamps of the lanes, a mesh of their own per chunk (City_Lamps_*): import_world.py gives these a
     draw distance (LAMP_DRAW_M), so a view over the town draws only the near ones (the far ones' lenses still glow).
-    The same near-only meshes carry the lanes' eye-level detail (lane_detail): the footway, the pipes on the wall."""
+    The lanes' eye-level detail by the lamps (the footway, the pipes on the wall, the poles' plates) is instanced kit
+    (tools/street_kit.py), not in these meshes."""
     for lp in C.lamps():
         b = next(x for x in C.wall_bays(int(lp["wall"][1]) - 1) if x["id"] == lp["bay"])
         if hasattr(mesh, "at"):
             mesh.at(b["mid"][1], b["wall"] + "L")
         o, a, n, l = _frame(b)
         _street_lamp(mesh, o, a, n, b["lower"])
-        _lamp_fittings(mesh, o, a, n, b["lower"], _hash(b["id"]))
-    lane_detail(mesh)
 
 
 def _hash(text, salt=0):
@@ -534,180 +533,11 @@ def _bar(prim, o, a, n, u0, u1, s0, s1, z0, z1, bottom=True, top=True):
         _quad(prim, o, a, n, [(u1, s0, z0), (u0, s0, z0), (u0, s1, z0), (u1, s1, z0)], (0, 0, -1), 1.0)
 
 
-def _lamp_fittings(mesh, o, a, n, z, h):
-    """No two lamps quite alike: the pole's painted number plate faces the lane, and some poles carry the street
-    lighting's grey feeder box on a strap or a cable conduit running up into the head."""
-    steel = mesh.p(DOOR)
-    s0 = C.LANE_W + 0.5
-    r = 0.122                                          # the pole's radius at 2.6 m
-    zz = z + 2.55 + (h % 5) * 0.04
-    _bar(steel, o, a, n, -0.07, 0.07, s0 - r - 0.012, s0 - r + 0.01, zz, zz + 0.2)
-    if h % 3 == 0:                                     # the feeder box, seaward side of the pole
-        _bar(steel, o, a, n, -0.11, 0.11, s0 + 0.11, s0 + 0.24, z + 1.05, z + 1.5)
-        _bar(steel, o, a, n, -0.135, 0.135, s0 + 0.10, s0 + 0.255, z + 1.5, z + 1.53)
-        _tube(steel, o, a, n, [(0.0, s0 + 0.18, z - 0.05), (0.0, s0 + 0.18, z + 1.05)], 0.022, 5)
-    elif h % 3 == 1:                                   # a conduit up the pole's side
-        _tube(steel, o, a, n, [(0.125, s0, z + 0.4), (0.105, s0, z + 3.0), (0.075, s0, z + C.LAMP_H - 0.3)], 0.014, 4)
-
-
-# the lane's eye level (round 9): a footway of precast flags along the face, a yellow gas main with a riser into
-# each flat, downpipes, the ground floor's window bars, doorsteps. All in the near-only City_Lamps_* chunks (drawn
-# within LAMP_DRAW_M): no new meshes, no new materials in them.
-GAS = "City_Door_Ochre"
+# the lane's eye level (round 9: the footway, the gas main, downpipes, window bars, doorsteps, the lamp poles' fittings)
+# is tools/street_kit.py's since round 10: small kit meshes placed as instances (ALyudPublicSpaces, street_kit.json),
+# no longer copied into the City_Lamps_* chunks bay by bay. Its sizes:
 FLAG = 1.0              # flag length along the face
-FLAG_GAP = 0.018        # the joint between two flags (the asphalt shows in it)
 EDGE_W = 0.12           # the footway's edging stone
-
-
-def lane_detail(mesh):
-    keys = set(mesh.meshes) if hasattr(mesh, "meshes") else None
-    for i in range(1, len(C.WALLS)):
-        bays = C.wall_bays(i)
-        for k, b in enumerate(bays):
-            if b["mask"] < 0.999 or b["kind"] in ("plot", "grand", "stair"):
-                continue
-            if hasattr(mesh, "at"):
-                key = (b["wall"] + "L", int(math.floor((b["mid"][1] - C.CITY_Y0 + C.CITY_FADE) / CHUNK)))
-                if keys is not None and key not in keys:
-                    continue                           # no lamp chunk here: no new mesh for the detail alone
-                mesh.at(b["mid"][1], b["wall"] + "L")
-            prev = bays[k - 1] if k else None
-            nxt = bays[k + 1] if k + 1 < len(bays) else None
-            _footway(mesh, b, prev, nxt)
-            if b["kind"] == "dwelling":
-                _wall_pipes(mesh, i, b, prev, nxt)
-
-
-def _footway(mesh, b, prev, nxt):
-    """Flags 2.5 cm proud of the asphalt from the plinth out to FOOTWAY_W, an edging stone on the lane's side, joints
-    every metre and down the middle; a few flags sunk, cracked or replaced by a tar patch."""
-    conc = mesh.p(CONC)
-    o, a, n, l = _frame(b)
-    z = b["lower"]
-    zt = z + C.FOOTWAY_TOP
-    half = l / 2 + 0.03
-    # where the footway ends against a stair or a grand stair the edging turns in to the face
-    end0 = prev is None or prev["kind"] in ("stair", "grand", "plot") or prev["mask"] < 0.999
-    end1 = nxt is None or nxt["kind"] in ("stair", "grand", "plot") or nxt["mask"] < 0.999
-    u_lo, u_hi = -half + (0.05 if end0 else 0.0), half - (0.05 if end1 else 0.0)
-    s_in, s_out = 0.065, C.FOOTWAY_W - EDGE_W
-    rows = ((s_in, (s_in + s_out) / 2), ((s_in + s_out) / 2, s_out))
-    nf = max(1, int(round((u_hi - u_lo) / FLAG)))
-    fl = (u_hi - u_lo) / nf
-    g = FLAG_GAP / 2
-    for r_i, (s0, s1) in enumerate(rows):
-        off = 0.5 * fl if r_i else 0.0                 # the outer row laid half a flag on: no cross joint runs through
-        cuts = [u_lo] + [u_lo + off + j * fl for j in range(1 if off else 1, nf + 1) if u_lo < u_lo + off + j * fl < u_hi] + [u_hi]
-        cuts = sorted(set(round(c, 4) for c in cuts))
-        for j in range(len(cuts) - 1):
-            u0, u1 = cuts[j] + g, cuts[j + 1] - g
-            if u1 - u0 < 0.15:
-                continue
-            fid = "%s-%d-%d" % (b["id"], r_i, j)
-            x = _rand(fid, 3)
-            if x < 0.035:
-                continue                               # lifted and never relaid: the lane's tar fills the hole
-            s0g, s1g = s0 + g, s1 - g
-            if x < 0.11:                               # sunk a little at one end
-                dz = (-0.012, -0.004)
-                N = (0.0, 0.0, 1.0)
-                pts = [(u0, s0g, zt + dz[0]), (u1, s0g, zt + dz[1]), (u1, s1g, zt + dz[1]), (u0, s1g, zt + dz[0])]
-                _quad(conc, o, a, n, pts, N)
-            elif x < 0.17:                             # cracked across, the two halves a hair apart
-                um = u0 + (u1 - u0) * (0.35 + 0.3 * _rand(fid, 5))
-                du = (u1 - u0) * 0.18 * (_rand(fid, 7) - 0.5)
-                _quad(conc, o, a, n, [(u0, s0g, zt), (um - du - 0.005, s0g, zt), (um + du - 0.005, s1g, zt), (u0, s1g, zt)], (0, 0, 1))
-                _quad(conc, o, a, n, [(um - du + 0.005, s0g, zt - 0.004), (u1, s0g, zt - 0.004), (u1, s1g, zt - 0.004),
-                                      (um + du + 0.005, s1g, zt - 0.004)], (0, 0, 1))
-            else:
-                _quad(conc, o, a, n, [(u0, s0g, zt), (u1, s0g, zt), (u1, s1g, zt), (u0, s1g, zt)], (0, 0, 1))
-    # the edging: a narrow kerb 5 cm over the asphalt, its lane face and a rounded top edge (two facets)
-    S, N = (-n[0], -n[1], 0.0), (n[0], n[1], 0.0)
-    e0, e1, et = s_out + 0.004, C.FOOTWAY_W, z + 0.1
-    _quad(conc, o, a, n, [(u_lo, e0, et), (u_hi, e0, et), (u_hi, e1 - 0.02, et), (u_lo, e1 - 0.02, et)], (0, 0, 1), 2.0)
-    ch = (n[0] * 0.7071, n[1] * 0.7071, 0.7071)
-    _quad(conc, o, a, n, [(u_hi, e1 - 0.02, et), (u_lo, e1 - 0.02, et), (u_lo, e1, et - 0.02), (u_hi, e1, et - 0.02)], ch, 2.0)
-    _quad(conc, o, a, n, [(u_lo, e1, z + 0.04), (u_hi, e1, z + 0.04), (u_hi, e1, et - 0.02), (u_lo, e1, et - 0.02)], N, 2.0)
-    _quad(conc, o, a, n, [(u_hi, e0, z + 0.06), (u_lo, e0, z + 0.06), (u_lo, e0, et), (u_hi, e0, et)], S, 2.0)
-    for end, u in ((end0, u_lo), (end1, u_hi)):
-        if end:                                        # the footway's end: the flags' edge and the edging's
-            sgn = -1.0 if u == u_lo else 1.0
-            A = (a[0] * sgn, a[1] * sgn, 0.0)
-            _quad(conc, o, a, n, [(u, s_in, z + 0.04), (u, e1, z + 0.04), (u, e1, et), (u, s_in, zt)], A, 2.0)
-
-
-def _wall_pipes(mesh, i, b, prev, nxt):
-    """A dwelling bay's face at eye level: the gas main at 2.85 m on brackets with its riser into the flat beside the
-    door (in yellow, as gas is painted), a downpipe at one end of most bays, bars on some ground-floor windows and a
-    precast doorstep under a shut door."""
-    o, a, n, l = _frame(b)
-    z = b["lower"]
-    half = l / 2 + 0.02
-    h = _hash(b["id"])
-    gas, steel, conc = mesh.p(GAS), mesh.p(DOOR), mesh.p(CONC)
-    flat_open = bool(C._bay_flat(i, b))
-    zg, sg, rg = z + 2.85, 0.1, 0.032
-    # the main: through the bay, its ends a hair past the joints so the next bay's run meets it
-    p_dw = prev is not None and prev["kind"] == "dwelling" and prev["mask"] >= 0.999
-    n_dw = nxt is not None and nxt["kind"] == "dwelling" and nxt["mask"] >= 0.999
-    if p_dw:
-        main = [(-half - 0.01, sg, zg)]
-    else:                                              # the run's start: the main comes up out of the ground
-        main = _bend_path([(-half + 0.35, sg, z + C.FOOTWAY_TOP - 0.05), (-half + 0.35, sg, zg), (-half + 0.9, sg, zg)], 0.12)
-    main.append((half + 0.01, sg, zg) if n_dw else (half - 0.3, sg, zg))
-    _tube(gas, o, a, n, main, rg, 4, caps=(False, not n_dw))
-    if not p_dw:                                       # a stop valve on the riser at hand height
-        _bar(gas, o, a, n, -half + 0.29, -half + 0.41, sg - 0.05, sg + 0.05, z + 1.15, z + 1.27)
-        _bar(steel, o, a, n, -half + 0.2, -half + 0.5, sg - 0.012, sg + 0.012, z + 1.29, z + 1.31)
-    for u in (-half + 1.6, half - 1.6):                # pipe clips on short brackets
-        _bar(gas, o, a, n, u - 0.025, u + 0.025, 0.0, sg - rg + 0.004, zg - 0.035, zg + 0.035)
-    # the riser into the flat: down from the main between the door and the window, a tap, then into the wall
-    ur = -0.75 + 0.3 * _rand(b["id"], 11)
-    riser = _bend_path([(ur, sg, zg), (ur, sg, z + 2.35), (ur, 0.0, z + 2.35)], 0.07, 1)
-    _tube(gas, o, a, n, riser, 0.016, 4)
-    _bar(gas, o, a, n, ur - 0.03, ur + 0.03, sg - 0.03, sg + 0.03, z + 2.55, z + 2.62)
-    _bar(steel, o, a, n, ur - 0.002, ur + 0.1, sg - 0.008, sg + 0.008, z + 2.6, z + 2.615, bottom=False)
-    # a downpipe at the bay's end, from a hopper under the coping to a shoe over the footway, on most bays
-    up = b["upper"]
-    if h % 4 != 3:
-        ud = half - 0.16 if h % 2 else -half + 0.16
-        sd, rd = 0.2, 0.05
-        _bar(steel, o, a, n, ud - 0.13, ud + 0.13, 0.02, 0.3, up - 0.42, up - 0.16)              # the hopper
-        path = _bend_path([(ud, sd, up - 0.42), (ud, sd, z + 0.32), (ud, sd + 0.2, z + C.FOOTWAY_TOP + 0.08)], 0.1, 2)
-        _tube(steel, o, a, n, path, rd, 5, caps=(False, True))
-        for zc in ([z + 3.95] if up - z > 5.0 else []) + [z + 1.6]:
-            _bar(steel, o, a, n, ud - 0.06, ud + 0.06, 0.0, sd - rd + 0.005, zc - 0.02, zc + 0.02, top=False, bottom=False)
-            _tube(steel, o, a, n, [(ud, sd, zc - 0.03), (ud, sd, zc + 0.03)], rd + 0.01, 5, caps=(True, False))
-        # the splash block it spills on
-        zt = z + C.FOOTWAY_TOP
-        _box(conc, o, a, n, ud - 0.14, ud + 0.14, sd + 0.1, sd + 0.62, zt - 0.01, zt + 0.03, tile=1.0)
-    if flat_open:
-        return
-    # bars on the ground-floor window of one flat in three (the door's flat keeps its window clear otherwise)
-    if h % 3 == 1:
-        u0, u1, zb, ztp = 0.78, 2.42, z + 0.88, z + 2.32
-        sb0, sb1 = 0.005, 0.03
-        _bar(steel, o, a, n, u0, u1, sb0, sb1, zb, zb + 0.03)
-        _bar(steel, o, a, n, u0, u1, sb0, sb1, ztp - 0.03, ztp)
-        _bar(steel, o, a, n, u0, u0 + 0.03, sb0, sb1, zb + 0.03, ztp - 0.03)
-        _bar(steel, o, a, n, u1 - 0.03, u1, sb0, sb1, zb + 0.03, ztp - 0.03)
-        zm = zb + (ztp - zb) * 0.62
-        _bar(steel, o, a, n, u0 + 0.03, u1 - 0.03, sb0, sb1 - 0.006, zm - 0.012, zm + 0.012, bottom=False)
-        nb = 8
-        for j in range(1, nb):
-            uu = u0 + (u1 - u0) * j / nb
-            _bar(steel, o, a, n, uu - 0.009, uu + 0.009, sb0 + 0.003, sb1 - 0.003, zb + 0.03, ztp - 0.03, bottom=False, top=False)
-        # a rising-sun fan in the upper panel: rays from the bottom middle of the panel
-        for j in range(1, 6):
-            t = math.pi * j / 6
-            uc, zc = (u0 + u1) / 2, zm
-            ex, ez = uc + math.cos(t) * 0.75, zc + math.sin(t) * (ztp - 0.03 - zc)
-            pts = [(uc, sb1 - 0.004, zc), (ex, sb1 - 0.004, ez)]
-            _tube(steel, o, a, n, pts, 0.008, 3)
-    # a precast doorstep under the flat's shut door
-    for kind, u, sill, ww, wh in C.DWELLING_OPENINGS:
-        if kind == "door":
-            _box(conc, o, a, n, u - ww / 2 - 0.2, u + ww / 2 + 0.2, -0.02, 0.42, z, z + 0.17, tile=1.0)
 
 
 def seawall(mesh):
