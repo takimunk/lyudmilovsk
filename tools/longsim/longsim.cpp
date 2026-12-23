@@ -461,6 +461,7 @@ namespace
 		CHECK(Got.Prints == PhotoModel::FramesPerFilm && S.Album().size() == size_t(PhotoModel::FramesPerFilm), "the morning after: 36 prints in the album (%d)", Got.Prints);
 		CHECK(Both.Paper.Pool && Both.Coins.Pool && Both.Paper.At < Both.Coins.At, "prints and a new film at once: the envelope, then the coins");
 		CHECK(Both.AlbumAt > Both.Coins.At && Both.AlbumAt <= 1.5f, "the album opens on the new prints after the counter's sounds (%.2f s)", Both.AlbumAt);
+		CHECK(LyudPhotoFeel::StudioWalkedOffCm >= 150.f && LyudPhotoFeel::StudioWalkedOffCm <= 400.f, "a step at the counter still opens the album, walking off does not");
 		if (Trace) { std::printf(" the studio, the morning after: prints out, the second film in\n"); TraceCue("the envelope", Both.Paper); TraceCue("paid", Both.Coins);
 			std::printf("  %5.2f the album opens on the newest page\n", Both.AlbumAt); }
 		// the contest: a print in by the 25th, the jury on the 26th, the result told once with its prize

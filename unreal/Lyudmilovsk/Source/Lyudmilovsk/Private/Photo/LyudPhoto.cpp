@@ -1666,18 +1666,23 @@ void ULyudPhoto::UseStudio()
 	PlayPhotoCue(Beats.Paper);
 	PlayPhotoCue(Beats.Coins);
 	UWorld* World = GetWorld();
-	if (Beats.AlbumAt >= 0.f && World)
+	const APawn* AtCounter = World ? UGameplayStatics::GetPlayerPawn(World, 0) : nullptr;
+	if (Beats.AlbumAt >= 0.f && AtCounter)
 	{
 		FTimerHandle ShowPrints;
-		World->GetTimerManager().SetTimer(ShowPrints, FTimerDelegate::CreateWeakLambda(this, [this]()
+		const FVector StoodAt = AtCounter->GetActorLocation();
+		World->GetTimerManager().SetTimer(ShowPrints, FTimerDelegate::CreateWeakLambda(this, [this, StoodAt]()
 		{
-			// not over anything that came up meanwhile (a screen, the pockets, the pause), nor when he has walked off
+			// not over anything that came up meanwhile (a screen, the pockets, the pause, a page that holds the keys), nor
+			// when he has walked off from the counter (the prints are in the album: P)
 			const UWorld* ShowWorld = GetWorld();
 			const ULyudGameScreen* ShowScreen = ULyudGameScreen::Get(this);
 			const ULyudInventoryUI* ShowUI = ULyudInventoryUI::Get(this);
 			const APlayerController* ShowPC = ShowWorld ? ShowWorld->GetFirstPlayerController() : nullptr;
-			if (!ShowWorld || !ShowPC || Album.IsValid() || Bath >= 0 || (ShowScreen && ShowScreen->IsOpen()) || (ShowUI && ShowUI->IsOpen())
-				|| UGameplayStatics::IsGamePaused(ShowWorld) || ShowPC->IsMoveInputIgnored())
+			const APawn* ShowPawn = ShowPC ? ShowPC->GetPawn() : nullptr;
+			if (!ShowWorld || !ShowPawn || Album.IsValid() || Bath >= 0 || (ShowScreen && ShowScreen->IsOpen()) || (ShowUI && ShowUI->IsOpen())
+				|| UGameplayStatics::IsGamePaused(ShowWorld) || ShowPC->IsMoveInputIgnored()
+				|| FVector::Dist2D(ShowPawn->GetActorLocation(), StoodAt) > LyudPhotoFeel::StudioWalkedOffCm)
 			{
 				return;
 			}

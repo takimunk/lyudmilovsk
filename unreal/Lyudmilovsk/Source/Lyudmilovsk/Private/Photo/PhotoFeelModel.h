@@ -32,6 +32,8 @@ namespace LyudPhotoFeel
 	};
 
 	constexpr float StudioAlbumAfter = 0.9f;
+	/** ...unless he has walked this far from the counter meanwhile, cm (the prints wait in the album: P). */
+	constexpr float StudioWalkedOffCm = 250.f;
 
 	inline FStudio StudioBeats(bool bCollected, bool bPaid)
 	{
