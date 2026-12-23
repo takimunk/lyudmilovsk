@@ -30,6 +30,9 @@ ALLOW = {
     "Home/LyudHeroRoom.cpp MindDay": "TickAway: the owner looks in on the hero's plant at most once a day while he is out "
                                      "(HomeModel::Mind keeps its own saved state); not a reward. The pocket Add the lint "
                                      "sees beside it is the shelf's own thing given back (another function of the chunk)",
+    "Books/LyudReading.cpp UnreadToldMonth": "the club's 'month's book unread' toast, said once per session each month on "
+                                             "purpose (a reminder, not a reward); the GiveStamp the lint sees is the club "
+                                             "meeting's own stamp further down, gated by Books->ClubMonths (saved)",
 }
 
 GIVES = re.compile(r"(?:Inv|Inventory|Pocket|Purse)\w*->(?:Add|Earn)\(|GiveStamp\(")
