@@ -655,7 +655,7 @@ def _wall_pipes(mesh, i, b, prev, nxt):
     else:                                              # the run's start: the main comes up out of the ground
         main = _bend_path([(-half + 0.35, sg, z + C.FOOTWAY_TOP - 0.05), (-half + 0.35, sg, zg), (-half + 0.9, sg, zg)], 0.12)
     main.append((half + 0.01, sg, zg) if n_dw else (half - 0.3, sg, zg))
-    _tube(gas, o, a, n, main, rg, 5, caps=(False, not n_dw))
+    _tube(gas, o, a, n, main, rg, 4, caps=(False, not n_dw))
     if not p_dw:                                       # a stop valve on the riser at hand height
         _bar(gas, o, a, n, -half + 0.29, -half + 0.41, sg - 0.05, sg + 0.05, z + 1.15, z + 1.27)
         _bar(steel, o, a, n, -half + 0.2, -half + 0.5, sg - 0.012, sg + 0.012, z + 1.29, z + 1.31)
@@ -663,8 +663,8 @@ def _wall_pipes(mesh, i, b, prev, nxt):
         _bar(gas, o, a, n, u - 0.025, u + 0.025, 0.0, sg - rg + 0.004, zg - 0.035, zg + 0.035)
     # the riser into the flat: down from the main between the door and the window, a tap, then into the wall
     ur = -0.75 + 0.3 * _rand(b["id"], 11)
-    riser = _bend_path([(ur, sg, zg), (ur, sg, z + 2.35), (ur, 0.0, z + 2.35)], 0.07, 2)
-    _tube(gas, o, a, n, riser, 0.016, 5)
+    riser = _bend_path([(ur, sg, zg), (ur, sg, z + 2.35), (ur, 0.0, z + 2.35)], 0.07, 1)
+    _tube(gas, o, a, n, riser, 0.016, 4)
     _bar(gas, o, a, n, ur - 0.03, ur + 0.03, sg - 0.03, sg + 0.03, z + 2.55, z + 2.62)
     _bar(steel, o, a, n, ur - 0.002, ur + 0.1, sg - 0.008, sg + 0.008, z + 2.6, z + 2.615, bottom=False)
     # a downpipe at the bay's end, from a hopper under the coping to a shoe over the footway, on most bays
@@ -673,11 +673,11 @@ def _wall_pipes(mesh, i, b, prev, nxt):
         ud = half - 0.16 if h % 2 else -half + 0.16
         sd, rd = 0.2, 0.05
         _bar(steel, o, a, n, ud - 0.13, ud + 0.13, 0.02, 0.3, up - 0.42, up - 0.16)              # the hopper
-        path = _bend_path([(ud, sd, up - 0.42), (ud, sd, z + 0.32), (ud, sd + 0.2, z + C.FOOTWAY_TOP + 0.08)], 0.1)
-        _tube(steel, o, a, n, path, rd, 6, caps=(False, True))
+        path = _bend_path([(ud, sd, up - 0.42), (ud, sd, z + 0.32), (ud, sd + 0.2, z + C.FOOTWAY_TOP + 0.08)], 0.1, 2)
+        _tube(steel, o, a, n, path, rd, 5, caps=(False, True))
         for zc in ([z + 3.95] if up - z > 5.0 else []) + [z + 1.6]:
             _bar(steel, o, a, n, ud - 0.06, ud + 0.06, 0.0, sd - rd + 0.005, zc - 0.02, zc + 0.02, top=False, bottom=False)
-            _tube(steel, o, a, n, [(ud, sd, zc - 0.03), (ud, sd, zc + 0.03)], rd + 0.01, 6, caps=(True, False))
+            _tube(steel, o, a, n, [(ud, sd, zc - 0.03), (ud, sd, zc + 0.03)], rd + 0.01, 5, caps=(True, False))
         # the splash block it spills on
         zt = z + C.FOOTWAY_TOP
         _box(conc, o, a, n, ud - 0.14, ud + 0.14, sd + 0.1, sd + 0.62, zt - 0.01, zt + 0.03, tile=1.0)
