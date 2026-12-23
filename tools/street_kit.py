@@ -292,6 +292,21 @@ def _r(v, d=4):
     return round(float(v), d)
 
 
+def kit_colliders(name):
+    """The boxes a walker stands on (Unreal m in the kit's frame: x along, y = -s, z up; centre then half sizes): the
+    footway's flags and, on a shut flat's bay, its doorstep. Only the bays have them; the pipes stay collision-free."""
+    if name not in ("bay", "bay_open"):
+        return []
+    half = BAY_L / 2 + 0.03
+    s0, s1 = 0.065, C.FOOTWAY_W
+    out = [(0.0, -(s0 + s1) / 2, C.FOOTWAY_TOP / 2, half, (s1 - s0) / 2, C.FOOTWAY_TOP / 2)]
+    if name == "bay":
+        for kind, u, sill, ww, wh in C.DWELLING_OPENINGS:
+            if kind == "door":
+                out.append((u, -(0.42 - 0.02) / 2, 0.085, ww / 2 + 0.2, (0.42 + 0.02) / 2, 0.085))
+    return out
+
+
 def document():
     with open(os.path.join(HERE, "..", "unreal", "Lyudmilovsk", "Content", "City", "city_plan.json")) as f:
         face_y = json.load(f)["portal_face_y"] / 100.0        # Unreal Y = map y + the portal's face (public_spaces.py)
@@ -308,6 +323,9 @@ def document():
             "uv": [_r(v, 3) for v in pr.uv],
             "i": list(pr.idx),
         })
+        cols = kit_colliders(name)
+        if cols:
+            meshes[-1]["col"] = [[_r(v, 3) for v in c] for c in cols]
     items = [[names.index(kn), _r(x, 3), _r(y + face_y, 3), _r(z, 3), _r(yaw, 2), _r(sx, 4), _r(sz, 4)]
              for kn, x, y, z, yaw, sx, sz in placements()]
     return {

@@ -407,10 +407,25 @@ bool ALyudPublicSpaces::Build(const TSharedPtr<FJsonObject>& Doc)
 					UE_LOG(LogTemp, Warning, TEXT("LyudPublicSpaces: street kit '%s' has a bad skin or index"), *KitName);
 					continue;
 				}
-				UStaticMesh* Mesh = KitMesh.Build(this, *(TEXT("SM_Street_") + KitName), false);
+				// the bays' footway flags and doorstep are walked on: their boxes ("col", m in the kit's frame) collide,
+				// so feet stand on the step; the pipes and fittings stay collision-free (no box, no collision)
+				const TArray<TSharedPtr<FJsonValue>>* KitCols = nullptr;
+				if (KM->TryGetArrayField(TEXT("col"), KitCols))
+				{
+					for (const TSharedPtr<FJsonValue>& ColV : *KitCols)
+					{
+						const TArray<TSharedPtr<FJsonValue>>* Cb = nullptr;
+						if (ColV.IsValid() && ColV->TryGetArray(Cb) && Cb->Num() >= 6)
+						{
+							KitMesh.Collide(FVector(KitNum(*Cb, 0), KitNum(*Cb, 1), KitNum(*Cb, 2)), FVector(KitNum(*Cb, 3), KitNum(*Cb, 4), KitNum(*Cb, 5)));
+						}
+					}
+				}
+				const bool bStreetKitWalked = KitMesh.Colliders.Num() > 0;
+				UStaticMesh* Mesh = KitMesh.Build(this, *(TEXT("SM_Street_") + KitName), bStreetKitWalked);
 				Meshes.Add(Mesh);
 				Tris += KitMesh.Idx.Num() / 3;
-				UInstancedStaticMeshComponent* C = MakeIsm(Mesh, TEXT("Street_") + KitName, false, PropMaterial,
+				UInstancedStaticMeshComponent* C = MakeIsm(Mesh, TEXT("Street_") + KitName, bStreetKitWalked, PropMaterial,
 					(float)KM->GetNumberField(TEXT("cull")) * 100.f);
 				C->SetCastShadow(KM->GetBoolField(TEXT("shadow")));
 				C->bAffectDistanceFieldLighting = false;
