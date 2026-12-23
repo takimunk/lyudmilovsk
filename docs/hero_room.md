@@ -121,11 +121,10 @@ album has any (developer action `photo.develop` first). Console: `lyud.Home.Repo
   player, thirst and the owner's note; `TYPES=hero_room STEPS=import unreal/scripts/import_city.sh` for the hot plate
   table; shots of a furnished room with prints; a check that the photograph is the right way up on the card.
 - The doorway has no door leaf.
-- No real night light: both lamps are on/off switches (`FModel::LampLit`), so with both off the room is lit only by the
-  night light's glow (Emissive 3, which Lumen picks up only faintly). A real one needs code, not a third lamp: a
-  `"night": <lumens>` on the desk lamp in home.json (home.py), read into `FLamp::NightLumens`, and in
-  `ULyudHeroRoom::ApplyLight` a lamp whose switch is off but has NightLumens > 0 stays visible at that intensity
-  (e.g. 15 lm, radius 150) while the other switch is off too, instead of being hidden; the save is unchanged.
+- Night glow (2026-12-23): the desk lamp has `"night": 14` in home.json (home.py `NIGHT_LUMENS`), read into
+  `FLamp::NightLumens`; `ULyudHeroRoom::ApplyLight` keeps it visible at 14 lm within 1.2 m while its switch is off, so the
+  room at night shows the desk and the door. No third lamp; the save is unchanged (homesim checks it). Never compiled in
+  the cloud: check on the Mac.
 - Round 9: the bell, the books and the guitar have no visitor who uses them (nobody walks in); the desk lamp is not counted
   as light for reading (`ULyudReading` reads the town's lamps; indoors it is light enough anyway). The suitcase and the
   records on the upper shelf stay decor (the record player and the shelf places already play and hold his records).
