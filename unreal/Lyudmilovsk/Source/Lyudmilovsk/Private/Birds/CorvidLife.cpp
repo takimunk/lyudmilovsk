@@ -497,6 +497,11 @@ bool UCorvidLifeSubsystem::ThrowFeed(bool bFromInventory)
 	{
 		return false;
 	}
+	// (one throw at a time: G again while the seeds are still in the air waits for them, it does not throw the next one unseen)
+	if (const UBirdTameSubsystem* Tossing = UBirdTameSubsystem::Get(this); Tossing && Tossing->IsTossing())
+	{
+		return false;
+	}
 	FName Feed = TEXT("bird_feed");
 	if (bFromInventory)
 	{
