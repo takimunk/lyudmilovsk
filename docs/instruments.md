@@ -21,7 +21,7 @@ and played from the diary ("Play"), best by a bonfire. Backlog item 15 (docs/int
 **Tunes** are an easy rhythm game: after a count-in of four beats the notes slide to the line, and E strikes the one there.
 Within 0.07 s it is "spot on", within 0.17 s "good", a note let pass stays silent ("missed"). Score = (spot on + 0.7 good -
 0.15 stray presses) / notes; stars from 0.5, 0.75 and 0.92. The guitar strums the tune's chords by itself, and the piano's
-left hand holds them softly. A tune with a star or more counts in `Played` and tells the quests `play_tune <id>` (and
+left hand holds them softly. His best stars for each tune are kept (`Best`, saved; a game saved before keeps one star for a tune it had played), shown dim beside its title in the list, and a go better than an earlier starred one says so (`music.toast.best`). A tune with a star or more counts in `Played` and tells the quests `play_tune <id>` (and
 `play_tune bonfire` by a fire); learning one tells `learn_tune <id>`.
 **The hands.** The guitar (`SM_Prop_guitar`, the townsfolk's prop) comes up across him as it opens, the right hand sweeping
 the strings at every note or chord and the fretting hand sliding along the neck to the note's place; at the piano both palms
@@ -66,7 +66,7 @@ tunes with `sing = yes`; the sung words are public domain in their own language 
 ## Code
 
 - `Public/Music/LyudInstruments.h`, `Private/Music/LyudInstruments.cpp`: the world subsystem (save record "Instruments": the
-  tunes learned, how often each was played).
+  tunes learned, how often each was played, the best stars for each).
 - `Private/Music/SLyudInstrument.*`: the view (keys with their letters, strings and chords, the lane, the list, the stars).
 - `ULyudCityThings`: act field `"open": "piano"` (tools/city/interiors.py `OPEN_SCREENS`); an act that sits seats the hero
   before its screen opens; `AddActHook` for more listeners after `ActHook` (the sheet music).

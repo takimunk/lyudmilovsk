@@ -132,6 +132,9 @@ void ULyudInstruments::OnWorldBeginPlay(UWorld& InWorld)
 			AfterLoad();
 		});
 		NewGameHandle = Saves->OnNewGame.AddWeakLambda(this, [this] { StartOver(); });
+		// the bests are forgotten before a save is read in: one made before they were kept has none (the record's fields
+		// are read over this object, so a field it lacks would keep the game left's)
+		BeforeLoadHandle = Saves->OnBeforeLoad.AddWeakLambda(this, [this](ULyudSaveGame*) { Best.Reset(); });
 		// saved while playing (the pause menu over the keyboard): the view is written as it was before it went down to the
 		// hands, so the load does not stand him looking at his feet
 		SaveHandle = Saves->OnBeforeSave.AddWeakLambda(this, [this](ULyudSaveGame* Save)
@@ -168,6 +171,7 @@ void ULyudInstruments::Deinitialize()
 		{
 			Saves->OnAfterLoad.Remove(LoadHandle);
 			Saves->OnNewGame.Remove(NewGameHandle);
+			Saves->OnBeforeLoad.Remove(BeforeLoadHandle);
 			Saves->OnBeforeSave.Remove(SaveHandle);
 			Saves->UnregisterSaveObject(TEXT("Instruments"));
 		}
@@ -221,6 +225,7 @@ void ULyudInstruments::StartOver()
 {
 	Learned.Reset();
 	Played.Reset();
+	Best.Reset();
 	AfterLoad();
 }
 
@@ -237,6 +242,14 @@ void ULyudInstruments::AfterLoad()
 	if (Book->Tunes.Num() > 0)
 	{
 		Learned.RemoveAll([this](const FString& Id) { return FindTune(Id) == INDEX_NONE; });
+	}
+	// a game saved before the bests were kept: a tune he played to a star has at least that one
+	for (const TPair<FString, int32>& P : Played)
+	{
+		if (P.Value > 0 && !Best.Contains(P.Key))
+		{
+			Best.Add(P.Key, 1);
+		}
 	}
 	RefreshKnown();
 }
@@ -450,9 +463,12 @@ void ULyudInstruments::PlayableTunes(TArray<int32>& Out) const
 void ULyudInstruments::RefreshKnown()
 {
 	KnownIx.SetNum(Book->Tunes.Num());
+	BestIx.SetNum(Book->Tunes.Num());
 	for (int32 I = 0; I < Book->Tunes.Num(); ++I)
 	{
-		KnownIx[I] = Learned.Contains(LyudStr::Str(Book->Tunes[I].Id));
+		const FString Id = LyudStr::Str(Book->Tunes[I].Id);
+		KnownIx[I] = Learned.Contains(Id);
+		BestIx[I] = FMath::Clamp(Best.FindRef(Id), 0, 3);
 	}
 }
 
@@ -995,10 +1011,17 @@ void ULyudInstruments::FinishTune()
 	DoneIx = GameTune;
 	StopTune();
 	const FText Title = LyudText::Get(TEXT("music.tune.") + Id);
+	// his best for it is kept (the list shows it); a go better than an earlier one with a star says so
+	const int32 WasBest = Best.FindRef(Id);
 	if (ULyudGameScreen* GS = ULyudGameScreen::Get(this))
 	{
-		GS->Toast(LyudText::Get(Stars > 0 ? TEXT("music.toast.played") : TEXT("music.toast.stumbled"),
-			{ FStringFormatArg(Title.ToString()), FStringFormatArg(Stars) }));
+		GS->Toast(LyudText::Get(Stars > 0 ? (WasBest > 0 && Stars > WasBest ? TEXT("music.toast.best") : TEXT("music.toast.played"))
+			: TEXT("music.toast.stumbled"), { FStringFormatArg(Title.ToString()), FStringFormatArg(Stars) }));
+	}
+	if (Stars > WasBest)
+	{
+		Best.Add(Id, Stars);
+		RefreshKnown();
 	}
 	if (Stars > 0)
 	{
@@ -1292,7 +1315,8 @@ static FAutoConsoleCommandWithWorldAndArgs GInstrCmd(TEXT("lyud.Instr"),
 			{
 				const FString Id = I->TuneId(T);
 				const int32* N = I->Played.Find(Id);
-				UE_LOG(LogLyudInstr, Display, TEXT("  %-16s %s played %d"), *Id, I->Knows(Id) ? TEXT("known  ") : TEXT("unknown"), N ? *N : 0);
+				UE_LOG(LogLyudInstr, Display, TEXT("  %-16s %s played %d, best %d"), *Id, I->Knows(Id) ? TEXT("known  ") : TEXT("unknown"), N ? *N : 0,
+				I->Best.FindRef(Id));
 			}
 		}
 	}));

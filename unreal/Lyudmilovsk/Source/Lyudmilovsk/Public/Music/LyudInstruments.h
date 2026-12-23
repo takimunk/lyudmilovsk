@@ -78,6 +78,8 @@ public:
 	int32 PlayingTune() const { return GameTune; }
 	int32 FinishedTuneIndex() const { return DoneIx; }
 	bool CanPlay(int32 Index) const;
+	/** His best for a tune (by index, for the list): 0..3 stars, 0 never played to a star. */
+	int32 BestStars(int32 Index) const { return BestIx.IsValidIndex(Index) ? BestIx[Index] : 0; }
 	/** The tunes he can play on the instrument open now (their indices), for the list. */
 	void PlayableTunes(TArray<int32>& Out) const;
 	bool IsListOpen() const { return bList; }
@@ -95,6 +97,9 @@ public:
 	/** How many times each tune was played to its end with a star or more (the journal, quests). */
 	UPROPERTY(SaveGame)
 	TMap<FString, int32> Played;
+	/** His best stars for each tune played to its end (1..3; the list shows them, a better go says so). */
+	UPROPERTY(SaveGame)
+	TMap<FString, int32> Best;
 
 protected:
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override
@@ -161,8 +166,9 @@ private:
 	int32 DoneStars = -1;
 	FString DoneTune;
 	int32 DoneIx = -1;
-	/** Per tune index: he knows it (Learned, kept in step by RefreshKnown). */
+	/** Per tune index: he knows it, his best stars (Learned, Best: kept in step by RefreshKnown; the list paints from these). */
 	TArray<bool> KnownIx;
+	TArray<int32> BestIx;
 	void RefreshKnown();
 	/** The guitar's chords under a tune: the next chord to strum, the notes held for their lengths. */
 	int32 NextChord = 0;
@@ -192,6 +198,7 @@ private:
 	bool OnCityAct(const struct FCityActInfo& Info, FText& Line);
 	FDelegateHandle LoadHandle;
 	FDelegateHandle NewGameHandle;
+	FDelegateHandle BeforeLoadHandle;
 	FDelegateHandle SaveHandle;
 	void StartOver();
 	void AfterLoad();
