@@ -62,7 +62,14 @@ STATE = os.path.join(PROJECT, "Saved", "ImportResidents")
 BASE = "/Game/Characters/Humans"
 SKELETON = BASE + "/SK_Human_Skeleton"
 TOWN = BASE + "/Town"
-LODS = TOWN + "/LOD_Resident"
+# RES_NEXT=1 (build 8's models, docs/residents.md "Close-up pass", LODs): their own LOD settings, LOD_Resident8, the same
+# screen sizes and shares, with the reducer told to spare the Hair section (section 1: build_residents.py's glbs are
+# always Skin, Hair, Cloth, the brows put Hair in every one), so the cards keep more of their triangles and the clothes
+# give up a little more. UNTESTED in the engine: if the properties are missing the import says so and goes on without.
+NEXT = os.environ.get("RES_NEXT", "") == "1"
+HAIR_SECTION = 1
+HAIR_PRIORITY = 2.0      # SkeletalMeshLODGroupSettings.weight_of_prioritization for the Hair section, LOD 1 and up
+LODS = TOWN + ("/LOD_Resident8" if NEXT else "/LOD_Resident")
 # the residents' own LODs: the cast's LOD_HumanPeople (lod_people.py) caps LOD3 at 5000 triangles for its 55-70k meshes,
 # which on a 24k resident would be heavier than its LOD2 (15 % = 3600)
 LOD_GROUPS = ((1.0, 100.0), (0.45, 45.0), (0.2, 18.0), (0.08, 6.0))   # screen size, % triangles: 24k, 11k, 4.3k, 1.4k
@@ -538,7 +545,7 @@ def pipeline():
 
 def lod_settings():
     """Town/LOD_Resident (SkeletalMeshLODSettings) from LOD_GROUPS, made again when they change (tag ResidentSpec)."""
-    spec = "lods " + json.dumps(LOD_GROUPS)
+    spec = "lods " + json.dumps(LOD_GROUPS) + (" hair %d x%g" % (HAIR_SECTION, HAIR_PRIORITY) if NEXT else "")
     if eal.does_asset_exist(LODS):
         s = unreal.load_asset(LODS)
         if eal.get_metadata_tag(s, SPEC) == spec:
@@ -555,11 +562,19 @@ def lod_settings():
         r = unreal.SkeletalMeshOptimizationSettings()
         r.set_editor_property("num_of_triangles_percentage", pct / 100.0)
         g.set_editor_property("reduction_settings", r)
+        if NEXT and pct < 100:
+            try:
+                ref = unreal.SectionReference()
+                ref.set_editor_property("section_index", HAIR_SECTION)
+                g.set_editor_property("sections_to_prioritize", [ref])
+                g.set_editor_property("weight_of_prioritization", HAIR_PRIORITY)
+            except Exception as e:                                          # noqa: BLE001
+                log("LOD_Resident8: no section priority (%s)" % e)
         groups.append(g)
     s.set_editor_property("lod_groups", groups)
     eal.set_metadata_tag(s, SPEC, spec)
     eal.save_loaded_asset(s)
-    log("LOD_Resident: %s" % ", ".join("%g %% from screen size %g" % (p, sc) for sc, p in LOD_GROUPS))
+    log("%s: %s" % (LODS.split("/")[-1], ", ".join("%g %% from screen size %g" % (p, sc) for sc, p in LOD_GROUPS)))
     return s
 
 
