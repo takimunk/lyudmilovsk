@@ -410,6 +410,15 @@ void ULyudReading::TickClub(AHeroCharacter* Hero, APlayerController* PC, float D
 		}
 		ClubMonth = FString::Printf(TEXT("%04d-%02d"), Now.GetYear(), Now.GetMonth());
 		bMayJoin = Books && !Books->ClubMonths.Contains(ClubMonth) && HeroReadThisMonth(TalkBook);
+		// the month's book not read yet: he is told once a month what they talk of and how to join (reading.club.unread)
+		if (Books && !bMayJoin && !TalkBook.IsEmpty() && !Books->ClubMonths.Contains(ClubMonth) && UnreadToldMonth != ClubMonth)
+		{
+			UnreadToldMonth = ClubMonth;
+			if (ULyudGameScreen* G = ULyudGameScreen::Get(World))
+			{
+				G->Toast(LyudText::Get(TEXT("reading.club.unread"), { FStringFormatArg(LyudReadingImpl::Title(TalkBook).ToString()) }));
+			}
+		}
 	}
 	const FString& Work = TalkBook;
 	// the talk: one line every few seconds, round the circle in its order (a member not there is skipped)
