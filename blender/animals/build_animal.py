@@ -370,7 +370,8 @@ def measure_lids(ob):
     elevations there (rad, NaN where shut), the eye's frame, the look's elevation) and B["lid_close"]: the turn that brings the upper rim down onto the lower one in the middle of the eye, plus 6 deg so
     the shut lid tucks past it. Nothing for painted eyes (Maru: the eye is the skin itself, a lid would drag it)."""
     from mathutils.bvhtree import BVHTree
-    if B.get("painted_eyes"):
+    if B.get("painted_eyes") or (GEN and B.get("eye_n") is None):
+        # (painted eyes; a generated head whose eyes were not found has no eyeballs set in it either)
         return None
     me = ob.data
     bvh = BVHTree.FromPolygons([v.co.copy() for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
