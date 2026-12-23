@@ -116,7 +116,8 @@ unreal/scripts/import_residents.sh --only khuazhev_aslan
    collapse below that), then clothes and hair by their share.
 5. Six face morphs for `ULyudBodyAnimInstance` (blink, lip-sync, chatter): `eyeBlinkLeft`, `eyeBlinkRight`,
    `jawOpen`, `mouthFunnel`, `mouthSmile`, `browUp`, from MakeHuman's expression units in the person's ancestry mix;
-   brows, lashes and beards take the nearest skin's motion, the lower teeth and the tongue ride the jaw rigidly.
+   brows, lashes and beards take the nearest skin's motion, the lower teeth and the tongue ride the jaw rigidly (build 8:
+   they turn about the jaw's hinge, "Close-up pass" round 4).
 6. One skinned mesh with four material sections and the tint in UV channels, exported as glb (no images) with a
    sidecar JSON (triangles, height, morphs, hash).
 7. `rest_fix.py` on the glb (numpy, in place): the shared clips play with absolute local rotations, so every bone
@@ -394,6 +395,38 @@ decimated hat as well.
 - Not done: our own LOD meshes (Interchange's glTF translator takes no LODs from a glb, so they would need
   `import_lod` per mesh from separate files: a pipeline of its own), a fill under the clip value in the hair tiles
   (it buys 1-2 % coverage at mip 2-3, nothing at mip 5, so not worth the wider strands it gives up close).
+
+Round 4, the mouth, the beards' skin and bob02's strips (same switch; previews in residents-winter-1222/final/):
+
+- **The black bar between the lips** (reported from the Mac: a diner guest talking). Not the material: the teeth and
+  the tongue sit in the Skin atlas's own tiles (`teeth/teeth_base`, `tongue/tongue01`, alpha 0 there), 0 % of the
+  teeth's area and 1 % of the tongue's sample a dark texel, their normals agree with their winding, and alpha 0 only
+  gives them the Eyes look (roughness 0.2, specular 0.5, no scatter). The models: build 7's `jaw_rigid` moved every
+  connected piece of the teeth by its own mean of the nearest skin's jawOpen. MakeHuman's gums are one mesh, upper and
+  lower, so the whole gum (the upper one too) slid down with the jaw over the upper teeth, and each lower tooth dropped
+  by its own amount (3.6-10 mm at jawOpen 1), out of the gum; the teeth, decimated to 12 %, were shrunken lumps with
+  dark gaps. Talking (chatter drives jawOpen 0.08-0.4, voice lines and yawns more; no clip turns the jaw bone) the gap
+  showed the gum's inside and the cavity, which the engine lights hardly at all: a flat dark bar. Build 8
+  (`jaw_hinge`): jawOpen turns the lower set about the jaw bone's head, one angle (13-15 degrees at 1.0) fitted to what
+  the skin does at the lower teeth; a tooth below the bite turns whole, the gum per vertex below the bite (blended over
+  +-1.5 mm), the tongue by 0.8 of the angle; the teeth keep 20 % of their triangles (`TEETH_NEXT_RATIO`, ~570 more, the
+  budget takes them off the clothes and hair). Talking now shows the edges of both rows.
+  Models already imported as build 7 are not cured by a material change: the gum's and teeth's positions are in
+  the jawOpen morph, so the cure is the build 8 models' re-import (no new atlas needed for it). In the material
+  the most one could do is lift the teeth and tongue tiles (UV0 u 0.629-0.871, glTF v 0.758-0.992, alpha 0) with a
+  little emissive so the gap reads dark red rather than black; it would not put the teeth back.
+- **Beards' skin** (`beard_shadow`): up close the masked beard showed bare skin between its strands and where a shell
+  cell drops out, worst at the cheek line and under the mustache. A ray along each face vertex's normal (1.6 cm) meets
+  the beard's shell; the coverage band of the face it meets, smoothed over the skin (8 passes, so it fades ~1 cm past the
+  shell and blurs the cells), takes the skin's tint (per loop) toward the beard's colour (`BEARD_SHADOW`, the factor per
+  channel kept within 0.3-1.3): the gaps read as stubble, the beard's own shadow. ~450-1200 vertices per bearded model,
+  nothing else changes.
+- **bob02's ribs and parting seam** (`atlases.py --next`, `HAIR_DILATE`): its strips ended at the 0.5 clip a few
+  texels short of their polygons, so the gap between two strips showed the layer under them in their shadow, a dark
+  line along every strip edge (the ribs from behind in a low sun, and the seam along the crown where the strips meet).
+  The tile's solid area grows 4 px (at 512) into the strips' fringe, grey taken from the solid neighbours (solid share
+  of the tile 35 % -> 46 %; growing only into texels with some alpha left short dashes of the line). Only the Hair atlas's bob02
+  tile changes (layout and the Skin and Cloth atlases byte for byte the same).
 
 To build it: `RES_NEXT=1` (or `--next`) for both `atlases.py` and `build_residents.py`; the sidecars say `build: 8`,
 so a build without the switch rebuilds those models back to 7, and the other way round. Check October first:

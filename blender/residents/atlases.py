@@ -307,6 +307,12 @@ HAIR_CARD_STRIPS = {"afro01": [(0.0, 0.69, 1.0, 1.0)]}
 
 # NEXT: styles whose tile's own low-frequency shading is evened out (share of it taken away), hair_tile_fix
 HAIR_EVEN = {"bob02": 0.85, "bob01": 0.6}
+# NEXT: styles whose strips' solid area grows into their own soft fringe (px at a 512 tile; the grey from the solid
+# neighbours): bob02's strips ended at the 0.5 clip a few texels short of their polygons, and the gap between two
+# strips showed the layer under them in their shadow, a dark line along every strip edge (ribs from behind in a low
+# sun, a seam along the crown parting where the strips meet). (Growing only into texels with some alpha left short
+# dashes of the line where the fringe is cut off hard.)
+HAIR_DILATE = {"bob02": 4}
 
 
 def _hair_noise(shape, seed, sx, sy):
@@ -356,6 +362,21 @@ def hair_tile_fix(name, tile):
     lin *= mean / max(float(lin[m].mean()), 1e-6)
     g = np.clip(lin, 0.0, 1.0) ** (1 / 2.2)
     out[..., 0] = out[..., 1] = out[..., 2] = np.where(m | (a > 0.05), g, tile[..., 0])
+    if NEXT and name in HAIR_DILATE:
+        solid = out[..., 3] > 0.5
+        for _ in range(max(1, int(round(HAIR_DILATE[name] * w / 512)))):
+            acc = np.zeros((h, w))
+            cnt = np.zeros((h, w))
+            for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                ss = np.roll(np.roll(solid, dy, 0), dx, 1)
+                acc += np.where(ss, np.roll(np.roll(out[..., 0], dy, 0), dx, 1), 0.0)
+                cnt += ss
+            new = ~solid & (cnt > 0)
+            g = acc / np.maximum(cnt, 1)
+            for c in range(3):
+                out[..., c] = np.where(new, g, out[..., c])
+            out[..., 3] = np.where(new, np.maximum(out[..., 3], 0.75), out[..., 3])
+            solid |= new
     for (u0, v0, u1, v1) in HAIR_CARD_PATCHES.get(name, []):
         y0, y1, x0, x1 = int(v0 * h), int(v1 * h), int(u0 * w), int(u1 * w)
         yy, xx = np.mgrid[y0:y1, x0:x1]
