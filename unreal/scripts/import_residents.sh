@@ -5,6 +5,7 @@
 # at low priority. Stop it any time and start it again: what is in and current is skipped. Not with the editor open on
 # this checkout.
 #   unreal/scripts/import_residents.sh [--only key,key] [--limit N] [--force] [--retry-failed] [--prune]
+#   RES_SEASON=winter unreal/scripts/import_residents.sh ...   the winter models (Town/W_*, town_looks_winter.json)
 #   JOBS=2 unreal/scripts/import_residents.sh     two editors at once, every other person each (two queue slots)
 #   PRIO= unreal/scripts/import_residents.sh      full speed (default nice -n 19 taskpolicy -b: the efficiency cores)
 #   CHECK=0 unreal/scripts/import_residents.sh    skip the exports' check (blender/residents/check_export.py, no engine)

@@ -21,6 +21,9 @@
 #include "Engine/StreamableManager.h"
 #include "GameFramework/Character.h"
 #include "Misc/FileHelper.h"
+#include "Dom/JsonObject.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
 #include "Tasks/Task.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/SkeletalMeshActor.h"
@@ -101,6 +104,13 @@ static TAutoConsoleVariable<float> CVarPeopleDraw(TEXT("lyud.People.DrawDistance
 static TAutoConsoleVariable<int32> CVarPeopleOwnBodies(TEXT("lyud.People.OwnBodies"), 1,
 	TEXT("1: townsfolk wear their own generated bodies (Humans/Town/R_<key>) where imported; 0: the shared pool's looks only ")
 	TEXT("(A/B of frame time and memory; switching re-picks every townsperson's model and hands their bodies back)."), ECVF_Default);
+// their winter looks (docs/residents.md "Winter looks": the same person in a closed coat, a warm hat, a scarf and boots,
+// Humans/Town/W_<key>, Content/PeopleData/town_looks_winter.json): from December to February, and in the frost at the
+// edges of winter; a change of season is put on at most once a game day (the townsfolk's bodies handed back and taken
+// again in the other look), the story's people keep theirs
+static TAutoConsoleVariable<int32> CVarPeopleWinterDress(TEXT("lyud.People.WinterDress"), -1,
+	TEXT("-1: townsfolk wear their winter looks (Humans/Town/W_<key>, where imported) by the calendar and the frost; ")
+	TEXT("0: always the October looks; 1: always the winter ones (a switch applies at once)."), ECVF_Default);
 static TAutoConsoleVariable<int32> CVarPeopleTownBodies(TEXT("lyud.People.TownBodies"), 48,
 	TEXT("At most this many townsfolk are drawn at once, the nearest to the camera (docs/town_life.md); the rest live unseen (graphics levels: View distance)."), ECVF_Scalability);
 // a body handed back by a townsperson waits, hidden, for the next one of its look to come near: enough are kept for the
@@ -953,11 +963,71 @@ void UPeopleLifeSubsystem::BindClub()
 	}
 }
 
-static void UPeopleLifeSubsystem_TownModels(const LP::FWorld& S, TArray<FString>& ShownModels);
+static void UPeopleLifeSubsystem_TownModels(const LP::FWorld& S, TArray<FString>& ShownModels, const TMap<FString, FString>* Winter);
+
+bool UPeopleLifeSubsystem::WinterDressWanted() const
+{
+	const int32 Forced = CVarPeopleWinterDress.GetValueOnGameThread();
+	if (Forced >= 0)
+	{
+		return Forced != 0;
+	}
+	const FDateTime Now = UGameCalendar::NowIn(GetWorld());
+	const int32 M = Now.GetMonth(), D = Now.GetDay();
+	if (M == 12 || M == 1 || M == 2)
+	{
+		return true;
+	}
+	// the edges of winter by the weather (a little held either way: a day round the line doesn't change twice)
+	const float T = Sim ? Sim->TempC : 10.f;
+	if ((M == 11 && D >= 15) || (M == 3 && D <= 20))
+	{
+		return T < (bWinterDress ? 4.f : 1.f);
+	}
+	if (M == 10 || M == 11 || M == 3 || M == 4)
+	{
+		return T < (bWinterDress ? -1.f : -4.f);
+	}
+	return false;
+}
+
+void UPeopleLifeSubsystem::LoadWinterLooks()
+{
+	bWinterLooksTried = true;
+	WinterModels.Reset();
+	FString Text;
+	if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("PeopleData/town_looks_winter.json"))))
+	{
+		return;
+	}
+	TSharedPtr<FJsonObject> Root;
+	const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Text);
+	const TSharedPtr<FJsonObject>* People = nullptr;
+	if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid() || !Root->TryGetObjectField(TEXT("people"), People))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("PeopleLife: PeopleData/town_looks_winter.json unreadable: no winter looks"));
+		return;
+	}
+	for (const TPair<FString, TSharedPtr<FJsonValue>>& It : (*People)->Values)
+	{
+		const TSharedPtr<FJsonObject>* One = nullptr;
+		FString Model;
+		if (It.Value.IsValid() && It.Value->TryGetObject(One) && (*One)->TryGetStringField(TEXT("model"), Model) && !Model.IsEmpty())
+		{
+			WinterModels.Add(It.Key, Model);
+		}
+	}
+}
 
 void UPeopleLifeSubsystem::ResolveModels()
 {
 	const LP::FWorld& S = *Sim;
+	if (!bWinterLooksTried)
+	{
+		LoadWinterLooks();
+	}
+	bWinterDress = WinterDressWanted();
+	WinterDressDay = UGameCalendar::NowIn(GetWorld()).GetDate();
 	ShownModels.Init(FString(), (int32)S.People.size());
 	ModelOwners.Reset();
 	auto Exists = [](const FString& Model)
@@ -1004,15 +1074,15 @@ void UPeopleLifeSubsystem::ResolveModels()
 			P.Key.c_str(), *PeopleModelPath(UTF8_TO_TCHAR(P.Body.c_str())), *Stand,
 			Other ? S.People[*Other].Key.c_str() : "missing");
 	}
-	UPeopleLifeSubsystem_TownModels(S, ShownModels);
+	UPeopleLifeSubsystem_TownModels(S, ShownModels, bWinterDress && WinterModels.Num() > 0 ? &WinterModels : nullptr);
 }
 
-static void UPeopleLifeSubsystem_TownModels(const LP::FWorld& S, TArray<FString>& ShownModels)
+static void UPeopleLifeSubsystem_TownModels(const LP::FWorld& S, TArray<FString>& ShownModels, const TMap<FString, FString>* Winter)
 {
 	// the townsfolk borrow models from the shared pool for now (a generator will make their own): many of a look, never
 	// one of the story's people's registry (ModelOwners), and drawn only near the camera
 	TMap<FString, bool> Known;
-	int32 Unseen = 0;
+	int32 Unseen = 0, WarmCount = 0;
 	// the townsfolk's own models, all in one registry query (not a file check each)
 	TSet<FName> OwnPackages;
 	if (IAssetRegistry* Registry = IAssetRegistry::Get())
@@ -1034,6 +1104,17 @@ static void UPeopleLifeSubsystem_TownModels(const LP::FWorld& S, TArray<FString>
 		if (!P.bTown)
 		{
 			continue;
+		}
+		// in winter their winter look where it is imported (town_looks_winter.json), else as in October
+		if (Winter && CVarPeopleOwnBodies.GetValueOnGameThread() != 0)
+		{
+			const FString* Warm = Winter->Find(UTF8_TO_TCHAR(P.Key.c_str()));
+			if (Warm && OwnPackages.Contains(FName(*FPackageName::ObjectPathToPackageName(PeopleModelPath(*Warm)))))
+			{
+				ShownModels[P.Id] = *Warm;
+				WarmCount++;
+				continue;
+			}
 		}
 		// their own model (the residents generator's, town_looks.json -> "body") once imported, else the pool's look
 		const FString Own = P.Body != P.Mesh ? FString(UTF8_TO_TCHAR(P.Body.c_str())) : FString();
@@ -1057,7 +1138,8 @@ static void UPeopleLifeSubsystem_TownModels(const LP::FWorld& S, TArray<FString>
 			Unseen++;
 		}
 	}
-	UE_LOG(LogTemp, Display, TEXT("PeopleLife: townsfolk use %d models of the pool (%d live unseen: model missing)"), Known.Num(), Unseen);
+	UE_LOG(LogTemp, Display, TEXT("PeopleLife: townsfolk use %d models of the pool (%d live unseen: model missing)%s"), Known.Num(), Unseen,
+		Winter ? *FString::Printf(TEXT(", %d in their winter looks"), WarmCount) : TEXT(""));
 }
 
 FString UPeopleLifeSubsystem::ShownModel(int32 Id) const
@@ -1298,6 +1380,47 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			}
 			ResolveModels();
 			UE_LOG(LogTemp, Warning, TEXT("PeopleLife: townsfolk own bodies %s"), Own ? TEXT("on") : TEXT("off"));
+		}
+	}
+	// the season's clothes (lyud.People.WinterDress): looked at every 20 s; a change put on at most once a game day (at the
+	// first look after midnight, or after a sleep or a jump), at once when the console forces it. Nobody changes clothes
+	// in sight: the models are picked again (ShownModels) and each body still in its other look is handed back only once
+	// it is hidden or out of the view for a while (WasRecentlyRendered), up to 8 a second, then taken again in the new one
+	WinterCheckTimer -= DeltaTime;
+	if (WinterCheckTimer <= 0.f && WinterModels.Num() > 0)
+	{
+		WinterCheckTimer = bSeasonSweep ? 1.f : 20.f;
+		const bool bWant = WinterDressWanted();
+		const int32 Forced = CVarPeopleWinterDress.GetValueOnGameThread();
+		if (bWant != bWinterDress && (Forced != AppliedWinterForce || UGameCalendar::NowIn(GetWorld()).GetDate() != WinterDressDay))
+		{
+			ResolveModels();
+			bSeasonSweep = true;
+			WinterCheckTimer = 1.f;
+			UE_LOG(LogTemp, Display, TEXT("PeopleLife: townsfolk in their %s looks"), bWinterDress ? TEXT("winter") : TEXT("October"));
+		}
+		AppliedWinterForce = Forced;
+		if (bSeasonSweep)
+		{
+			int32 Swapped = 0, Waiting = 0;
+			for (const LP::FPerson& P : Sim->People)
+			{
+				ANpcBody* Worn = P.bTown && P.Id < Bodies.Num() ? Bodies[P.Id].Get() : nullptr;
+				if (!Worn || !ShownModels.IsValidIndex(P.Id) || Worn->MeshName == ShownModels[P.Id] || !P.TalkAs.empty())
+				{
+					continue;
+				}
+				if (Swapped < 8 && (Worn->IsHidden() || !Worn->Mesh || !Worn->Mesh->WasRecentlyRendered(1.5f)))
+				{
+					ReleaseBody(P.Id);
+					Swapped++;
+				}
+				else
+				{
+					Waiting++;
+				}
+			}
+			bSeasonSweep = Waiting > 0 || Swapped >= 8;
 		}
 	}
 	TownPickTimer -= DeltaTime;

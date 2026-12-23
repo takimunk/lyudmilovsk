@@ -416,6 +416,19 @@ private:
 	float TownPickTimer = 0.f;
 	/** lyud.People.OwnBodies as last applied (-1: not yet): a switch re-picks the townsfolk's models. */
 	int32 AppliedOwnBodies = -1;
+	/** The townsfolk's winter looks (town_looks_winter.json: key -> Town/W_<key>), whether they wear them now, since which
+	 *  game day, and lyud.People.WinterDress as last looked at (a forced switch applies at once). */
+	TMap<FString, FString> WinterModels;
+	bool bWinterLooksTried = false;
+	bool bWinterDress = false;
+	FDateTime WinterDressDay;
+	float WinterCheckTimer = 0.f;
+	int32 AppliedWinterForce = -1;
+	/** Bodies still in the last season's look are being handed back as they leave the view (Tick). */
+	bool bSeasonSweep = false;
+	void LoadWinterLooks();
+	/** December to February, and the frost at the edges of winter (lyud.People.WinterDress forces either way). */
+	bool WinterDressWanted() const;
 	/** Bodies and what is on them cast shadows only near the camera (lyud.People.ShadowDistance; with TownPickTimer, in
 	 *  Present or, the life not running, in Tick; hidden bodies skipped; on a crossing only). */
 	void ShadeBodies(const FVector& Cam);

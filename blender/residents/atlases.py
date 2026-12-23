@@ -36,6 +36,9 @@ sys.path.insert(0, HERE)
 import wardrobe as W  # noqa: E402
 
 SCAN = os.path.join(HERE, "cache", "wardrobe")
+# the close-up pass (build 8, docs/residents.md "Close-up pass"): RES_NEXT=1 or --next repaints the lids; the layout
+# (and so the layout id the models point into) is the same either way, the default atlases are build 7's
+NEXT = os.environ.get("RES_NEXT", "") == "1" or "--next" in sys.argv
 SECTIONS = ("Skin", "Cloth", "Hair", "Eyes")
 
 
@@ -683,6 +686,15 @@ def skin_paint(tile, name, pos, cov):
         muted = lum_m * np.array([1.12, 0.97, 0.93], np.float32)
         lin = lin + (muted - lin) * (0.75 * margin)[..., None]
         mul(margin, 0.12, (0.85, 0.82, 0.84))
+    if NEXT:
+        # the close-up pass (build 8): MakeHuman's lids round the opening are a pale blue-grey, and muted to their own
+        # luminance they stayed pale: a light grey ring round every eye at close range (more since build 7 opened
+        # the lids). The lid inside r 0.7-1.1 takes the colour of the lid skin round it, a little deeper and rosier.
+        ring = cov & (r > 1.15) & (r < 1.5) & (eyez > 0.5)
+        if ring.any():
+            target = lin[ring].mean(0) * np.array([0.88, 0.78, 0.78], np.float32)
+            lid = (1 - _ss(0.7, 1.1, r)) * eyez
+            lin = lin + (target[None, None, :] - lin) * (0.85 * lid)[..., None]
 
     # ---- creases of the face (smile lines for every adult skin, deeper and more of them on old ones)
     young = band == "young"
@@ -969,6 +981,7 @@ def main():
                     "are the closest thing anyone looks at; MakeHuman's skins are 2048 px")
     ap.add_argument("--pad", type=int, default=0, help="default: tile / 32")
     ap.add_argument("--out", default=os.path.join(HERE, "atlases"))
+    ap.add_argument("--next", action="store_true", help="the close-up pass's lids (build 8): RES_NEXT=1 does the same")
     ap.add_argument("--eyes-apart", action="store_true", help="the old four atlases: irises/teeth/tongue in their own "
                     "Eyes atlas and section (a fourth draw per resident); every model rebuilds after a switch")
     a = ap.parse_args(argv)
