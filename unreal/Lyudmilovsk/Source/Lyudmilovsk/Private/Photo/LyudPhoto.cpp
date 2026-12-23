@@ -41,6 +41,7 @@
 #include "Modules/ModuleManager.h"
 #include "People/PeopleLife.h"
 #include "Photo/PhotoContestModel.h"
+#include "Photo/PhotoFeelModel.h"
 #include "Photo/PhotoModel.h"
 #include "Plants/GameCalendar.h"
 #include "Rendering/DrawElements.h"
@@ -1614,12 +1615,14 @@ void ULyudPhoto::UseStudio()
 	}
 	const int32 Films = S.Exposed();
 	ULyudInventory* Inv = ULyudInventory::Get(this);
+	bool bPaid = false;
 	if (Films > 0 && Inv)
 	{
 		const int32 Cost = Films * PhotoModel::StudioPrice;
 		if (Inv->Spend(Cost))
 		{
 			S.HandIn(Now);
+			bPaid = true;
 			Say(TEXT("ui.photo.studio.taken"), { FStringFormatArg(Films), FStringFormatArg(Cost) });
 		}
 		else
@@ -1630,6 +1633,50 @@ void ULyudPhoto::UseStudio()
 	else if (Got.Rolls.empty())
 	{
 		Say(S.AtStudio() > 0 ? TEXT("ui.photo.studio.wait") : TEXT("ui.photo.studio.nothing"));
+	}
+	// the counter's beat (LyudPhotoFeel::StudioBeats): the envelope's paper and the coins heard, and the new prints shown in
+	// the album a moment later (they went in as a line of text)
+	const LyudPhotoFeel::FStudio Beats = LyudPhotoFeel::StudioBeats(Got.Prints > 0, bPaid);
+	PlayPhotoCue(Beats.Paper);
+	PlayPhotoCue(Beats.Coins);
+	UWorld* World = GetWorld();
+	if (Beats.AlbumAt >= 0.f && World)
+	{
+		FTimerHandle ShowPrints;
+		World->GetTimerManager().SetTimer(ShowPrints, FTimerDelegate::CreateWeakLambda(this, [this]()
+		{
+			// not over anything that came up meanwhile (a screen, the pockets, the pause), nor when he has walked off
+			const UWorld* ShowWorld = GetWorld();
+			const ULyudGameScreen* ShowScreen = ULyudGameScreen::Get(this);
+			const ULyudInventoryUI* ShowUI = ULyudInventoryUI::Get(this);
+			const APlayerController* ShowPC = ShowWorld ? ShowWorld->GetFirstPlayerController() : nullptr;
+			if (!ShowWorld || !ShowPC || Album.IsValid() || Bath >= 0 || (ShowScreen && ShowScreen->IsOpen()) || (ShowUI && ShowUI->IsOpen())
+				|| UGameplayStatics::IsGamePaused(ShowWorld) || ShowPC->IsMoveInputIgnored())
+			{
+				return;
+			}
+			ToggleAlbum();
+		}), Beats.AlbumAt, false);
+	}
+}
+
+void ULyudPhoto::PlayPhotoCue(const LyudPhotoFeel::FCue& Cue)
+{
+	if (!Cue.Pool)
+	{
+		return;
+	}
+	if (Cue.At <= 0.f)
+	{
+		PlayPhotoSound(FName(Cue.Pool), Cue.Volume);
+		return;
+	}
+	if (UWorld* World = GetWorld())
+	{
+		FTimerHandle Later;
+		const FName Pool(Cue.Pool);
+		const float Volume = Cue.Volume;
+		World->GetTimerManager().SetTimer(Later, FTimerDelegate::CreateWeakLambda(this, [this, Pool, Volume]() { PlayPhotoSound(Pool, Volume); }), Cue.At, false);
 	}
 }
 
@@ -1736,6 +1783,9 @@ void ULyudPhoto::UseContest()
 			{
 				Inv->Earn(Prize);
 			}
+			// the prize counted out, a first place applauded by the club (it was a line of text)
+			PlayPhotoCue(LyudPhotoFeel::PrizeCoins(Prize));
+			PlayPhotoCue(LyudPhotoFeel::PrizeClaps(Place));
 			Say(Place == 1 ? TEXT("ui.photo.contest.won") : TEXT("ui.photo.contest.prize"),
 				{ FStringFormatArg(Was.ToString()), FStringFormatArg(Place), FStringFormatArg(Prize) });
 		}
