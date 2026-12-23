@@ -249,7 +249,13 @@ bool ALyudDoorBase::SetOpen(bool bInOpen, AActor* By, bool bForPassage)
 	}
 	else
 	{
-		// shut again before the latch let go (E twice): the leaf never moved, nothing to swing back
+		// shut again before the latch let go (E twice): the leaf never moved, nothing to swing back; the lever lets go from
+		// where it is, back up (not on down to the click)
+		if (bLatchWait && LeverClock >= 0.f && !bLeverLocked)
+		{
+			const float Turn = LyudDoorFeel::LeverOpening(LeverClock);
+			LeverClock = LyudDoorFeel::LatchSeconds + LyudDoorFeel::LeverHoldSeconds + LyudDoorFeel::LeverBackSeconds * (1.f - Turn);
+		}
 		bLatchWait = false;
 		Play(CloseSound);
 		OnClosing.Broadcast(this, By);
