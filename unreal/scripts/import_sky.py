@@ -190,9 +190,15 @@ def high_clouds(g, em, sky, view, sun_dir, moon_dir, vparam):
                     out=unreal.CustomMaterialOutputType.CMOT_FLOAT3)
 
 
+NO_SCUD = "MI_LyudClouds_NoScud"
+
+
 def cloud_material():
     """The volumetric clouds: the low and middle layers, lens clouds and rain shafts (tools/sky/cloud_hlsl.py
     VOLUME_HLSL; ULyudCloudSubsystem sets the layer parameters), on the engine's cloud noise volumes."""
+    # its instance goes first: the material is made anew
+    if eal.does_asset_exist(DEST + "/" + NO_SCUD):
+        eal.delete_asset(DEST + "/" + NO_SCUD)
     g = Graph("M_LyudClouds")
     g.m.set_editor_property("material_domain", unreal.MaterialDomain.MD_VOLUME)
     g.m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)
@@ -216,7 +222,14 @@ def cloud_material():
     for n, v in (("Lens", (0.0, 3.5, 4.5, 6.0)), ("LensDir", (1.0, 0.0, 0.0, 0.0)), ("Misc", (0.0, 60.0, 0.0, 0.0)),
                  ("Flash", (0.0, 0.0, 2.0, 3.0))):
         ins.append((n, rgba(vparam(n, v))))
-    d = g.custom(CH.VOLUME_HLSL, ins, out=unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+    # the volume with and without scud behind the "Scud" static switch: MI_LyudClouds_NoScud (off) compiles none of the
+    # scud code (registers per sample in the view, the cloud shadow map and the sky capture); ALyudSky draws it while
+    # no layer has scud (lyud.Clouds.ScudSwitch), the two give the same clouds then (tools/sky/scud_equiv.py)
+    d_scud = g.custom(CH.VOLUME_HLSL, ins, out=unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+    d_none = g.custom(CH.VOLUME_HLSL_NOSCUD, ins, out=unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+    d = g.node(X.MaterialExpressionStaticSwitchParameter, -300, parameter_name="Scud", default_value=True)
+    g.link(d_scud, d, "True|A")
+    g.link(d_none, d, "False|B")
     # extinction per metre: density x Sigma x the sky's tuning multiplier (ALyudSky sets Cloud_GlobalDensity)
     sigma = g.param("Sigma", 0.04)
     glob = g.param("Cloud_GlobalDensity", 1.0)
@@ -249,6 +262,20 @@ def cloud_material():
                  ("gray_scale_material", True), ("ground_contribution", False)):
         adv.set_editor_property(k, v)
     return g.finish()
+
+
+def cloud_material_no_scud(parent):
+    """M_LyudClouds with its "Scud" switch off (ALyudSky::CloudMaterialNoScud)."""
+    path = DEST + "/" + NO_SCUD
+    tools = unreal.AssetToolsHelpers.get_asset_tools()
+    mi = tools.create_asset(NO_SCUD, DEST, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    mel.set_material_instance_parent(mi, parent)
+    mel.set_material_instance_static_switch_parameter_value(mi, "Scud", False)   # returns False in 5.8 even when set
+    mel.update_material_instance(mi)
+    if mel.get_material_instance_static_switch_parameter_value(mi, "Scud"):
+        raise RuntimeError(path + ": the Scud switch did not take")
+    eal.save_loaded_asset(mi)
+    return mi
 
 
 def sky_material():
@@ -422,7 +449,9 @@ def build(face_y, sea_z=W.SEA_Z * 100.0):
     sky.set_actor_label("Sky")
     sky.set_folder_path("Outside")
     sky.set_editor_property("sky_material", sky_material())
-    sky.set_editor_property("cloud_material", cloud_material())
+    clouds = cloud_material()
+    sky.set_editor_property("cloud_material", clouds)
+    sky.set_editor_property("cloud_material_no_scud", cloud_material_no_scud(clouds))
     # the rare sky's own materials: ALyudRareSky (spawned by its subsystem at play) loads them from DEST
     optics_material()
     lightning_material()
