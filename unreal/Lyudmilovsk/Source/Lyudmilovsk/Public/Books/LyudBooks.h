@@ -217,6 +217,9 @@ public:
 	void SetPageBright(float Bright);
 	/** Copies the sentence chosen in the quote mode (or, with bFirst, the spread's first sentence) into the diary. */
 	bool CopyQuote(bool bFirst = false);
+	/** The lending desk took a loan or a book back (the catalogue's buttons): the librarian's stamp on the card, then the book
+	 *  into his hands (taken) or down on the desk (given back) a moment later. */
+	void DeskSound(bool bTaken);
 
 private:
 	TSharedPtr<SWidget> Page;
@@ -235,4 +238,13 @@ private:
 	TPimplPtr<FLyudHeldProp> BookHands;
 	float BookUp = 0.f;
 	void HoldBook(float DeltaTime);
+	/** A book just shut: its page fades out over the view (SLyudBookReader::BeginClose) and is taken off once gone; the
+	 *  keys, the look and the ExternalScreen are given back at once. */
+	TSharedPtr<SWidget> LeavingPage;
+	TSharedPtr<SLyudBookReader> LeavingReader;
+	float LeavingFor = 0.f;
+	void DropLeaving();
+	/** The desk's second sound (DeskSound) and the seconds until it. */
+	FName DeskSoundNext;
+	float DeskSoundIn = 0.f;
 };
